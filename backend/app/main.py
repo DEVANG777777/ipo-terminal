@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -29,6 +28,7 @@ from .database import (
     get_setting,
     init_db,
     list_reports,
+    recover_stuck_jobs,
     set_setting,
     update_report,
 )
@@ -40,18 +40,11 @@ from .seed_oswal import ensure_demo_seeded
 
 app = FastAPI(title="IPO Research Terminal API", version="1.0.0")
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 
 @app.on_event("startup")
 def _startup() -> None:
     init_db()
+    recover_stuck_jobs()
     ensure_demo_seeded()
 
 
@@ -341,10 +334,12 @@ if (FRONTEND_DIST / "assets").exists():
 def serve_spa(full_path: str):
     if full_path.startswith("api/"):
         raise HTTPException(status_code=404, detail="API endpoint not found")
-    candidate = FRONTEND_DIST / full_path
-    if full_path and candidate.exists() and candidate.is_file():
+    # Strict path-traversal protection: block ..%2F, absolute paths, drive letters, etc.!
+    root = FRONTEND_DIST.resolve()
+    candidate = (root / full_path).resolve()
+    if full_path and candidate.is_relative_to(root) and candidate.is_file():
         return FileResponse(str(candidate))
-    index = FRONTEND_DIST / "index.html"
+    index = root / "index.html"
     if index.exists():
         return FileResponse(str(index))
     return HTMLResponse(

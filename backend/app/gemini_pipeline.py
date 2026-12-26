@@ -95,13 +95,30 @@ def _call_gemini_json(api_key: str, model: str, prompt: str, tag: str, timeout_s
 
 
 def _to_float(v: Any, default: float | None = 0.0) -> float | None:
-    if v is None or v == "" or str(v).strip().upper() in ("NA", "N/A", "TBD", "NIL", "NULL", "-", "—"):
+    """Safely parses Indian/accounting numbers: '(12.3)' -> -12.3, 'Rs. 120' -> 120.0, '−5.4' -> -5.4, 'NA' -> default."""
+    if v is None or v == "":
+        return default
+    if isinstance(v, bool):
         return default
     if isinstance(v, (int, float)):
         return float(v)
-    cleaned = re.sub(r"[^0-9.\-]", "", str(v).replace(",", ""))
+    s = str(v).strip()
+    if not s or s.upper() in ("NA", "N/A", "TBD", "NIL", "NULL", "-", "—", "–"):
+        return default
+    # Normalize Unicode minus signs & check accounting parentheses e.g. "(12.3)" or "(₹12.30)"
+    s = s.replace("\u2212", "-").replace("\u2013", "-").replace("\u2014", "-")
+    is_neg = bool(re.match(r"^\(.*\)$", s))
+    # Strip currency prefixes/words BEFORE extracting number so "Rs. 120" never becomes ".120" -> 0.12!
+    s = re.sub(r"(?i)\b(?:rs\.?|inr|usd|cr\.?|crores?|lakhs?|lacs?|mn|millions?|bn|billions?)\b", " ", s)
+    s = s.replace("₹", " ").replace("$", " ").replace("%", " ").replace(",", "")
+    m = re.search(r"[-+]?\d+(?:\.\d+)?|[-+]?\.\d+", s)
+    if not m:
+        return default
     try:
-        return float(cleaned) if cleaned else default
+        val = float(m.group(0))
+        if is_neg and val > 0:
+            val = -val
+        return val
     except ValueError:
         return default
 

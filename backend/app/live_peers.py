@@ -226,11 +226,15 @@ def fetch_peers_live(peer_names: list[str], max_peers: int = 6) -> list[dict[str
     results: list[dict[str, Any]] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
         futs = [ex.submit(fetch_one_peer, name) for name in targets]
-        for fut in concurrent.futures.as_completed(futs, timeout=20):
-            try:
-                r = fut.result()
-                if r:
-                    results.append(r)
-            except Exception:
-                pass
+        try:
+            for fut in concurrent.futures.as_completed(futs, timeout=20):
+                try:
+                    r = fut.result()
+                    if r:
+                        results.append(r)
+                except Exception:
+                    pass
+        except concurrent.futures.TimeoutError:
+            # Return partial results gracefully instead of crashing the whole analysis!
+            pass
     return results
