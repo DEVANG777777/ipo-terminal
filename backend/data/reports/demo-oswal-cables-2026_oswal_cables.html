@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Oswal Cables Limited — IPO Research Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0A0F1C;
+    --navy: #0F172A;
+    --blue-dark: #1E3A8A;
+    --blue: #1D4ED8;
+    --blue-bright: #2563EB;
+    --blue-mid: #3B82F6;
+    --blue-light: #DBEAFE;
+    --blue-ice: #EFF6FF;
+    --border: #CBD5E1;
+    --border-soft: #E2E8F0;
+    --text: #0F172A;
+    --muted: #475569;
+    --white: #FFFFFF;
+    --green-bg: #ECFDF5;
+    --green-txt: #065F46;
+    --green-bdr: #6EE7B7;
+    --amber-bg: #FFFBEB;
+    --amber-txt: #92400E;
+    --amber-bdr: #FCD34D;
+    --red-bg: #FEF2F2;
+    --red-txt: #991B1B;
+    --red-bdr: #FCA5A5;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  @page {
+    size: A4 portrait;
+    margin: 9mm 9mm 10mm 9mm;
+  }
+
+  body {
+    font-family: 'Noto Sans Gujarati', 'Nirmala UI', 'Inter', system-ui, sans-serif;
+    background: #0F172A;
+    color: var(--text);
+    line-height: 1.48;
+    font-size: 11.2px;
+    -webkit-font-smoothing: antialiased;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Toolbar (screen only) */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 99;
+    background: rgba(10, 15, 28, 0.96);
+    border-bottom: 2px solid var(--blue-bright);
+    padding: 10px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--white);
+    backdrop-filter: blur(8px);
+  }
+  .toolbar-left { font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 10px; }
+  .toolbar-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--blue-mid); box-shadow: 0 0 8px var(--blue-mid); }
+  .btn-print {
+    background: linear-gradient(135deg, #2563EB, #1D4ED8);
+    color: #fff;
+    border: 1px solid #60A5FA;
+    padding: 7px 16px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    transition: transform .15s, background .15s;
+  }
+  .btn-print:hover { transform: translateY(-1px); background: #1E40AF; }
+
+  /* A4 Page wrapper */
+  .report-wrap {
+    max-width: 210mm;
+    margin: 18px auto 32px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .page {
+    background: var(--white);
+    width: 210mm;
+    min-height: 277mm;
+    padding: 10mm 11mm 10mm 11mm;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    border-radius: 4px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    page-break-after: always;
+    break-after: page;
+  }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+
+  .page-body { flex: 1; display: flex; flex-direction: column; gap: 11px; }
+
+  .page-footer {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1.5px solid var(--blue-dark);
+    display: flex;
+    justify-content: space-between;
+    font-size: 8.8px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .page-footer strong { color: var(--blue-dark); }
+
+  /* Running top header for inner pages */
+  .running-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    border-bottom: 2px solid var(--black);
+    font-size: 9.2px;
+  }
+  .running-hdr .brand { font-weight: 800; color: var(--black); letter-spacing: .3px; display: flex; align-items: center; gap: 6px; }
+  .running-hdr .brand span { background: var(--blue); color: #fff; padding: 2px 6px; border-radius: 3px; font-size: 8.5px; }
+  .running-hdr .meta { color: var(--muted); font-weight: 600; }
+
+  /* Cover Hero */
+  .hero {
+    background: linear-gradient(135deg, #070B14 0%, #0F172A 38%, #1E3A8A 78%, #1D4ED8 100%);
+    color: var(--white);
+    border-radius: 10px;
+    padding: 20px 22px 18px 22px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #1E40AF;
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -45px;
+    top: -45px;
+    width: 210px;
+    height: 210px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(96,165,250,0.28) 0%, rgba(29,78,216,0) 70%);
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .hero-badge {
+    display: inline-block;
+    background: rgba(59,130,246,0.28);
+    border: 1px solid #60A5FA;
+    color: #DBEAFE;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 99px;
+    letter-spacing: 0.6px;
+  }
+  .hero-date { font-size: 9.5px; color: #BFDBFE; font-weight: 600; }
+  .hero h1 { font-size: 26px; font-weight: 800; line-height: 1.22; letter-spacing: -0.2px; color: #fff; }
+  .hero-sub { font-size: 12.2px; color: #DBEAFE; margin-top: 4px; font-weight: 500; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+  .hero-tag {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(191,219,254,0.35);
+    color: #FFFFFF;
+    font-size: 9.2px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 4px;
+  }
+
+  /* Section Title Bar */
+  .sec-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(90deg, #0A0F1C 0%, #1E3A8A 68%, #1D4ED8 100%);
+    color: var(--white);
+    padding: 7px 12px;
+    border-radius: 6px;
+    border-left: 5px solid #60A5FA;
+  }
+  .sec-num {
+    background: #FFFFFF;
+    color: #0A0F1C;
+    font-weight: 800;
+    font-size: 11px;
+    min-width: 24px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+  }
+  .sec-title h2 { font-size: 13.5px; font-weight: 800; letter-spacing: 0.1px; }
+  .sec-title .sec-en { margin-left: auto; font-size: 9.2px; color: #BFDBFE; font-weight: 600; }
+
+  .sub-hdr {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--blue-dark);
+    border-left: 3.5px solid var(--blue-bright);
+    padding-left: 7px;
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sub-hdr span.ref { font-size: 8.6px; color: var(--muted); font-weight: 600; }
+
+  /* Grids & Cards */
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .g6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+  .kpi-card {
+    background: var(--blue-ice);
+    border: 1.5px solid #93C5FD;
+    border-top: 3.5px solid var(--blue);
+    border-radius: 7px;
+    padding: 9px 11px;
+  }
+  .kpi-card.dark {
+    background: var(--black);
+    border-color: var(--blue-bright);
+    border-top-color: #60A5FA;
+    color: var(--white);
+  }
+  .kpi-card.white {
+    background: var(--white);
+    border-color: var(--border);
+    border-top-color: var(--black);
+  }
+  .kpi-lbl { font-size: 9px; font-weight: 700; color: var(--blue-dark); text-transform: uppercase; letter-spacing: 0.25px; }
+  .kpi-card.dark .kpi-lbl { color: #93C5FD; }
+  .kpi-card.white .kpi-lbl { color: var(--muted); }
+  .kpi-val { font-size: 16px; font-weight: 800; color: var(--black); margin: 2px 0; line-height: 1.18; }
+  .kpi-card.dark .kpi-val { color: #FFFFFF; }
+  .kpi-card.blue-val .kpi-val { color: var(--blue); }
+  .kpi-note { font-size: 8.6px; color: var(--muted); font-weight: 500; }
+  .kpi-card.dark .kpi-note { color: #CBD5E1; }
+
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 11px;
+  }
+  .card.blue-tint { background: var(--blue-ice); border-color: #BFDBFE; }
+  .card.dark-tint { background: #0F172A; border-color: #1E3A8A; color: #FFFFFF; }
+  .card.blue-left { border-left: 4px solid var(--blue); }
+  .card.black-left { border-left: 4px solid var(--black); }
+  .card.red-left { border-left: 4px solid #DC2626; background: #FFFBFB; }
+  .card.green-left { border-left: 4px solid #059669; background: #F8FFFC; }
+
+  /* Verdict banner */
+  .verdict-box {
+    background: linear-gradient(135deg, #0A0F1C 0%, #172554 100%);
+    color: #fff;
+    border-radius: 8px;
+    padding: 12px 14px;
+    border: 2px solid var(--blue-mid);
+  }
+  .verdict-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 7px; }
+  .verdict-pill {
+    background: #FCD34D;
+    color: #0A0F1C;
+    font-weight: 800;
+    font-size: 10.5px;
+    padding: 4px 11px;
+    border-radius: 99px;
+    white-space: nowrap;
+  }
+  .verdict-title { font-size: 13.5px; font-weight: 800; color: #fff; }
+  .verdict-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+  .v-item { background: rgba(255,255,255,0.08); border: 1px solid rgba(147,197,253,0.3); border-radius: 6px; padding: 7px 9px; font-size: 9.2px; }
+  .v-item strong { display: block; color: #93C5FD; font-size: 9px; margin-bottom: 2px; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 9.4px; }
+  thead th {
+    background: var(--black);
+    color: var(--white);
+    font-weight: 700;
+    padding: 6px 7px;
+    text-align: left;
+    border-bottom: 2.5px solid var(--blue-bright);
+    font-size: 9px;
+  }
+  thead th.r, tbody td.r { text-align: right; }
+  thead th.c, tbody td.c { text-align: center; }
+  tbody td {
+    padding: 5.2px 7px;
+    border-bottom: 1px solid var(--border-soft);
+    vertical-align: middle;
+  }
+  tbody tr:nth-child(even) { background: #F8FAFC; }
+  tbody tr.highlight-row { background: #DBEAFE !important; font-weight: 700; }
+  tbody tr.highlight-row td { border-top: 1.5px solid var(--blue); border-bottom: 1.5px solid var(--blue); color: var(--black); }
+  tbody tr.total-row { background: #EFF6FF !important; font-weight: 800; }
+  tbody tr.total-row td { border-top: 1.5px solid var(--black); border-bottom: 2px solid var(--blue-dark); }
+  table.compact td, table.compact th { padding: 4.3px 5.5px; font-size: 8.5px; }
+  table.blue-head thead th { background: var(--blue-dark); border-bottom-color: var(--black); }
+
+  /* Pills / Badges */
+  .pill {
+    display: inline-block;
+    padding: 1.5px 6px;
+    border-radius: 99px;
+    font-size: 8.2px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .p-blue { background: var(--blue-light); color: var(--blue-dark); border: 1px solid #93C5FD; }
+  .p-black { background: var(--black); color: var(--white); }
+  .p-green { background: var(--green-bg); color: var(--green-txt); border: 1px solid var(--green-bdr); }
+  .p-amber { background: var(--amber-bg); color: var(--amber-txt); border: 1px solid var(--amber-bdr); }
+  .p-red { background: var(--red-bg); color: var(--red-txt); border: 1px solid var(--red-bdr); }
+
+  /* Stepper Timeline */
+  .timeline {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    position: relative;
+  }
+  .t-step {
+    background: var(--blue-ice);
+    border: 1px solid #BFDBFE;
+    border-radius: 6px;
+    padding: 6px 5px;
+    text-align: center;
+  }
+  .t-step.active {
+    background: var(--blue);
+    color: #fff;
+    border-color: var(--black);
+  }
+  .t-step .t-dt { font-size: 9.2px; font-weight: 800; color: var(--black); }
+  .t-step.active .t-dt { color: #fff; }
+  .t-step .t-lb { font-size: 8px; color: var(--muted); font-weight: 600; margin-top: 1px; }
+  .t-step.active .t-lb { color: #DBEAFE; }
+
+  /* Allocation / Progress Bars */
+  .bar-track { background: #E2E8F0; border-radius: 99px; height: 9px; overflow: hidden; display: flex; width: 100%; }
+  .bar-fill { height: 100%; }
+  .stack-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 8.6px; font-weight: 700; margin-top: 4px; color: var(--text); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+
+  /* Callout */
+  .note-box {
+    background: var(--blue-ice);
+    border-left: 4px solid var(--blue);
+    border-radius: 0 6px 6px 0;
+    padding: 6px 10px;
+    font-size: 9.1px;
+    color: var(--navy);
+  }
+  .warn-box {
+    background: var(--red-bg);
+    border-left: 4px solid #DC2626;
+    border-radius: 0 6px 6px 0;
+    padding: 6px 10px;
+    font-size: 9.1px;
+    color: #7F1D1D;
+  }
+  .amber-box {
+    background: var(--amber-bg);
+    border-left: 4px solid #D97706;
+    border-radius: 0 6px 6px 0;
+    padding: 6px 10px;
+    font-size: 9.1px;
+    color: #78350F;
+  }
+
+  /* Risk / Moat list items */
+  .rm-item {
+    display: flex;
+    gap: 8px;
+    padding: 7px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border-soft);
+    background: var(--white);
+    margin-bottom: 6px;
+  }
+  .rm-item:last-child { margin-bottom: 0; }
+  .rm-badge {
+    min-width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 9.5px;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .rm-body h4 { font-size: 9.8px; font-weight: 800; color: var(--black); margin-bottom: 1px; }
+  .rm-body p { font-size: 8.8px; color: var(--muted); line-height: 1.4; }
+
+  .svg-box {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 9px;
+  }
+  .svg-title { font-size: 9.6px; font-weight: 800; color: var(--black); margin-bottom: 3px; display: flex; justify-content: space-between; align-items: center; }
+  .svg-title span { font-size: 8px; color: var(--muted); font-weight: 600; }
+
+  /* Disclaimer box */
+  .disclaimer {
+    background: #0A0F1C;
+    color: #CBD5E1;
+    border-radius: 7px;
+    padding: 10px 13px;
+    font-size: 8.6px;
+    line-height: 1.48;
+    border-left: 5px solid var(--blue-mid);
+  }
+  .disclaimer strong { color: #93C5FD; }
+
+  /* Print Rules */
+  @media print {
+    body { background: #FFFFFF; }
+    .no-print { display: none !important; }
+    .report-wrap { margin: 0; gap: 0; max-width: none; }
+    .page {
+      width: auto;
+      min-height: 277mm;
+      box-shadow: none;
+      border-radius: 0;
+      padding: 0;
+      margin: 0;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- SCREEN TOOLBAR -->
+<div class="toolbar no-print">
+  <div class="toolbar-left">
+    <div class="toolbar-dot"></div>
+    <span>OSWAL CABLES LTD. — IPO EQUITY RESEARCH REPORT (BLUE / WHITE / BLACK EDITION)</span>
+  </div>
+  <button class="btn-print" onclick="window.print()">🖨️ PDF તરીકે Save / Print કરો</button>
+</div>
+
+<div class="report-wrap">
+
+<!-- ===================================================================== -->
+<!-- PAGE 1: COVER + EXECUTIVE SNAPSHOT                                     -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="page-body">
+    <div class="hero">
+      <div class="hero-top">
+        <span class="hero-badge">MAINBOARD IPO • BOOK BUILT • SEBI REG 6(1)</span>
+        <span class="hero-date">રિપોર્ટ તારીખ: 25 ડિસેમ્બર 2026</span>
+      </div>
+      <h1>ઓસ્વાલ કેબલ્સ લિમિટેડ<br><span style="font-size:17px; color:#93C5FD; font-weight:700;">Oswal Cables Limited — સંપૂર્ણ IPO રિસર્ચ રિપોર્ટ</span></h1>
+      <p class="hero-sub">હાઈ-વોલ્ટેજ કંડક્ટર્સ (765 kV સુધી) અને લો-વોલ્ટેજ પાવર કેબલ્સ (1.1 kV સુધી) • જયપુર, રાજસ્થાન (સ્થાપના 1971)</p>
+      <div class="hero-tags">
+        <span class="hero-tag">NSE (Designated) &amp; BSE</span>
+        <span class="hero-tag">CIN: U31300RJ1971PLC001375</span>
+        <span class="hero-tag">ISIN: INE2HP101027</span>
+        <span class="hero-tag">RHP: 21 ડિસે 2026 (549 પાનાં)</span>
+        <span class="hero-tag">10-વિભાગ Blueprint ફોર્મેટ</span>
+      </div>
+    </div>
+
+    <!-- 6 HERO KPI CARDS -->
+    <div class="g6">
+      <div class="kpi-card dark">
+        <div class="kpi-lbl">પ્રાઈસ બેન્ડ (FV ₹5)</div>
+        <div class="kpi-val">₹100 – ₹106</div>
+        <div class="kpi-note">એન્કર પ્રાઈસ: ₹106 / શેર</div>
+      </div>
+      <div class="kpi-card blue-val">
+        <div class="kpi-lbl">કુલ ઈશ્યૂ સાઈઝ (@₹106)</div>
+        <div class="kpi-val">₹435.00 Cr</div>
+        <div class="kpi-note">Fresh: ₹300 Cr | OFS: ₹135 Cr</div>
+      </div>
+      <div class="kpi-card white">
+        <div class="kpi-lbl">Post-IPO માર્કેટ કેપ</div>
+        <div class="kpi-val">₹2,303.40 Cr</div>
+        <div class="kpi-note">21.73 Cr શેર (@₹100: ₹2,190 Cr)</div>
+      </div>
+      <div class="kpi-card white">
+        <div class="kpi-lbl">લોટ સાઈઝ &amp; મિનિમમ</div>
+        <div class="kpi-val">141 શેર</div>
+        <div class="kpi-note">રિટેલ મિનિમમ: ₹14,946 (@₹106)</div>
+      </div>
+      <div class="kpi-card blue-val">
+        <div class="kpi-lbl">Fresh vs OFS હિસ્સો</div>
+        <div class="kpi-val">69.0% / 31.0%</div>
+        <div class="kpi-note">વધુ ફંડ કંપનીના ગ્રોથ/દેવા માટે</div>
+      </div>
+      <div class="kpi-card dark">
+        <div class="kpi-lbl">અનઓફિશિયલ GMP*</div>
+        <div class="kpi-val">~₹5.47 (+5.2%)</div>
+        <div class="kpi-note">અંદાજિત લિસ્ટિંગ ~₹111.47</div>
+      </div>
+    </div>
+
+    <!-- VERDICT BANNER -->
+    <div class="verdict-box">
+      <div class="verdict-head">
+        <div>
+          <div style="font-size:9px; color:#93C5FD; font-weight:700; letter-spacing:.5px;">EXECUTIVE RESEARCH VERDICT (શૈક્ષણિક મૂલ્યાંકન)</div>
+          <div class="verdict-title">સાવચેતીપૂર્વક — લાંબા ગાળા માટે વોચલિસ્ટ / સિલેક્ટિવ એપ્લાય</div>
+        </div>
+        <span class="verdict-pill">🟡 WAIT &amp; WATCH / SELECTIVE</span>
+      </div>
+      <div class="verdict-grid">
+        <div class="v-item"><strong>વેલ્યુએશન (P/E @₹106)</strong>FY26 પર <b style="color:#FCA5A5;">79.6x</b> (ખૂબ મોંઘું)<br>H1 Ann. પર <b style="color:#93C5FD;">26.0x</b> vs Dynamic <b style="color:#6EE7B7;">16.7x</b></div>
+        <div class="v-item"><strong>ફોરેન્સિક &amp; કેશ ફ્લો</strong>FY26 CFO: <b style="color:#FCA5A5;">−₹52.50 Cr</b><br>3.5-વર્ષ CFO/PAT: માત્ર <b style="color:#FCD34D;">15.91%</b></div>
+        <div class="v-item"><strong>ગ્રોથ &amp; સંસ્થાકીય સપોર્ટ</strong>કેબલ ક્ષમતા: <b style="color:#6EE7B7;">5.2× વિસ્તરણ</b><br>Domestic MF એન્કર: <b style="color:#6EE7B7;">53.64%</b></div>
+      </div>
+    </div>
+
+    <!-- TIMELINE -->
+    <div>
+      <div class="sub-hdr"><span>📅 IPO સમયપત્રક (Tentative Schedule)</span><span class="ref">RHP p.2, 464</span></div>
+      <div class="timeline">
+        <div class="t-step"><div class="t-dt">24 ડિસે 2026</div><div class="t-lb">એન્કર બિડિંગ ✓</div></div>
+        <div class="t-step active"><div class="t-dt">28 ડિસે 2026</div><div class="t-lb">IPO ઓપન</div></div>
+        <div class="t-step active"><div class="t-dt">30 ડિસે 2026</div><div class="t-lb">IPO ક્લોઝ</div></div>
+        <div class="t-step"><div class="t-dt">31 ડિસે 2026</div><div class="t-lb">એલોટમેન્ટ</div></div>
+        <div class="t-step"><div class="t-dt">1 જાન્યુ 2027</div><div class="t-lb">રિફંડ / ડિમેટ</div></div>
+        <div class="t-step"><div class="t-dt">4 જાન્યુ 2027</div><div class="t-lb">BSE/NSE લિસ્ટિંગ</div></div>
+      </div>
+    </div>
+
+    <!-- KEY OFFER & INTERMEDIARY TABLE -->
+    <div class="g2">
+      <div class="card">
+        <div class="sub-hdr"><span>📋 ઈશ્યૂની મુખ્ય વિગતો</span></div>
+        <table class="compact">
+          <tbody>
+            <tr><td><strong>કુલ શેર (Pre-IPO)</strong></td><td class="r">18.90 Cr (Paid-up ₹94.50 Cr)</td></tr>
+            <tr><td><strong>Fresh Issue (@₹106)</strong></td><td class="r">2.83 Cr શેર (₹300.00 Cr)</td></tr>
+            <tr><td><strong>OFS (Promoter Group)</strong></td><td class="r">1.27 Cr શેર (~₹135.00 Cr)</td></tr>
+            <tr><td><strong>Post-IPO શેર (@₹106)</strong></td><td class="r">21.73 Cr શેર</td></tr>
+            <tr><td><strong>Promoter + PG (Pre → Post)</strong></td><td class="r">93.01% → ~75.04%</td></tr>
+            <tr><td><strong>Pre-IPO સેકન્ડરી (11 Dec'26)</strong></td><td class="r">7.0% @ ₹106 (₹140 Cr)</td></tr>
+            <tr><td><strong>ક્રેડિટ રેટિંગ (Apr 2026)</strong></td><td class="r"><span class="pill p-blue">CRISIL BBB+/Pos | A2</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="sub-hdr"><span>🏦 મધ્યસ્થીઓ &amp; રિઝર્વેશન</span></div>
+        <table class="compact">
+          <tbody>
+            <tr><td><strong>BRLM (Lead Manager)</strong></td><td class="r">Pantomath Capital Advisors</td></tr>
+            <tr><td><strong>Registrar</strong></td><td class="r">MUFG Intime India Pvt Ltd</td></tr>
+            <tr><td><strong>Statutory Auditor</strong></td><td class="r">Vikas Jain &amp; Associates</td></tr>
+            <tr><td><strong>Monitoring Agency</strong></td><td class="r">Crisil Ratings Limited</td></tr>
+            <tr><td><strong>Industry / TEV Report</strong></td><td class="r">Frost &amp; Sullivan / D&amp;B</td></tr>
+            <tr><td><strong>QIB / NIB / Retail ક્વોટા</strong></td><td class="r">≤50% / ≥15% / ≥35%</td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:8px;">
+          <div style="font-size:8.4px; font-weight:700; color:var(--black); margin-bottom:3px;">IPO ક્વોટા ફાળવણી (Max QIB 50% | Min Retail 35% | Min NIB 15%)</div>
+          <div class="bar-track" style="height:12px;">
+            <div class="bar-fill" style="width:50%; background:#0A0F1C;"></div>
+            <div class="bar-fill" style="width:15%; background:#3B82F6;"></div>
+            <div class="bar-fill" style="width:35%; background:#1D4ED8;"></div>
+          </div>
+          <div class="stack-legend">
+            <span><i class="dot" style="background:#0A0F1C;"></i>QIB ≤50% (Anchor ≤60% of QIB)</span>
+            <span><i class="dot" style="background:#3B82F6;"></i>NIB ≥15%</span>
+            <span><i class="dot" style="background:#1D4ED8;"></i>Retail ≥35%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORT INDEX STRIP -->
+    <div class="card blue-tint">
+      <div style="font-size:9.3px; font-weight:800; color:var(--blue-dark); margin-bottom:5px;">📑 રિપોર્ટના વિભાગો (10-Page Blueprint Map)</div>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:4px 12px; font-size:8.8px; color:var(--navy); font-weight:600;">
+        <div><b>01.</b> કંપનીનો બિઝનેસ &amp; ક્ષમતા (પાનું 2)</div>
+        <div><b>04.</b> ઇન્ડસ્ટ્રી &amp; વેલ્યુએશન (પાનું 5)</div>
+        <div><b>07.</b> એન્કર બુક &amp; લોક-ઈન (પાનું 8)</div>
+        <div><b>02.</b> ફાઇનાન્સિયલ &amp; રેડ ફ્લેગ્સ (પાનું 3)</div>
+        <div><b>05.</b> પીયર્સ સરખામણી લાઈવ (પાનું 6)</div>
+        <div><b>08.</b> BRLM ટ્રેક રેકોર્ડ (પાનું 9)</div>
+        <div><b>03.</b> કી KPIs &amp; કેશ સાઈકલ (પાનું 4)</div>
+        <div><b>06.</b> Moat &amp; ટોપ-7 જોખમો (પાનું 7)</div>
+        <div><b>09.</b> લિસ્ટિંગ/લાંબા ગાળાનો ચુકાદો (પાનું 10)</div>
+      </div>
+    </div>
+
+    <div class="amber-box">
+      <strong>*અગત્યની નોંધ:</strong> GMP (ગ્રે માર્કેટ પ્રીમિયમ) બિનસત્તાવાર અને અનિયંત્રિત સેન્ટિમેન્ટ ઇન્ડિકેટર છે. Chittorgarh/InvestorGain જેવા પોર્ટલ્સે SEBI માર્ગદર્શિકા મુજબ GMP બતાવવાનું બંધ કર્યું છે. આ રિપોર્ટ માત્ર શૈક્ષણિક/ટેસ્ટિંગ હેતુ માટે છે — રોકાણ સલાહ નથી.
+    </div>
+  </div>
+  <div class="page-footer">
+    <span><strong>OSWAL CABLES LTD.</strong> • Mainboard IPO Research Report</span>
+    <span>પાનું 1 / 10</span>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 2: SECTION 01 — BUSINESS MODEL                                    -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-hdr">
+    <div class="brand"><span>IPO REPORT</span> OSWAL CABLES LIMITED</div>
+    <div class="meta">વિભાગ 01 • બિઝનેસ મોડલ, મિક્સ અને ક્ષમતા</div>
+  </div>
+  <div class="page-body">
+    <div class="sec-title">
+      <div class="sec-num">01</div>
+      <h2>કંપનીનો બિઝનેસ, ક્ષમતા અને ઓફરનો હેતુ</h2>
+      <span class="sec-en">Business Model &amp; Objects</span>
+    </div>
+
+    <!-- 4 BUSINESS VERTICALS -->
+    <div class="g4">
+      <div class="card blue-left">
+        <div style="font-size:8.4px; color:var(--blue); font-weight:800;">મેન્યુફેક્ચરિંગ • 87.0%</div>
+        <div style="font-size:12.5px; font-weight:800; margin:2px 0;">₹562.69 Cr</div>
+        <div style="font-size:8.2px; color:var(--muted);">765 kV HV Conductors (ACSR, ACFR w/ Tokyo Rope MoU), LV Cables, RDSO રેલ્વે કેબલ</div>
+      </div>
+      <div class="card black-left">
+        <div style="font-size:8.4px; color:var(--black); font-weight:800;">ટ્રેડિંગ (RM) • 6.2%</div>
+        <div style="font-size:12.5px; font-weight:800; margin:2px 0;">₹40.33 Cr</div>
+        <div style="font-size:8.2px; color:var(--muted);">એલ્યુમિનિયમ/કોપર કાચા માલનો આર્બિટ્રેજ ટ્રેડિંગ બિઝનેસ (FY25: ₹90.05 Cr)</div>
+      </div>
+      <div class="card blue-left">
+        <div style="font-size:8.4px; color:var(--blue); font-weight:800;">EPC ટર્નકી • 5.0%</div>
+        <div style="font-size:12.5px; font-weight:800; margin:2px 0;">₹32.50 Cr</div>
+        <div style="font-size:8.2px; color:var(--muted);">પાવર T&amp;D ટર્નકી પ્રોજેક્ટ્સ (FY24: ₹0 થી સતત વધારો)</div>
+      </div>
+      <div class="card red-left">
+        <div style="font-size:8.4px; color:#991B1B; font-weight:800;">રિન્યુએબલ &amp; BESS</div>
+        <div style="font-size:12.5px; font-weight:800; margin:2px 0;">~278% પાવર</div>
+        <div style="font-size:8.2px; color:var(--muted);">વિન્ડ 4 MW + સોલાર 7.5 MW. <b>નવું:</b> 100 MW BESS (પૂર્વ અનુભવ નથી - RF 23)</div>
+      </div>
+    </div>
+
+    <!-- REVENUE BREAKUP TABLE -->
+    <div>
+      <div class="sub-hdr"><span>📊 આવક અને ભૌગોલિક મિક્સ (₹ કરોડમાં)</span><span class="ref">RHP p.251–273</span></div>
+      <table class="compact blue-head">
+        <thead>
+          <tr>
+            <th>આવક / વિસ્તાર વિગત</th>
+            <th class="r">H1 FY27 (6M)</th>
+            <th class="r">FY26</th>
+            <th class="r">FY25</th>
+            <th class="r">FY24</th>
+            <th class="c">ટ્રેન્ડ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>મેન્યુફેક્ચરિંગ</strong></td><td class="r">₹562.69 (87.0%)</td><td class="r">₹519.66 (84.5%)</td><td class="r">₹519.90 (82.5%)</td><td class="r">₹432.06 (88.6%)</td><td class="c"><span class="pill p-green">મજબૂત</span></td></tr>
+          <tr><td>ટ્રેડિંગ + EPC + અન્ય ઓપરેટિંગ</td><td class="r">₹84.15 (13.0%)</td><td class="r">₹95.11 (15.5%)</td><td class="r">₹110.52 (17.5%)</td><td class="r">₹55.69 (11.4%)</td><td class="c"><span class="pill p-blue">EPC ↑</span></td></tr>
+          <tr class="total-row"><td>કુલ ઓપરેટિંગ આવક</td><td class="r">₹646.84</td><td class="r">₹614.77</td><td class="r">₹630.42</td><td class="r">₹487.75</td><td class="c"><span class="pill p-amber">H1 ઉછાળો!</span></td></tr>
+          <tr><td><strong>એક્સપોર્ટ (24 દેશો / 5 ખંડો)</strong></td><td class="r"><b>₹432.90 (66.9%)</b></td><td class="r">₹249.35 (40.6%)</td><td class="r">₹218.93 (34.7%)</td><td class="r">₹268.56 (55.1%)</td><td class="c"><span class="pill p-red">US 71.3%!</span></td></tr>
+          <tr><td>ડોમેસ્ટિક (20 રાજ્યો/UTs)</td><td class="r">₹213.94 (33.1%)</td><td class="r">₹365.42 (59.4%)</td><td class="r">₹411.49 (65.3%)</td><td class="r">₹219.19 (44.9%)</td><td class="c"><span class="pill p-blue">RJ/UP/GJ</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 2 INLINE SVG CHARTS: GEOGRAPHIC SHIFT & CONCENTRATION -->
+    <div class="g2">
+      <div class="svg-box">
+        <div class="svg-title">ડોમેસ્ટિક vs એક્સપોર્ટ મિક્સ (%) <span>H1માં US હિસ્સો ₹308.85 Cr!</span></div>
+        <svg viewBox="0 0 320 140" width="100%" height="132">
+          <rect x="0" y="0" width="320" height="140" fill="#fff"/>
+          <!-- Y grid -->
+          <line x1="34" y1="20" x2="305" y2="20" stroke="#E2E8F0" stroke-dasharray="3,2"/>
+          <line x1="34" y1="50" x2="305" y2="50" stroke="#E2E8F0" stroke-dasharray="3,2"/>
+          <line x1="34" y1="80" x2="305" y2="80" stroke="#E2E8F0" stroke-dasharray="3,2"/>
+          <line x1="34" y1="110" x2="305" y2="110" stroke="#0A0F1C" stroke-width="1.2"/>
+          <text x="29" y="23" text-anchor="end" font-size="8" fill="#475569">100%</text>
+          <text x="29" y="53" text-anchor="end" font-size="8" fill="#475569">66%</text>
+          <text x="29" y="83" text-anchor="end" font-size="8" fill="#475569">33%</text>
+          <text x="29" y="113" text-anchor="end" font-size="8" fill="#475569">0%</text>
+          <!-- FY24: Export 55.1, Dom 44.9 -->
+          <rect x="52" y="60.4" width="38" height="49.6" fill="#1D4ED8"/>
+          <rect x="52" y="20" width="38" height="40.4" fill="#0F172A"/>
+          <text x="71" y="88" text-anchor="middle" font-size="8" fill="#fff" font-weight="700">55%</text>
+          <text x="71" y="43" text-anchor="middle" font-size="8" fill="#BFDBFE" font-weight="700">45%</text>
+          <text x="71" y="123" text-anchor="middle" font-size="8.5" fill="#0A0F1C" font-weight="700">FY24</text>
+          <!-- FY25: Export 34.7, Dom 65.3 -->
+          <rect x="118" y="78.8" width="38" height="31.2" fill="#1D4ED8"/>
+          <rect x="118" y="20" width="38" height="58.8" fill="#0F172A"/>
+          <text x="137" y="97" text-anchor="middle" font-size="8" fill="#fff" font-weight="700">35%</text>
+          <text x="137" y="52" text-anchor="middle" font-size="8" fill="#BFDBFE" font-weight="700">65%</text>
+          <text x="137" y="123" text-anchor="middle" font-size="8.5" fill="#0A0F1C" font-weight="700">FY25</text>
+          <!-- FY26: Export 40.6, Dom 59.4 -->
+          <rect x="184" y="73.5" width="38" height="36.5" fill="#1D4ED8"/>
+          <rect x="184" y="20" width="38" height="53.5" fill="#0F172A"/>
+          <text x="203" y="95" text-anchor="middle" font-size="8" fill="#fff" font-weight="700">41%</text>
+          <text x="203" y="50" text-anchor="middle" font-size="8" fill="#BFDBFE" font-weight="700">59%</text>
+          <text x="203" y="123" text-anchor="middle" font-size="8.5" fill="#0A0F1C" font-weight="700">FY26</text>
+          <!-- H1FY27: Export 66.9, Dom 33.1 -->
+          <rect x="250" y="49.8" width="38" height="60.2" fill="#2563EB" stroke="#0A0F1C" stroke-width="1"/>
+          <rect x="250" y="20" width="38" height="29.8" fill="#0F172A"/>
+          <text x="269" y="83" text-anchor="middle" font-size="8.5" fill="#fff" font-weight="800">67%</text>
+          <text x="269" y="38" text-anchor="middle" font-size="8" fill="#BFDBFE" font-weight="700">33%</text>
+          <text x="269" y="123" text-anchor="middle" font-size="8.5" fill="#1D4ED8" font-weight="800">H1 FY27</text>
+          <!-- Legend -->
+          <rect x="85" y="130" width="9" height="7" fill="#1D4ED8"/>
+          <text x="98" y="137" font-size="8" fill="#0A0F1C" font-weight="700">એક્સપોર્ટ (US = 71.3% of Exp)</text>
+          <rect x="225" y="130" width="9" height="7" fill="#0F172A"/>
+          <text x="238" y="137" font-size="8" fill="#0A0F1C" font-weight="700">ડોમેસ્ટિક</text>
+        </svg>
+      </div>
+
+      <div class="svg-box">
+        <div class="svg-title">ગ્રાહક &amp; સપ્લાયર નિર્ભરતા (H1 FY27) <span>Top-10 ખૂબ ઊંચું 🔴</span></div>
+        <svg viewBox="0 0 320 140" width="100%" height="132">
+          <g font-size="8.2" font-weight="700" fill="#0F172A">
+            <text x="4" y="22">Top 1 ગ્રાહક</text>
+            <rect x="108" y="13" width="165" height="12" rx="3" fill="#E2E8F0"/>
+            <rect x="108" y="13" width="35.6" height="12" rx="3" fill="#2563EB"/>
+            <text x="278" y="22" font-size="8.5" fill="#1E3A8A">21.6%</text>
+
+            <text x="4" y="42">Top 5 ગ્રાહકો</text>
+            <rect x="108" y="33" width="165" height="12" rx="3" fill="#E2E8F0"/>
+            <rect x="108" y="33" width="95.9" height="12" rx="3" fill="#1D4ED8"/>
+            <text x="278" y="42" font-size="8.5" fill="#1E3A8A">58.1%</text>
+
+            <text x="4" y="62">Top 10 ગ્રાહકો</text>
+            <rect x="108" y="53" width="165" height="12" rx="3" fill="#E2E8F0"/>
+            <rect x="108" y="53" width="130.0" height="12" rx="3" fill="#DC2626"/>
+            <text x="278" y="62" font-size="8.5" fill="#991B1B">78.8%</text>
+
+            <text x="4" y="82">Repeat ગ્રાહક ✓</text>
+            <rect x="108" y="73" width="165" height="12" rx="3" fill="#E2E8F0"/>
+            <rect x="108" y="73" width="130.9" height="12" rx="3" fill="#059669"/>
+            <text x="278" y="82" font-size="8.5" fill="#065F46">79.3%</text>
+
+            <text x="4" y="102">Top 10 સપ્લાયર</text>
+            <rect x="108" y="93" width="165" height="12" rx="3" fill="#E2E8F0"/>
+            <rect x="108" y="93" width="139.9" height="12" rx="3" fill="#0A0F1C"/>
+            <text x="278" y="102" font-size="8.5" fill="#0A0F1C">84.8%</text>
+
+            <text x="4" y="122">આયાતી કાચો માલ</text>
+            <rect x="108" y="113" width="165" height="12" rx="3" fill="#E2E8F0"/>
+            <rect x="108" y="113" width="73.7" height="12" rx="3" fill="#64748B"/>
+            <text x="278" y="122" font-size="8.5" fill="#334155">44.7%</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- CAPACITY UTILIZATION -->
+    <div class="svg-box">
+      <div class="svg-title">ઉત્પાદન ક્ષમતા વપરાશ (%) — RHP p.272 <span>ડૅશ્ડ લાઈન = 85% બેન્ચમાર્ક</span></div>
+      <svg viewBox="0 0 680 112" width="100%" height="106">
+        <line x1="150" y1="15" x2="620" y2="15" stroke="#E2E8F0"/>
+        <!-- 85% benchmark line: x = 150 + 4.7 * 85 = 549.5 -->
+        <line x1="549.5" y1="14" x2="549.5" y2="96" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="4,2"/>
+        <text x="549.5" y="11" text-anchor="middle" font-size="7.8" fill="#DC2626" font-weight="800">85% લક્ષ્ય</text>
+
+        <!-- Row 1: Jaipur-I Cable -->
+        <text x="6" y="34" font-size="9" font-weight="800" fill="#0A0F1C">જયપુર-I કેબલ</text>
+        <text x="6" y="44" font-size="7.4" fill="#64748B">(28,200 KMPA → 1,46,200!)</text>
+        <rect x="150" y="21" width="470" height="8" rx="2" fill="#F1F5F9"/>
+        <rect x="150" y="21" width="189.3" height="8" rx="2" fill="#94A3B8"/>
+        <text x="344" y="28" font-size="7.6" fill="#475569" font-weight="700">FY26: 40.3%</text>
+        <rect x="150" y="32" width="470" height="10" rx="2" fill="#F1F5F9"/>
+        <rect x="150" y="32" width="409.7" height="10" rx="2" fill="#1D4ED8"/>
+        <text x="626" y="40" font-size="8.4" fill="#1D4ED8" font-weight="800">87.2% H1</text>
+
+        <!-- Row 2: Jaipur-I Conductor -->
+        <text x="6" y="61" font-size="9" font-weight="800" fill="#0A0F1C">જયપુર-I કંડક્ટર</text>
+        <text x="6" y="71" font-size="7.4" fill="#64748B">(23,000 MTPA, +5k Mar'26)</text>
+        <rect x="150" y="49" width="470" height="8" rx="2" fill="#F1F5F9"/>
+        <rect x="150" y="49" width="242.8" height="8" rx="2" fill="#94A3B8"/>
+        <text x="398" y="56" font-size="7.6" fill="#475569" font-weight="700">FY26: 51.7%</text>
+        <rect x="150" y="60" width="470" height="10" rx="2" fill="#F1F5F9"/>
+        <rect x="150" y="60" width="383.8" height="10" rx="2" fill="#2563EB"/>
+        <text x="626" y="68" font-size="8.4" fill="#1D4ED8" font-weight="800">81.7% H1</text>
+
+        <!-- Row 3: Medak Conductor -->
+        <text x="6" y="88" font-size="9" font-weight="800" fill="#0A0F1C">મેડક કંડક્ટર</text>
+        <text x="6" y="98" font-size="7.4" fill="#64748B">(5,000 MTPA, તેલંગાણા)</text>
+        <rect x="150" y="77" width="470" height="8" rx="2" fill="#F1F5F9"/>
+        <rect x="150" y="77" width="440.0" height="8" rx="2" fill="#0F172A"/>
+        <text x="595" y="84" font-size="7.6" fill="#0A0F1C" font-weight="700">93.6%</text>
+        <rect x="150" y="88" width="470" height="10" rx="2" fill="#F1F5F9"/>
+        <rect x="150" y="88" width="409.8" height="10" rx="2" fill="#1D4ED8"/>
+        <text x="626" y="96" font-size="8.4" fill="#1D4ED8" font-weight="800">87.2% H1</text>
+      </svg>
+    </div>
+
+    <!-- OBJECTS OF OFFER + SHAREHOLDING -->
+    <div class="g2">
+      <div class="card blue-tint">
+        <div class="sub-hdr"><span>💰 Fresh Issue ઉપયોગ (₹300 Cr)</span><span class="ref">RHP p.117–141</span></div>
+        <div style="font-size:9px; display:flex; flex-direction:column; gap:5px;">
+          <div><strong>1. જયપુર Unit-II Capex — ₹178.74 Cr (59.6%)</strong><br><span style="color:var(--muted);">Yes Bank Bridge Loan ચૂકવણી ₹108.88 Cr + બાકી Capex ₹69.86 Cr. COD: 31 માર્ચ 2027. (Bank Appraisal નથી — RF 38)</span></div>
+          <div><strong>2. દેવું ચૂકવણી (Object 2) — ₹48.00 Cr (16.0%)</strong><br><span style="color:var(--muted);">₹59.47 Cr લોન પૂલ (7.35%–9.75%) માંથી ચૂકવણી</span></div>
+          <div><strong>3. GCP &amp; ઓફર ખર્ચ — બાકી ~₹73.26 Cr (24.4%)</strong><br><span style="color:var(--muted);">GCP ≤25% of Gross Proceeds</span></div>
+        </div>
+        <div class="bar-track" style="height:10px; margin-top:7px;">
+          <div class="bar-fill" style="width:59.6%; background:#0A0F1C;"></div>
+          <div class="bar-fill" style="width:16%; background:#1D4ED8;"></div>
+          <div class="bar-fill" style="width:24.4%; background:#60A5FA;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sub-hdr"><span>👥 પ્રમોટર્સ &amp; શેરહોલ્ડિંગ</span><span class="ref">RHP p.100–111</span></div>
+        <div style="font-size:8.7px; color:var(--muted); margin-bottom:6px;">
+          • <b>પુનીત તલેરા</b> (Chairman &amp; WTD, 40) — 17+ વર્ષ અનુભવ<br>
+          • <b>ગૌરવ તલેરા</b> (MD, 35, UC Berkeley) — 10+ વર્ષ અનુભવ<br>
+          • <i>નોંધ: કોઈ ડિરેક્ટરને લિસ્ટેડ કંપનીનો પૂર્વ અનુભવ નથી (RF 40).</i>
+        </div>
+        <div style="font-size:8.5px; font-weight:700; margin-bottom:2px;">Pre-IPO (Promoter+PG: 93.0% | Public: 7.0%)</div>
+        <div class="bar-track" style="height:10px; margin-bottom:6px;">
+          <div class="bar-fill" style="width:60.75%; background:#0A0F1C;"></div>
+          <div class="bar-fill" style="width:32.26%; background:#1D4ED8;"></div>
+          <div class="bar-fill" style="width:6.99%; background:#93C5FD;"></div>
+        </div>
+        <div style="font-size:8.5px; font-weight:700; margin-bottom:2px;">Post-IPO @₹106 (Promoter+PG: ~75.0% | Public: ~25.0%)</div>
+        <div class="bar-track" style="height:10px;">
+          <div class="bar-fill" style="width:52.83%; background:#0A0F1C;"></div>
+          <div class="bar-fill" style="width:22.21%; background:#1D4ED8;"></div>
+          <div class="bar-fill" style="width:24.96%; background:#93C5FD;"></div>
+        </div>
+        <div class="stack-legend">
+          <span><i class="dot" style="background:#0A0F1C;"></i>Promoters</span>
+          <span><i class="dot" style="background:#1D4ED8;"></i>Promoter Group</span>
+          <span><i class="dot" style="background:#93C5FD;"></i>Public (MPS ≥25%)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="warn-box">
+      <strong>🔍 ઓર્ડર બુક &amp; ટેન્ડર નોંધ:</strong> કંપનીએ RHP માં <b>ઓર્ડર બુક જાહેર કરી નથી (NA)</b>. પબ્લિક સેક્ટર ટેન્ડર હિસ્સો FY24ના 40.9% થી ઘટીને H1FY27માં માત્ર <b>17.6%</b> રહ્યો છે (ટેન્ડર સફળતા દર: H1 30.2%, FY26 14.5%). Top-1 ગ્રાહક સાથે લોંગ-ટર્મ કોન્ટ્રાક્ટ નથી.
+    </div>
+  </div>
+  <div class="page-footer">
+    <span><strong>OSWAL CABLES LTD.</strong> • વિભાગ 01: બિઝનેસ મોડલ</span>
+    <span>પાનું 2 / 10</span>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 3: SECTION 02 — FINANCIALS & FORENSIC RED FLAGS                   -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-hdr">
+    <div class="brand"><span>IPO REPORT</span> OSWAL CABLES LIMITED</div>
+    <div class="meta">વિભાગ 02 • ફાઇનાન્સિયલ પર્ફોર્મન્સ &amp; ફોરેન્સિક ચેક</div>
+  </div>
+  <div class="page-body">
+    <div class="sec-title">
+      <div class="sec-num">02</div>
+      <h2>કંપનીના ફાઇનાન્સિયલ &amp; ફોરેન્સિક રેડ ફ્લેગ્સ</h2>
+      <span class="sec-en">P&amp;L, Balance Sheet &amp; Cash Flows</span>
+    </div>
+
+    <!-- P&L TABLE -->
+    <div>
+      <div class="sub-hdr"><span>📈 નફા-નુકસાન પત્રક (Restated, ₹ કરોડમાં)</span><span class="ref">H1/FY26 Consol | FY25/24 Standalone • p.76–78</span></div>
+      <table class="compact">
+        <thead>
+          <tr>
+            <th>પર્ટિક્યુલર્સ (₹ Cr)</th>
+            <th class="r">H1 FY27 (6M)</th>
+            <th class="r">FY26</th>
+            <th class="r">FY25</th>
+            <th class="r">FY24</th>
+            <th class="c">2Y CAGR (FY24–26)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="total-row"><td>Revenue from Operations</td><td class="r">₹646.84</td><td class="r">₹614.77</td><td class="r">₹630.42</td><td class="r">₹487.75</td><td class="c"><span class="pill p-blue">12.27%</span></td></tr>
+          <tr><td>Other Income (ફોરેક્સ / PPE)</td><td class="r">₹10.26</td><td class="r">₹11.70</td><td class="r">₹8.47</td><td class="r">₹16.71*</td><td class="c">—</td></tr>
+          <tr><td>COGS (કાચો માલ + Mfg + Trading)</td><td class="r">₹473.87</td><td class="r">₹491.82</td><td class="r">₹527.45</td><td class="r">₹393.12</td><td class="c">—</td></tr>
+          <tr><td>Employee / Other Expenses†</td><td class="r">₹8.44 / ₹97.12</td><td class="r">₹13.83 / ₹52.15</td><td class="r">₹11.99 / ₹37.36</td><td class="r">₹9.66 / ₹50.69</td><td class="c">—</td></tr>
+          <tr class="total-row"><td>EBITDA (Other Inc. સિવાય)</td><td class="r">₹67.42 (10.4%)</td><td class="r">₹56.97 (9.3%)</td><td class="r">₹53.63 (8.5%)</td><td class="r">₹34.28 (7.0%)</td><td class="c"><span class="pill p-green">28.91%</span></td></tr>
+          <tr><td>D&amp;A / Finance Costs (P&amp;L)‡</td><td class="r">₹2.83 / ₹15.47</td><td class="r">₹4.80 / ₹23.61</td><td class="r">₹3.53 / ₹18.74</td><td class="r">₹2.40 / ₹16.28</td><td class="c">—</td></tr>
+          <tr><td>PBT / Tax (Eff. Tax Rate)</td><td class="r">₹59.38 / ₹15.15</td><td class="r">₹40.25 / ₹11.32</td><td class="r">₹39.84 / ₹10.07</td><td class="r">₹32.31 / ₹5.57</td><td class="c">—</td></tr>
+          <tr class="highlight-row"><td>PAT (ચોખ્ખો નફો)</td><td class="r">₹44.23 (6.7%)</td><td class="r">₹28.93 (4.6%)</td><td class="r">₹29.77 (4.7%)</td><td class="r">₹26.74 (5.3%)</td><td class="c"><span class="pill p-amber">4.01%</span></td></tr>
+        </tbody>
+      </table>
+      <div style="font-size:8px; color:var(--muted); margin-top:3px;">*FY24માં ₹9.83 Cr એક વખતનો PPE વેચાણ નફો (PBTના 30.4%). †H1 FY27માં US DDP નિકાસ C&amp;F ખર્ચ ₹70.06 Cr. ‡વ્યાજ કેપિટલાઈઝ (Note 31): H1 ₹3.13 Cr | FY26 ₹0.53 Cr.</div>
+    </div>
+
+    <!-- 2 INLINE SVG CHARTS: REV/PAT & CFO vs PAT -->
+    <div class="g2">
+      <div class="svg-box">
+        <div class="svg-title">આવક (₹ Cr) અને PAT (₹ Cr) ટ્રેન્ડ <span>H1 FY27 = 6 માસ!</span></div>
+        <svg viewBox="0 0 320 155" width="100%" height="148">
+          <line x1="36" y1="22" x2="305" y2="22" stroke="#E2E8F0" stroke-dasharray="2,2"/>
+          <line x1="36" y1="54" x2="305" y2="54" stroke="#E2E8F0" stroke-dasharray="2,2"/>
+          <line x1="36" y1="86" x2="305" y2="86" stroke="#E2E8F0" stroke-dasharray="2,2"/>
+          <line x1="36" y1="118" x2="305" y2="118" stroke="#0A0F1C" stroke-width="1.2"/>
+          <text x="31" y="25" text-anchor="end" font-size="7.5" fill="#475569">700</text>
+          <text x="31" y="57" text-anchor="end" font-size="7.5" fill="#475569">467</text>
+          <text x="31" y="89" text-anchor="end" font-size="7.5" fill="#475569">233</text>
+          <text x="31" y="121" text-anchor="end" font-size="7.5" fill="#475569">0</text>
+          <!-- Revenue Bars: scale 96px / 700 = 0.13714 -->
+          <rect x="52" y="51.1" width="38" height="66.9" rx="2" fill="#1E3A8A"/>
+          <text x="71" y="47" text-anchor="middle" font-size="7.8" fill="#0A0F1C" font-weight="800">₹488</text>
+          <rect x="118" y="31.5" width="38" height="86.5" rx="2" fill="#1D4ED8"/>
+          <text x="137" y="27.5" text-anchor="middle" font-size="7.8" fill="#0A0F1C" font-weight="800">₹630</text>
+          <rect x="184" y="33.7" width="38" height="84.3" rx="2" fill="#3B82F6"/>
+          <text x="203" y="29.7" text-anchor="middle" font-size="7.8" fill="#0A0F1C" font-weight="800">₹615</text>
+          <rect x="250" y="29.3" width="38" height="88.7" rx="2" fill="#0A0F1C" stroke="#2563EB" stroke-width="1.5"/>
+          <text x="269" y="25.3" text-anchor="middle" font-size="8" fill="#1D4ED8" font-weight="800">₹647</text>
+          <!-- PAT Inner Badge Bar scaled separately (0-55 => 45px height? use mini black line below!) -->
+          <polyline points="71,103.5 137,101.8 203,102.3 269,94.0" fill="none" stroke="#60A5FA" stroke-width="2.5"/>
+          <circle cx="71" cy="103.5" r="3.5" fill="#fff" stroke="#0A0F1C" stroke-width="1.5"/>
+          <circle cx="137" cy="101.8" r="3.5" fill="#fff" stroke="#0A0F1C" stroke-width="1.5"/>
+          <circle cx="203" cy="102.3" r="3.5" fill="#fff" stroke="#0A0F1C" stroke-width="1.5"/>
+          <circle cx="269" cy="94.0" r="4" fill="#FCD34D" stroke="#0A0F1C" stroke-width="1.5"/>
+          <text x="71" y="96" text-anchor="middle" font-size="7.2" fill="#fff" font-weight="800">26.7</text>
+          <text x="137" y="94" text-anchor="middle" font-size="7.2" fill="#fff" font-weight="800">29.8</text>
+          <text x="203" y="95" text-anchor="middle" font-size="7.3" fill="#FFFFFF" font-weight="800">28.9</text>
+          <text x="269" y="86" text-anchor="middle" font-size="7.5" fill="#FCD34D" font-weight="800">44.2</text>
+
+          <text x="71" y="131" text-anchor="middle" font-size="8.2" fill="#0A0F1C" font-weight="700">FY24</text>
+          <text x="137" y="131" text-anchor="middle" font-size="8.2" fill="#0A0F1C" font-weight="700">FY25</text>
+          <text x="203" y="131" text-anchor="middle" font-size="8.2" fill="#0A0F1C" font-weight="700">FY26</text>
+          <text x="269" y="131" text-anchor="middle" font-size="8.2" fill="#1D4ED8" font-weight="800">H1 FY27</text>
+          <rect x="65" y="140" width="9" height="7" fill="#1D4ED8"/>
+          <text x="78" y="146" font-size="7.8" fill="#0A0F1C" font-weight="700">આવક (₹ Cr)</text>
+          <line x1="160" y1="143" x2="176" y2="143" stroke="#60A5FA" stroke-width="2.5"/>
+          <text x="180" y="146" font-size="7.8" fill="#0A0F1C" font-weight="700">PAT (₹ Cr, અલગ સ્કેલ)</text>
+        </svg>
+      </div>
+
+      <div class="svg-box">
+        <div class="svg-title">CFO vs PAT — કેશ કન્વર્ઝન (₹ Cr) <span>કુલ CFO/PAT: 15.9% 🔴</span></div>
+        <svg viewBox="0 0 320 155" width="100%" height="148">
+          <!-- Baseline y=80 represents 0; scale +60 to -60 => 54px -->
+          <line x1="36" y1="26" x2="305" y2="26" stroke="#E2E8F0" stroke-dasharray="2,2"/>
+          <line x1="36" y1="53" x2="305" y2="53" stroke="#E2E8F0" stroke-dasharray="2,2"/>
+          <line x1="36" y1="80" x2="305" y2="80" stroke="#0A0F1C" stroke-width="1.3"/>
+          <line x1="36" y1="107" x2="305" y2="107" stroke="#E2E8F0" stroke-dasharray="2,2"/>
+          <line x1="36" y1="127" x2="305" y2="127" stroke="#FCA5A5" stroke-dasharray="2,2"/>
+          <text x="31" y="29" text-anchor="end" font-size="7.3" fill="#475569">+60</text>
+          <text x="31" y="56" text-anchor="end" font-size="7.3" fill="#475569">+30</text>
+          <text x="31" y="83" text-anchor="end" font-size="7.3" fill="#0A0F1C" font-weight="700">0</text>
+          <text x="31" y="110" text-anchor="end" font-size="7.3" fill="#991B1B">−30</text>
+          <text x="31" y="130" text-anchor="end" font-size="7.3" fill="#991B1B">−53</text>
+          <!-- 0.9px per Cr -->
+          <!-- FY24: PAT 26.74, CFO 16.81 -->
+          <rect x="52" y="55.9" width="18" height="24.1" fill="#0A0F1C"/>
+          <rect x="72" y="64.9" width="18" height="15.1" fill="#2563EB"/>
+          <text x="61" y="52" text-anchor="middle" font-size="6.8" fill="#0A0F1C" font-weight="700">26.7</text>
+          <text x="81" y="61" text-anchor="middle" font-size="6.8" fill="#1D4ED8" font-weight="700">16.8</text>
+          <text x="71" y="140" text-anchor="middle" font-size="8" font-weight="700" fill="#0A0F1C">FY24</text>
+
+          <!-- FY25: PAT 29.77, CFO 49.22 -->
+          <rect x="118" y="53.2" width="18" height="26.8" fill="#0A0F1C"/>
+          <rect x="138" y="35.7" width="18" height="44.3" fill="#059669"/>
+          <text x="127" y="49" text-anchor="middle" font-size="6.8" fill="#0A0F1C" font-weight="700">29.8</text>
+          <text x="147" y="32" text-anchor="middle" font-size="6.8" fill="#065F46" font-weight="700">49.2</text>
+          <text x="137" y="140" text-anchor="middle" font-size="8" font-weight="700" fill="#0A0F1C">FY25</text>
+
+          <!-- FY26: PAT 28.93, CFO -52.50 -->
+          <rect x="184" y="54.0" width="18" height="26.0" fill="#0A0F1C"/>
+          <rect x="204" y="80" width="18" height="47.2" fill="#DC2626"/>
+          <text x="193" y="50" text-anchor="middle" font-size="6.8" fill="#0A0F1C" font-weight="700">28.9</text>
+          <text x="213" y="135" text-anchor="middle" font-size="7" fill="#991B1B" font-weight="800">−52.5</text>
+          <text x="203" y="148" text-anchor="middle" font-size="8" font-weight="800" fill="#991B1B">FY26</text>
+
+          <!-- H1FY27: PAT 44.23, CFO 7.10 -->
+          <rect x="250" y="40.2" width="18" height="39.8" fill="#0A0F1C"/>
+          <rect x="270" y="73.6" width="18" height="6.4" fill="#D97706"/>
+          <text x="259" y="36" text-anchor="middle" font-size="6.8" fill="#0A0F1C" font-weight="700">44.2</text>
+          <text x="279" y="70" text-anchor="middle" font-size="6.8" fill="#92400E" font-weight="700">7.1</text>
+          <text x="269" y="140" text-anchor="middle" font-size="8" font-weight="700" fill="#1D4ED8">H1'27</text>
+
+          <rect x="44" y="8" width="8" height="6" fill="#0A0F1C"/>
+          <text x="55" y="14" font-size="7.3" fill="#0A0F1C" font-weight="700">PAT</text>
+          <rect x="92" y="8" width="8" height="6" fill="#2563EB"/>
+          <text x="103" y="14" font-size="7.3" fill="#0A0F1C" font-weight="700">CFO (+ve)</text>
+          <rect x="172" y="8" width="8" height="6" fill="#DC2626"/>
+          <text x="183" y="14" font-size="7.3" fill="#991B1B" font-weight="700">FY26 નેગેટિવ CFO</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- BALANCE SHEET & CASH FLOW TABLE -->
+    <div>
+      <div class="sub-hdr"><span>🏦 બેલેન્સ શીટ અને કેશ ફ્લો સારાંશ (₹ કરોડમાં)</span><span class="ref">RHP p.328–330, 428–430</span></div>
+      <table class="compact blue-head">
+        <thead>
+          <tr><th>પર્ટિક્યુલર્સ (₹ Cr)</th><th class="r">H1 FY27 (Sep 30)</th><th class="r">FY26</th><th class="r">FY25</th><th class="r">FY24</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Net Worth (Total Equity)</strong></td><td class="r"><b>₹181.77</b></td><td class="r">₹137.45</td><td class="r">₹108.58</td><td class="r">₹78.95</td></tr>
+          <tr><td>Fund-Based Debt (Nov 30: ₹257.64 Cr)</td><td class="r"><b>₹314.13</b></td><td class="r">₹233.32</td><td class="r">₹118.43</td><td class="r">₹104.34</td></tr>
+          <tr><td>Cash &amp; Bank Bal. (Margin FD સહિત)</td><td class="r">₹18.54</td><td class="r">₹29.18</td><td class="r">₹23.93</td><td class="r">₹12.55</td></tr>
+          <tr><td>Net Debt / Total Assets</td><td class="r">₹295.59 / ₹806.80</td><td class="r">₹204.13 / ₹571.66</td><td class="r">₹94.50 / ₹342.50</td><td class="r">₹91.79 / ₹304.73</td></tr>
+          <tr><td>Trade Receivables (&gt;6M: ₹40.42 Cr H1)</td><td class="r"><b style="color:#991B1B;">₹370.04</b></td><td class="r">₹230.51</td><td class="r">₹123.11</td><td class="r">₹164.00</td></tr>
+          <tr><td>Inventories / Trade Payables (LC સહિત)</td><td class="r">₹69.68 / ₹212.57 (LC 157)</td><td class="r">₹89.66 / ₹163.43</td><td class="r">₹44.35 / ₹96.62</td><td class="r">₹22.18 / ₹100.09</td></tr>
+          <tr class="total-row"><td>CFO / Capex (PPE-CWIP) / FCF</td><td class="r">₹7.10 / −₹65.08 / <span style="color:#991B1B;">−₹57.98</span></td><td class="r"><span style="color:#991B1B;">−₹52.50</span> / −₹61.59 / <span style="color:#991B1B;">−₹114.09</span></td><td class="r">₹49.22 / −₹11.97 / ₹37.24</td><td class="r">₹16.81 / −₹12.63 / ₹4.18</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 3 FORENSIC RED FLAGS -->
+    <div class="sub-hdr"><span>🚨 ફોરેન્સિક રેડ ફ્લેગ ઓડિટ (Forensic Red Flag Check)</span></div>
+    <div class="g3">
+      <div class="card red-left">
+        <div class="pill p-red" style="margin-bottom:4px;">RED FLAG 1 • કેશ</div>
+        <h4 style="font-size:9.8px; margin-bottom:2px;">નબળું CFO/PAT (15.9%)</h4>
+        <p style="font-size:8.6px; color:var(--muted);">FY24–H1FY27 સંચિત CFO માત્ર <b>₹20.63 Cr</b> vs PAT <b>₹129.67 Cr</b>. FY26માં CFO −₹52.50 Cr. નફો Receivables (₹370 Cr = 57% of H1 આવક) માં ફસાયેલો; LC Acceptances (₹157.1 Cr) દેવા જેવી જવાબદારી.</p>
+      </div>
+      <div class="card red-left">
+        <div class="pill p-red" style="margin-bottom:4px;">RED FLAG 2 • જમ્પ</div>
+        <h4 style="font-size:9.8px; margin-bottom:2px;">H1 FY27 વિન્ડો ડ્રેસિંગ?</h4>
+        <p style="font-size:8.6px; color:var(--muted);">FY25→26માં આવક <b>−2.5%</b> અને PAT <b>−2.8%</b> ઘટ્યા હતા, પરંતુ H1FY27 (6 માસ) માં જ PAT આખા FY26નો <b>152.9%</b>! US ઓર્ડરની ટકાઉપણું H2FY27માં જ ખબર પડશે.</p>
+      </div>
+      <div class="card blue-left" style="background:var(--amber-bg); border-left-color:#D97706;">
+        <div class="pill p-amber" style="margin-bottom:4px;">WATCH • ફોરેક્સ/OI</div>
+        <h4 style="font-size:9.8px; margin-bottom:2px;">Other Income &amp; Forex</h4>
+        <p style="font-size:8.6px; color:#78350F;">ફોરેક્સ ગેઈન PBTના <b>15.6%</b> (H1: ₹9.25 Cr) અને <b>21.3%</b> (FY26: ₹8.57 Cr). FY24માં ₹9.83 Cr વન-ટાઈમ PPE ગેઈન (PBTના 30.4%).</p>
+      </div>
+    </div>
+  </div>
+  <div class="page-footer">
+    <span><strong>OSWAL CABLES LTD.</strong> • વિભાગ 02: ફાઇનાન્સિયલ &amp; ફોરેન્સિક</span>
+    <span>પાનું 3 / 10</span>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 4: SECTION 03 — KPIs & WORKING CAPITAL                            -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-hdr">
+    <div class="brand"><span>IPO REPORT</span> OSWAL CABLES LIMITED</div>
+    <div class="meta">વિભાગ 03 • કી પર્ફોર્મન્સ રેશિયો &amp; વર્કિંગ કેપિટલ</div>
+  </div>
+  <div class="page-body">
+    <div class="sec-title">
+      <div class="sec-num">03</div>
+      <h2>કી પર્ફોર્મન્સ રેશિયો (KPIs) &amp; વર્કિંગ કેપિટલ સાઈકલ</h2>
+      <span class="sec-en">Margins, Returns &amp; CCC</span>
+    </div>
+
+    <div class="g4">
+      <div class="kpi-card">
+        <div class="kpi-lbl">EBITDA Margin</div>
+        <div class="kpi-val">10.42%</div>
+        <div class="kpi-note">FY24: 7.03% (+339 bps ↑)</div>
+      </div>
+      <div class="kpi-card white">
+        <div class="kpi-lbl">PAT Margin (TI)</div>
+        <div class="kpi-val">6.73%</div>
+        <div class="kpi-note">FY26: 4.62% | FY25: 4.66%</div>
+      </div>
+      <div class="kpi-card dark">
+        <div class="kpi-lbl">Debt / Equity</div>
+        <div class="kpi-val">1.73x → ~0.3x</div>
+        <div class="kpi-note">Post-IPO દેવું ઘટાડો (0.21–0.33x)</div>
+      </div>
+      <div class="kpi-card blue-val">
+        <div class="kpi-lbl">ROE / ROCE (FY26)</div>
+        <div class="kpi-val">21.1% / 15.3%</div>
+        <div class="kpi-note">H1 (not ann.): 24.3% / 13.5%</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="sub-hdr"><span>📐 સંપૂર્ણ KPI &amp; રેશિયો કોષ્ટક</span><span class="ref">RHP p.145, 382–384 + Python Verified</span></div>
+      <table class="compact">
+        <thead>
+          <tr><th>રેશિયો / KPI</th><th class="r">H1 FY27 (6M)</th><th class="r">FY26</th><th class="r">FY25</th><th class="r">FY24</th><th>વિશ્લેષણ</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Gross Margin ((Rev−COGS)/Rev)</td><td class="r">26.74%</td><td class="r">20.00%</td><td class="r">16.33%</td><td class="r">19.40%</td><td>H1માં DDP ફ્રેઈટ અન્ય ખર્ચમાં</td></tr>
+          <tr><td><strong>EBITDA Margin (excl. OI)</strong></td><td class="r"><b>10.42%</b></td><td class="r">9.27%</td><td class="r">8.51%</td><td class="r">7.03%</td><td><span class="pill p-green">સતત સુધારો</span></td></tr>
+          <tr><td>PAT Margin (% of TI / Rev)</td><td class="r">6.73% / 6.84%</td><td class="r">4.62% / 4.71%</td><td class="r">4.66% / 4.72%</td><td class="r">5.30% / 5.48%</td><td>H1 પીયર્સની નજીક</td></tr>
+          <tr><td>ROE (Closing NW) / RoNW</td><td class="r">24.33%*</td><td class="r">21.05%</td><td class="r">27.42%</td><td class="r">33.87%</td><td>ઊંચા લિવરેજની અસર</td></tr>
+          <tr><td>ROCE (EBIT / Cap Employed)</td><td class="r">13.53%*</td><td class="r">15.27%</td><td class="r">24.67%</td><td class="r">18.67%</td><td>Capexથી FY26માં ઘટાડો</td></tr>
+          <tr><td><strong>Interest Coverage (EBIT/Int)</strong></td><td class="r">4.18x</td><td class="r"><b style="color:#92400E;">2.21x</b></td><td class="r">2.67x</td><td class="r">1.96x</td><td>FY26 DSCR માત્ર <b>0.90x</b></td></tr>
+          <tr><td>Current Ratio</td><td class="r">1.14x</td><td class="r">1.09x</td><td class="r">1.13x</td><td class="r">1.06x</td><td><span class="pill p-amber">પાતળી લિક્વિડિટી</span></td></tr>
+          <tr><td>Fixed Asset / Total Asset Turn.</td><td class="r">10.31x / 1.60x†</td><td class="r">9.74x / 1.08x</td><td class="r">17.99x / 1.84x</td><td class="r">14.99x / 1.60x</td><td>Unit-II Capex અસર</td></tr>
+          <tr class="total-row"><td>Basic/Diluted EPS (FV ₹5)</td><td class="r">₹2.34 (Ann. ₹4.68)</td><td class="r">₹1.53</td><td class="r">₹1.58</td><td class="r">₹1.41</td><td>Post-IPO FY26 EPS: ₹1.33</td></tr>
+          <tr class="highlight-row"><td>NAV / શેર (₹)</td><td class="r">₹9.62 (Post: ₹22.17‡)</td><td class="r">₹7.27</td><td class="r">₹5.74</td><td class="r">₹4.18</td><td><span class="pill p-blue">Gross ₹300 Cr ઉમેરતા</span></td></tr>
+        </tbody>
+      </table>
+      <div style="font-size:8px; color:var(--muted); margin-top:3px;">*Not annualized. †H1 Total Asset Turnover annualized. ‡Post-IPO NAV Pre-offer expenses.</div>
+    </div>
+
+    <!-- WORKING CAPITAL CYCLE SVG -->
+    <div class="svg-box">
+      <div class="svg-title">વર્કિંગ કેપિટલ સાઈકલ — CCC (દિવસો, Closing Basis) <span>H1FY27 = 183 દિવસ | FY = 365 દિવસ</span></div>
+      <svg viewBox="0 0 660 176" width="100%" height="162">
+        <!-- Horizontal grouped bars per year: scale 0..145 => x from 95 to 580 (3.3px/day) -->
+        <line x1="95" y1="16" x2="95" y2="140" stroke="#0A0F1C" stroke-width="1.2"/>
+        <line x1="260" y1="16" x2="260" y2="140" stroke="#E2E8F0" stroke-dasharray="2,2"/>
+        <line x1="425" y1="16" x2="425" y2="140" stroke="#E2E8F0" stroke-dasharray="2,2"/>
+        <text x="95" y="152" text-anchor="middle" font-size="7.6" fill="#475569" font-weight="700">0d</text>
+        <text x="260" y="152" text-anchor="middle" font-size="7.6" fill="#475569" font-weight="700">50d</text>
+        <text x="425" y="152" text-anchor="middle" font-size="7.6" fill="#475569" font-weight="700">100d</text>
+        <text x="590" y="152" text-anchor="middle" font-size="7.6" fill="#475569" font-weight="700">150d</text>
+
+        <!-- FY24: Deb 122.7, Inv 20.6, Pay 92.9, CCC 50.4 -->
+        <text x="8" y="34" font-size="9" font-weight="800" fill="#0A0F1C">FY24</text>
+        <rect x="95" y="18" width="404.9" height="6" fill="#0A0F1C"/>
+        <rect x="95" y="25" width="68.0" height="6" fill="#60A5FA"/>
+        <rect x="95" y="32" width="306.6" height="6" fill="#94A3B8"/>
+        <rect x="95" y="39" width="166.3" height="6" fill="#1D4ED8"/>
+        <text x="506" y="24" font-size="7.3" fill="#0A0F1C" font-weight="700">Deb 122.7d</text>
+        <text x="268" y="45" font-size="7.6" fill="#1D4ED8" font-weight="800">CCC: 50.4d</text>
+
+        <!-- FY25: Deb 71.3, Inv 30.7, Pay 66.9, CCC 35.1 -->
+        <text x="8" y="65" font-size="9" font-weight="800" fill="#0A0F1C">FY25</text>
+        <rect x="95" y="50" width="235.3" height="6" fill="#0A0F1C"/>
+        <rect x="95" y="57" width="101.3" height="6" fill="#60A5FA"/>
+        <rect x="95" y="64" width="220.8" height="6" fill="#94A3B8"/>
+        <rect x="95" y="71" width="115.8" height="6" fill="#059669"/>
+        <text x="336" y="56" font-size="7.3" fill="#0A0F1C" font-weight="700">Deb 71.3d</text>
+        <text x="217" y="77" font-size="7.6" fill="#065F46" font-weight="800">CCC: 35.1d (શ્રેષ્ઠ)</text>
+
+        <!-- FY26: Deb 136.9, Inv 66.5, Pay 121.3, CCC 82.1 -->
+        <text x="8" y="96" font-size="9" font-weight="800" fill="#991B1B">FY26 🔴</text>
+        <rect x="95" y="81" width="451.8" height="6" fill="#DC2626"/>
+        <rect x="95" y="88" width="219.5" height="6" fill="#60A5FA"/>
+        <rect x="95" y="95" width="400.3" height="6" fill="#94A3B8"/>
+        <rect x="95" y="102" width="270.9" height="6" fill="#D97706"/>
+        <text x="553" y="87" font-size="7.3" fill="#991B1B" font-weight="800">Deb 136.9d!</text>
+        <text x="372" y="108" font-size="7.6" fill="#92400E" font-weight="800">CCC: 82.1d</text>
+
+        <!-- H1FY27: Deb 104.7, Inv 26.9, Pay 82.1, CCC 49.5 -->
+        <text x="8" y="126" font-size="9" font-weight="800" fill="#1D4ED8">H1 FY27</text>
+        <rect x="95" y="112" width="345.5" height="6" fill="#0A0F1C"/>
+        <rect x="95" y="119" width="88.8" height="6" fill="#60A5FA"/>
+        <rect x="95" y="126" width="270.9" height="6" fill="#94A3B8"/>
+        <rect x="95" y="133" width="163.4" height="6" fill="#1D4ED8"/>
+        <text x="446" y="118" font-size="7.3" fill="#0A0F1C" font-weight="700">Deb 104.7d</text>
+        <text x="265" y="139" font-size="7.6" fill="#1D4ED8" font-weight="800">CCC: 49.5d (LC: 73.9% Pay)</text>
+
+        <!-- Legend -->
+        <g font-size="7.9" font-weight="700">
+          <rect x="115" y="161" width="9" height="6" fill="#0A0F1C"/><text x="128" y="167" fill="#0A0F1C">Debtor Days</text>
+          <rect x="210" y="161" width="9" height="6" fill="#60A5FA"/><text x="223" y="167" fill="#0A0F1C">Inventory Days</text>
+          <rect x="315" y="161" width="9" height="6" fill="#94A3B8"/><text x="328" y="167" fill="#0A0F1C">Payable Days (LC સહિત)</text>
+          <rect x="466" y="161" width="9" height="6" fill="#1D4ED8"/><text x="479" y="167" fill="#1D4ED8">Net CCC (Deb + Inv − Pay)</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- SECTOR SPECIFIC KPIs -->
+    <div class="sub-hdr"><span>⚙️ સેક્ટર-સ્પેસિફિક KPIs (Cables &amp; Conductors)</span></div>
+    <div class="g4">
+      <div class="card blue-tint">
+        <div style="font-size:8.4px; color:var(--blue-dark); font-weight:700;">ઓપરેટિંગ યુનિટ્સ</div>
+        <div style="font-size:18px; font-weight:800; color:var(--black);">2 → 3</div>
+        <div style="font-size:8px; color:var(--muted);">જયપુર-I, મેડક + Unit-II (Mar'27)</div>
+      </div>
+      <div class="card blue-tint">
+        <div style="font-size:8.4px; color:var(--blue-dark); font-weight:700;">કેબલ ક્ષમતા (KMPA)</div>
+        <div style="font-size:18px; font-weight:800; color:var(--blue);">+418%</div>
+        <div style="font-size:8px; color:var(--muted);">28,200 → 1,46,200 KMPA (5.2×)</div>
+      </div>
+      <div class="card">
+        <div style="font-size:8.4px; color:var(--muted); font-weight:700;">એલ્યુમિનિયમ ભાવ</div>
+        <div style="font-size:15px; font-weight:800; color:var(--black);">$1,978 → $3,031</div>
+        <div style="font-size:8px; color:var(--muted);">પ્રતિ ટન (2020 → Oct 2026)</div>
+      </div>
+      <div class="card">
+        <div style="font-size:8.4px; color:var(--muted); font-weight:700;">કોપર ભાવ</div>
+        <div style="font-size:15px; font-weight:800; color:var(--black);">$7,749 → $12,343</div>
+        <div style="font-size:8px; color:var(--muted);">પ્રતિ ટન (2020 → Dec 2026)</div>
+      </div>
+    </div>
+
+    <div class="note-box">
+      <strong>💡 અગત્યની નોંધ:</strong> Payable Days માં <b>LC Acceptances (₹157.10 Cr = 73.9% of Payables)</b> સામેલ છે — LC વગરનો વાસ્તવિક કેશ સાઈકલ વધુ લાંબો છે. મેટલ ભાવમાં તીવ્ર વધઘટ સામે ફિક્સ્ડ-પ્રાઈસ ઓર્ડરમાં માર્જિન જોખમ રહે છે.
+    </div>
+  </div>
+  <div class="page-footer">
+    <span><strong>OSWAL CABLES LTD.</strong> • વિભાગ 03: KPIs &amp; વર્કિંગ કેપિટલ</span>
+    <span>પાનું 4 / 10</span>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 5: SECTION 04 — INDUSTRY & VALUATION                              -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-hdr">
+    <div class="brand"><span>IPO REPORT</span> OSWAL CABLES LIMITED</div>
+    <div class="meta">વિભાગ 04 • ઇન્ડસ્ટ્રી TAM &amp; વેલ્યુએશન સરખામણી</div>
+  </div>
+  <div class="page-body">
+    <div class="sec-title">
+      <div class="sec-num">04</div>
+      <h2>ઇન્ડસ્ટ્રી આઉટલુક અને વેલ્યુએશન સરખામણી</h2>
+      <span class="sec-en">TAM, Growth Drivers &amp; Multiples</span>
+    </div>
+
+    <!-- INDUSTRY TAM CHART -->
+    <div class="svg-box">
+      <div class="svg-title">ભારતીય ઇન્ડસ્ટ્રી TAM (FY26 → FY30F, ₹ હજાર કરોડ) &amp; CAGR <span>Frost &amp; Sullivan, 16 Dec 2026 (RHP p.211–241)</span></div>
+      <svg viewBox="0 0 660 140" width="100%" height="134">
+        <line x1="50" y1="18" x2="640" y2="18" stroke="#E2E8F0" stroke-dasharray="2,2"/>
+        <line x1="50" y1="62" x2="640" y2="62" stroke="#E2E8F0" stroke-dasharray="2,2"/>
+        <line x1="50" y1="106" x2="640" y2="106" stroke="#0A0F1C" stroke-width="1.2"/>
+        <text x="44" y="21" text-anchor="end" font-size="7.5" fill="#475569">₹2.0L Cr</text>
+        <text x="44" y="65" text-anchor="end" font-size="7.5" fill="#475569">₹1.0L Cr</text>
+        <text x="44" y="109" text-anchor="end" font-size="7.5" fill="#475569">₹0</text>
+        <!-- Scale: 88px / 200,000 Cr = 0.00044 -->
+        <!-- India T&D Conductor: 16,907 -> 21,116 -->
+        <rect x="95" y="98.6" width="46" height="7.4" fill="#94A3B8"/>
+        <rect x="145" y="96.7" width="46" height="9.3" fill="#0F172A"/>
+        <text x="118" y="94" text-anchor="middle" font-size="7.5" fill="#475569" font-weight="700">₹16.9k</text>
+        <text x="168" y="92" text-anchor="middle" font-size="7.5" fill="#0A0F1C" font-weight="800">₹21.1k</text>
+        <text x="143" y="119" text-anchor="middle" font-size="8.6" font-weight="800" fill="#0A0F1C">India T&amp;D Conductor</text>
+        <rect x="110" y="123" width="66" height="13" rx="6" fill="#E2E8F0"/>
+        <text x="143" y="132" text-anchor="middle" font-size="7.6" font-weight="800" fill="#334155">CAGR: 5.71%</text>
+
+        <!-- India Power Cables: 30,294 -> 58,312 -->
+        <rect x="285" y="92.7" width="46" height="13.3" fill="#60A5FA"/>
+        <rect x="335" y="80.3" width="46" height="25.7" fill="#1D4ED8"/>
+        <text x="308" y="88" text-anchor="middle" font-size="7.5" fill="#1E3A8A" font-weight="700">₹30.3k</text>
+        <text x="358" y="76" text-anchor="middle" font-size="7.5" fill="#1D4ED8" font-weight="800">₹58.3k</text>
+        <text x="333" y="119" text-anchor="middle" font-size="8.6" font-weight="800" fill="#1D4ED8">India Power Cables</text>
+        <rect x="296" y="123" width="74" height="13" rx="6" fill="#DBEAFE"/>
+        <text x="333" y="132" text-anchor="middle" font-size="7.6" font-weight="800" fill="#1E3A8A">CAGR: 17.79% ★</text>
+
+        <!-- India Wires & Cables: 99,000 -> 188,104 -->
+        <rect x="475" y="62.4" width="46" height="43.6" fill="#3B82F6"/>
+        <rect x="525" y="23.2" width="46" height="82.8" fill="#0A0F1C"/>
+        <text x="498" y="58" text-anchor="middle" font-size="7.5" fill="#1D4ED8" font-weight="700">₹99.0k</text>
+        <text x="548" y="19" text-anchor="middle" font-size="7.8" fill="#0A0F1C" font-weight="800">₹1.88L Cr</text>
+        <text x="523" y="119" text-anchor="middle" font-size="8.6" font-weight="800" fill="#0A0F1C">India Wires &amp; Cables</text>
+        <rect x="486" y="123" width="74" height="13" rx="6" fill="#0A0F1C"/>
+        <text x="523" y="132" text-anchor="middle" font-size="7.6" font-weight="800" fill="#93C5FD">CAGR: 17.41% ★</text>
+
+        <!-- Legend -->
+        <rect x="75" y="5" width="9" height="7" fill="#60A5FA"/><text x="88" y="12" font-size="7.6" font-weight="700" fill="#0A0F1C">FY26 બેઝ</text>
+        <rect x="160" y="5" width="9" height="7" fill="#0A0F1C"/><text x="173" y="12" font-size="7.6" font-weight="700" fill="#0A0F1C">FY30F અંદાજ (Global T&amp;D: $52.5B → $64.9B, 5.4% CAGR)</text>
+      </svg>
+    </div>
+
+    <!-- GROWTH DRIVERS -->
+    <div class="g4">
+      <div class="card blue-tint"><div style="font-size:13px; font-weight:800; color:var(--blue-dark);">₹9.15 લાખ Cr</div><div style="font-size:8.2px; color:var(--muted); font-weight:600;">NEP ટ્રાન્સમિશન પ્લાન (FY32 સુધી 5.09L → 6.48L ckm)</div></div>
+      <div class="card blue-tint"><div style="font-size:13px; font-weight:800; color:var(--blue-dark);">₹3.04 લાખ Cr</div><div style="font-size:8.2px; color:var(--muted); font-weight:600;">RDSS સ્કીમ (માર્ચ 2028 સુધી)</div></div>
+      <div class="card"><div style="font-size:13px; font-weight:800; color:var(--black);">500 GW</div><div style="font-size:8.2px; color:var(--muted); font-weight:600;">રિન્યુએબલ એનર્જી લક્ષ્ય 2030 &amp; China+1 એક્સપોર્ટ</div></div>
+      <div class="card"><div style="font-size:13px; font-weight:800; color:var(--black);">₹2.93 લાખ Cr</div><div style="font-size:8.2px; color:var(--muted); font-weight:600;">રેલ્વે Capex FY27 + ડેટા સેન્ટર (1.8 → 6 GW)</div></div>
+    </div>
+
+    <!-- VALUATION COMPARISON TABLE -->
+    <div>
+      <div class="sub-hdr"><span>⚖️ ઇન્ડસ્ટ્રી vs ઓસ્વાલ કેબલ્સ વેલ્યુએશન (@₹106 કેપ પ્રાઈસ)</span><span class="ref">MCap: ₹2,303.40 Cr | Post-EV: ₹2,442.11 Cr</span></div>
+      <table class="compact blue-head">
+        <thead>
+          <tr><th>વેલ્યુએશન મેટ્રિક</th><th class="c">RHP 4-પીયર્સ*</th><th class="c">લાઈવ Dec'26 (Avg)†</th><th class="c">Oswal (FY26 આધારે)</th><th class="c">Oswal (H1 FY27 Ann.‡)</th></tr>
+        </thead>
+        <tbody>
+          <tr class="highlight-row"><td>P/E Ratio (Post-IPO)</td><td class="c">Low 19.4x | High 63.8x | <b>Avg 36.1x</b></td><td class="c"><b>~28.4x</b> (16.1–48.6x)</td><td class="c"><span class="pill p-red">79.62x (Pre 69.3x)</span></td><td class="c"><span class="pill p-blue">26.04x (Pre 22.7x)</span></td></tr>
+          <tr><td><strong>EV / EBITDA</strong></td><td class="c">—</td><td class="c">~10.9x – 24.5x</td><td class="c"><span class="pill p-red">42.87x</span></td><td class="c"><span class="pill p-blue">18.11x</span></td></tr>
+          <tr><td><strong>P/B Ratio</strong></td><td class="c">—</td><td class="c">~1.6x – 8.4x</td><td class="c">11.02x (Pre NAV ₹9.62)</td><td class="c">4.78x (Post NAV ₹22.17)</td></tr>
+          <tr><td><strong>MCap / Sales</strong></td><td class="c">—</td><td class="c">—</td><td class="c">3.75x</td><td class="c">1.78x</td></tr>
+        </tbody>
+      </table>
+      <div style="font-size:8px; color:var(--muted); margin-top:3px;">*Diamond Power (140.1x outlier) સિવાય. †લાઈવ TTM P/E સરેરાશ (Dynamic, Universal, Apar, KEI). Post-EV = MCap + Sep 30 Net Debt (₹156.88 Cr દેવું ચૂકવણી બાદ); Nov 30 દેવું (₹100.8 Cr બાકી) પર EV ≈ ₹2,404 Cr (cash excl.).</div>
+    </div>
+
+    <!-- P/E BAR CHART -->
+    <div class="svg-box">
+      <div class="svg-title">P/E મલ્ટિપલ સરખામણી — Oswal vs લિસ્ટેડ પીયર્સ (લાઈવ Dec 2026) <span>નીચો P/E = સસ્તો શેર</span></div>
+      <svg viewBox="0 0 660 155" width="100%" height="148">
+        <!-- Max 85x mapped to 470px (5.529px per x) -->
+        <line x1="150" y1="14" x2="150" y2="136" stroke="#0A0F1C" stroke-width="1.2"/>
+        <!-- Live Peer Avg 28.4x line: x = 150 + 28.4*5.53 = 307 -->
+        <line x1="307" y1="14" x2="307" y2="136" stroke="#1D4ED8" stroke-width="1.4" stroke-dasharray="4,2"/>
+        <text x="307" y="10" text-anchor="middle" font-size="7.6" fill="#1D4ED8" font-weight="800">લાઈવ 4-પીયર સરેરાશ: 28.4x</text>
+
+        <g font-size="8.4" font-weight="700">
+          <text x="142" y="29" text-anchor="end" fill="#0A0F1C">Universal Cables</text>
+          <rect x="150" y="20" width="89" height="11" rx="2" fill="#059669"/><text x="245" y="29" fill="#065F46">16.1x</text>
+
+          <text x="142" y="45" text-anchor="end" fill="#0A0F1C">Dynamic Cables ★</text>
+          <rect x="150" y="36" width="92.3" height="11" rx="2" fill="#059669"/><text x="248" y="45" fill="#065F46">16.7x (સૌથી નજીકનો પીયર)</text>
+
+          <text x="142" y="61" text-anchor="end" fill="#0A0F1C">Finolex Cables</text>
+          <rect x="150" y="52" width="94.5" height="11" rx="2" fill="#3B82F6"/><text x="250" y="61" fill="#1E3A8A">17.1x</text>
+
+          <text x="142" y="77" text-anchor="end" fill="#1D4ED8" font-weight="800">Oswal (H1 Ann.‡)</text>
+          <rect x="150" y="68" width="144.0" height="11" rx="2" fill="#1D4ED8" stroke="#0A0F1C" stroke-width="1"/>
+          <rect x="302" y="67" width="155" height="13" rx="2" fill="#EFF6FF"/>
+          <text x="306" y="77" fill="#1D4ED8" font-weight="800">26.0x (Dynamic કરતાં +56% મોંઘો!)</text>
+
+          <text x="142" y="93" text-anchor="end" fill="#0A0F1C">KEI Industries</text>
+          <rect x="150" y="84" width="177" height="11" rx="2" fill="#0F172A"/><text x="333" y="93" fill="#0F172A">32.0x</text>
+
+          <text x="142" y="109" text-anchor="end" fill="#0A0F1C">Polycab India</text>
+          <rect x="150" y="100" width="187" height="11" rx="2" fill="#0F172A"/><text x="343" y="109" fill="#0F172A">33.8x</text>
+
+          <text x="142" y="125" text-anchor="end" fill="#0A0F1C">Apar Industries</text>
+          <rect x="150" y="116" width="268.7" height="11" rx="2" fill="#475569"/><text x="424" y="125" fill="#334155">48.6x</text>
+
+          <text x="142" y="141" text-anchor="end" fill="#991B1B" font-weight="800">Oswal (FY26 Basis)</text>
+          <rect x="150" y="132" width="440.2" height="11" rx="2" fill="#DC2626"/><text x="596" y="141" fill="#991B1B" font-weight="800">79.6x 🔴</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="amber-box">
+      <strong>‡ એન્યુઅલાઈઝ્ડ ચેતવણી (Seasonality Risk):</strong> H1 FY27 પરનો 26.04x P/E (PAT ₹88.46 Cr અંદાજિત) માત્ર ત્યારે જ યોગ્ય ગણાય જો કંપની H2 FY27 માં પણ US નિકાસની એ જ ગતિ જાળવી શકે. FY26 કરતાં 153% નફાના ઉછાળાથી માર્જિન ઓફ સેફ્ટી ઘટી છે.
+    </div>
+  </div>
+  <div class="page-footer">
+    <span><strong>OSWAL CABLES LTD.</strong> • વિભાગ 04: ઇન્ડસ્ટ્રી &amp; વેલ્યુએશન</span>
+    <span>પાનું 5 / 10</span>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 6: SECTION 05 — PEERS COMPARISON                                  -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-hdr">
+    <div class="brand"><span>IPO REPORT</span> OSWAL CABLES LIMITED</div>
+    <div class="meta">વિભાગ 05 • પીયર્સ સરખામણી (RHP + લાઈવ + Missing Peers)</div>
+  </div>
+  <div class="page-body">
+    <div class="sec-title">
+      <div class="sec-num">05</div>
+      <h2>પીયર્સ સરખામણી અને લાઈવ વેલ્યુએશન</h2>
+      <span class="sec-en">Listed Peers Side-by-Side</span>
+    </div>
+
+    <div>
+      <div class="sub-hdr"><span>🏢 RHP માં આપેલા પીયર્સ — RHP vs લાઈવ Dec 2026 ડેટા</span><span class="ref">RHP p.144, 147 + Live Market</span></div>
+      <table class="compact">
+        <thead>
+          <tr>
+            <th>કંપની</th>
+            <th class="r">લાઈવ MCap</th>
+            <th class="r">FY26 Rev</th>
+            <th class="c">Rev/PAT CAGR</th>
+            <th class="c">EBITDA / PAT</th>
+            <th class="c">ROE / ROCE</th>
+            <th class="c">D/E</th>
+            <th class="c">RHP P/E</th>
+            <th class="c">લાઈવ P/E</th>
+            <th class="c">EV/EBITDA</th>
+            <th class="c">P/B</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="highlight-row">
+            <td><strong>Oswal Cables<br>@₹106</strong></td>
+            <td class="r">₹2,303 Cr</td>
+            <td class="r">₹615 Cr</td>
+            <td class="c">12.3% / 4.0%</td>
+            <td class="c">9.3% / 4.6%<br><span style="font-size:7.3px;color:var(--blue-dark);">(H1: 10.4/6.7)</span></td>
+            <td class="c">21.1% / 15.3%</td>
+            <td class="c">1.70x<br><span style="font-size:7px;">Post ~0.3x</span></td>
+            <td class="c">—</td>
+            <td class="c"><span class="pill p-red">79.6x FY26</span><br><span class="pill p-blue">26.0x H1</span></td>
+            <td class="c">42.9x<br><span style="font-size:7.3px;">H1: 18.1x</span></td>
+            <td class="c">4.78x<br><span style="font-size:7.3px;">Pre: 11.0x</span></td>
+          </tr>
+          <tr>
+            <td><strong>Dynamic Cables</strong><br><span style="font-size:7.3px;color:var(--muted);">NSE: DYCL ★</span></td>
+            <td class="r">₹1,563 Cr</td>
+            <td class="r">₹1,198 Cr</td>
+            <td class="c"><b>24.9% / 49.5%</b></td>
+            <td class="c">10.8% / 7.0%</td>
+            <td class="c">18.5% / <b>25.1%</b></td>
+            <td class="c"><span class="pill p-green">0.09x</span></td>
+            <td class="c">19.37x</td>
+            <td class="c"><span class="pill p-green">~16.7x</span></td>
+            <td class="c">~10.9–11.2x</td>
+            <td class="c">~3.2x</td>
+          </tr>
+          <tr>
+            <td><strong>Universal Cables</strong></td>
+            <td class="r">₹3,487 Cr</td>
+            <td class="r">₹3,023 Cr</td>
+            <td class="c">22.3% / 22.8%</td>
+            <td class="c">8.6% / 5.4%</td>
+            <td class="c">8.6% / 7.2%</td>
+            <td class="c">0.62x</td>
+            <td class="c">22.84x</td>
+            <td class="c"><span class="pill p-green">~16.1x</span></td>
+            <td class="c">~17.1x</td>
+            <td class="c">~1.6–1.7x</td>
+          </tr>
+          <tr>
+            <td><strong>Diamond Power</strong><br><span style="font-size:7.3px;color:#991B1B;">(Outlier)</span></td>
+            <td class="r">₹23,797 Cr</td>
+            <td class="r">₹1,910 Cr</td>
+            <td class="c">135.9 / 204.8%</td>
+            <td class="c">11.7% / 8.3%</td>
+            <td class="c">−26.2% / 10.6%</td>
+            <td class="c">−4.19x</td>
+            <td class="c">140.1x</td>
+            <td class="c"><span class="pill p-red">~89.5–90.8x</span></td>
+            <td class="c">~77.7x</td>
+            <td class="c">~31–33x</td>
+          </tr>
+          <tr>
+            <td><strong>Apar Industries</strong></td>
+            <td class="r">~₹67,000 Cr</td>
+            <td class="r">₹22,902 Cr</td>
+            <td class="c">19.1% / 8.8%</td>
+            <td class="c">8.2% / 4.3%</td>
+            <td class="c">18.1% / <b>31.2%</b></td>
+            <td class="c">0.16x</td>
+            <td class="c">63.80x</td>
+            <td class="c">~48.6x</td>
+            <td class="c">~20.1–24.5x</td>
+            <td class="c">~7.9x</td>
+          </tr>
+          <tr>
+            <td><strong>KEI Industries</strong></td>
+            <td class="r">~₹33–35K Cr</td>
+            <td class="r">₹11,748 Cr</td>
+            <td class="c">20.3% / 25.8%</td>
+            <td class="c">10.5% / 7.7%</td>
+            <td class="c">13.8% / 21.3%</td>
+            <td class="c"><span class="pill p-green">0.03x</span></td>
+            <td class="c">38.56x</td>
+            <td class="c">~32.0–33.1x</td>
+            <td class="c">~23.5–24.1x</td>
+            <td class="c">~4.7–5.0x</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- MISSING TRUE PEERS -->
+    <div>
+      <div class="sub-hdr"><span>🔎 RHP માં ન ઉમેરાયેલા સાચા લિસ્ટેડ પીયર્સ (Missing True Peers)</span><span class="ref">F&amp;S p.229 + Live Dec 2026</span></div>
+      <table class="compact blue-head">
+        <thead>
+          <tr><th>કંપની</th><th class="r">લાઈવ MCap</th><th class="c">લાઈવ P/E</th><th class="c">લાઈવ EV/EBITDA</th><th class="c">લાઈવ P/B</th><th>મુખ્ય બિઝનેસ પ્રોફાઈલ</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Polycab India</strong></td><td class="r">₹1.06–1.10L Cr</td><td class="c">~33.6–35.0x</td><td class="c">~22.8–24.1x</td><td class="c">~8.2–8.4x</td><td>માર્કેટ લીડર (W&amp;C + FMEG)</td></tr>
+          <tr><td><strong>RR Kabel</strong></td><td class="r">₹17.5–18K Cr</td><td class="c">~26.5–34.7x</td><td class="c">~20.4–22.5x</td><td class="c">~3.6–5.9x</td><td>મજબૂત B2C વાયર્સ બ્રાન્ડ</td></tr>
+          <tr><td><strong>Finolex Cables</strong></td><td class="r">₹15.0–15.3K Cr</td><td class="c"><span class="pill p-green">~17.1–21.4x</span></td><td class="c">~13.7–15.0x</td><td class="c">~2.4x</td><td>દેવામુક્ત લેગસી પ્લેયર</td></tr>
+          <tr><td><strong>Paramount Comm.</strong></td><td class="r">₹1,800+ Cr</td><td class="c">~25.5x</td><td class="c">~8.1–14.5x</td><td class="c">~2.0x</td><td>પાવર, ટેલિકોમ &amp; રેલ્વે કેબલ્સ</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- HEAD TO HEAD BATTLE CARD -->
+    <div class="card dark-tint">
+      <div style="font-size:10.5px; font-weight:800; color:#93C5FD; margin-bottom:7px; text-align:center;">⚡ HEAD-TO-HEAD: સૌથી નજીકના જયપુર-સ્થિત પીયર સામે સીધી ટક્કર</div>
+      <div style="display:grid; grid-template-columns:1fr 56px 1fr; gap:8px; align-items:center;">
+        <div style="background:rgba(29,78,216,0.28); border:1px solid #60A5FA; border-radius:6px; padding:9px;">
+          <div style="font-size:11px; font-weight:800; color:#fff;">Oswal Cables (@₹106)</div>
+          <div style="font-size:8.6px; color:#DBEAFE; margin-top:4px; line-height:1.55;">
+            FY26 આવક: <b>₹615 Cr</b><br>
+            2Y PAT CAGR: <b>4.0%</b><br>
+            D/E: <b>1.70x</b> (Post ~0.3x)<br>
+            Export: 24 દેશો (US 71%!)<br>
+            લાઈવ P/E: <b style="color:#FCA5A5;">79.6x FY26 / 26.0x H1</b><br>
+            EV/EBITDA: <b>42.9x FY26 / 18.1x H1</b>
+          </div>
+        </div>
+        <div style="text-align:center; font-size:20px; font-weight:800; color:#60A5FA;">VS</div>
+        <div style="background:rgba(5,150,105,0.22); border:1px solid #6EE7B7; border-radius:6px; padding:9px;">
+          <div style="font-size:11px; font-weight:800; color:#fff;">Dynamic Cables (DYCL) ✓</div>
+          <div style="font-size:8.6px; color:#D1FAE5; margin-top:4px; line-height:1.55;">
+            FY26 આવક: <b>₹1,198 Cr (બમણી!)</b><br>
+            2Y PAT CAGR: <b>49.5%</b><br>
+            D/E: <b>0.09x</b> (લગભગ દેવામુક્ત)<br>
+            Export: <b>43+ દેશો</b> (3→4 પ્લાન્ટ્સ)<br>
+            લાઈવ P/E: <b style="color:#6EE7B7;">~16.7x TTM</b><br>
+            EV/EBITDA: <b>~10.9–11.2x</b>
+          </div>
+        </div>
+      </div>
+      <div style="text-align:center; font-size:8.6px; color:#CBD5E1; margin-top:7px;">
+        <b>નિષ્કર્ષ:</b> બમણું કદ, શ્રેષ્ઠ CAGR અને દેવામુક્ત બેલેન્સ શીટ હોવા છતાં Dynamic Cables <b>~16.7x</b> પર ટ્રેડ થાય છે — એટલે ઓસ્વાલની ₹106 પ્રાઈસિંગ સ્પષ્ટપણે <b>આક્રમક</b> છે.
+      </div>
+    </div>
+
+    <div class="note-box">
+      <strong>📌 ડેટા પારદર્શિતા:</strong> RHP ના P/E આંકડા 17 ડિસે 2026ના ભાવ અને FY26 EPS આધારિત છે, જ્યારે લાઈવ Dec 2026 P/E આંકડા TTM (તાજેતરના 4 ક્વાર્ટર) કમાણી પર આધારિત હોવાથી બંને વચ્ચે તફાવત જોવા મળે છે.
+    </div>
+  </div>
+  <div class="page-footer">
+    <span><strong>OSWAL CABLES LTD.</strong> • વિભાગ 05: પીયર્સ સરખામણી</span>
+    <span>પાનું 6 / 10</span>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 7: SECTION 06 — MOAT & RISKS                                      -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-hdr">
+    <div class="brand"><span>IPO REPORT</span> OSWAL CABLES LIMITED</div>
+    <div class="meta">વિભાગ 06 • મુખ્ય તાકાત (Moat) &amp; જોખમો (Risk Audit)</div>
+  </div>
+  <div class="page-body">
+    <div class="sec-title">
+      <div class="sec-num">06</div>
+      <h2>મુખ્ય તાકાત (Moat) અને ટોપ-7 કંપની-સ્પેસિફિક જોખમો</h2>
+      <span class="sec-en">Economic Moat &amp; Risk Factors</span>
+    </div>
+
+    <div class="g2" style="align-items:start;">
+      <!-- LEFT: REAL MOAT -->
+      <div>
+        <div class="sub-hdr"><span>🛡️ વાસ્તવિક બિઝનેસ તાકાત (Real Moat)</span></div>
+        <div class="rm-item" style="border-left:4px solid #1D4ED8; background:#EFF6FF;">
+          <div class="rm-badge" style="background:#1D4ED8;">M1</div>
+          <div class="rm-body"><h4>55 વર્ષનો વારસો &amp; પ્રી-ક્વોલિફિકેશન</h4><p>1971 થી કાર્યરત; 765 kV HV કંડક્ટર્સ, RDSO-માન્ય રેલ્વે કેબલ્સ અને Tokyo Rope (Japan) સાથે ACFR MoU — નવા સ્પર્ધકો માટે મોટી એન્ટ્રી બેરિયર.</p></div>
+        </div>
+        <div class="rm-item" style="border-left:4px solid #1D4ED8; background:#EFF6FF;">
+          <div class="rm-badge" style="background:#1D4ED8;">M2</div>
+          <div class="rm-body"><h4>~278% કેપ્ટિવ ગ્રીન પાવર ફાયદો</h4><p>પોતાના વિન્ડ (4 MW) અને સોલાર પ્લાન્ટ્સ પોતાની વીજળી જરૂરિયાતના ~278% ઉત્પાદન કરે છે — પાવર-ઇન્ટેન્સિવ ઉત્પાદનમાં માર્જિન સપોર્ટ.</p></div>
+        </div>
+        <div class="rm-item" style="border-left:4px solid #0A0F1C;">
+          <div class="rm-badge" style="background:#0A0F1C;">M3</div>
+          <div class="rm-body"><h4>High Repeat Customer Ratio (78–84%)</h4><p>200+ cumulative ગ્રાહકો અને 24 દેશોમાં એક્સપોર્ટ હાજરી — વારંવાર આવતા ઓર્ડર્સની મજબૂત સાબિતી.</p></div>
+        </div>
+        <div class="rm-item" style="border-left:4px solid #0A0F1C;">
+          <div class="rm-badge" style="background:#0A0F1C;">M4</div>
+          <div class="rm-body"><h4>5× ક્ષમતા + દેવું ઘટાડો (Post-IPO)</h4><p>₹300 Cr Fresh Issueથી D/E <b>1.73x → ~0.21–0.33x</b> થશે અને કેબલ ક્ષમતા <b>28,200 → 1,46,200 KMPA</b> (માર્ચ 2027).</p></div>
+        </div>
+        <div class="rm-item" style="border-left:4px solid #059669; background:#F0FDF4;">
+          <div class="rm-badge" style="background:#059669;">M5</div>
+          <div class="rm-body"><h4>માર્કી સંસ્થાકીય વિશ્વાસ (@₹106)</h4><p>ValueQuest &amp; Malabar એ 11 Dec'26ના રોજ ₹106 પર ₹140 Cr Pre-IPO રોક્યા અને એન્કર બુકમાં ફરી ભાગ લીધો. શૂન્ય ક્રિમિનલ/SEBI કેસ.</p></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: TOP 7 RISKS -->
+      <div>
+        <div class="sub-hdr"><span>⚠️ ટોપ-7 કંપની-સ્પેસિફિક જોખમો (RHP)</span></div>
+        <div class="rm-item" style="border-left:4px solid #DC2626; background:#FFFBFB;">
+          <div class="rm-badge" style="background:#DC2626;">R1</div>
+          <div class="rm-body"><h4>બેંક સ્ટોક-સ્ટેટમેન્ટ તફાવત: ₹105.15 Cr!</h4><p>Note 35.13a (Sep 30, 2026): Payables બુક્સમાં ₹186.30 Cr vs બેંકમાં ₹291.46 Cr (<b>−₹105.15 Cr તફાવત!</b>). Receivablesમાં પણ +₹27.77 Cr તફાવત.</p></div>
+        </div>
+        <div class="rm-item" style="border-left:4px solid #DC2626; background:#FFFBFB;">
+          <div class="rm-badge" style="background:#DC2626;">R2</div>
+          <div class="rm-body"><h4>US એક્સપોર્ટ, ટેરિફ &amp; DRI કસ્ટમ્સ</h4><p>H1FY27 આવકના ~48% નોર્થ અમેરિકાથી. <b>IEEPA ટેરિફ રિફંડ ₹5.24 Cr</b> EoMમાં. Oct'26 <b>DRI સમન્સ</b> (RoDTEP/DFIA: ₹0.24 Cr ફ્રોઝન).</p></div>
+        </div>
+        <div class="rm-item" style="border-left:4px solid #DC2626; background:#FFFBFB;">
+          <div class="rm-badge" style="background:#DC2626;">R3</div>
+          <div class="rm-body"><h4>ગ્રાહક/સપ્લાયર કેન્દ્રિતતા &amp; ઓર્ડર બુક NA</h4><p>Top-10 ગ્રાહકો <b>78.8%</b>, Top-10 સપ્લાયર્સ <b>84.8%</b>; લોંગ-ટર્મ કોન્ટ્રાક્ટ નથી અને ઓર્ડર બુક જાહેર નથી.</p></div>
+        </div>
+        <div class="rm-item" style="border-left:4px solid #D97706;">
+          <div class="rm-badge" style="background:#D97706;">R4</div>
+          <div class="rm-body"><h4>જૂના RoC ફાઈલિંગ &amp; કમ્પ્લાયન્સ ખામીઓ</h4><p>1971–2009 RoC / CRA (2011–17) ગાયબ (RF 15). GST વિલંબ (FY26 ₹6.78 Cr, FY24 ₹14.8 Cr). જેસલમેર લીઝ 2023થી એક્સપાયર; ફાયર NOC પેન્ડિંગ.</p></div>
+        </div>
+        <div class="rm-item" style="border-left:4px solid #D97706;">
+          <div class="rm-badge" style="background:#D97706;">R5</div>
+          <div class="rm-body"><h4>RPT &amp; કોન્ફ્લિક્ટ ઓફ ઇન્ટરેસ્ટ</h4><p>5 PG કંપનીઓ રિન્યુએબલમાં <b>નોન-કમ્પીટ વગર</b> (RF 54); પરિવાર પગાર ₹48L/વર્ષ, અનસિક્યોર્ડ લોન ₹5.47 Cr, પર્સનલ ગેરંટી ₹643.57 Cr.</p></div>
+        </div>
+        <div class="rm-item" style="border-left:4px solid #D97706;">
+          <div class="rm-badge" style="background:#D97706;">R6</div>
+          <div class="rm-body"><h4>અનુભવ વગરનો 100 MW BESS પ્રોજેક્ટ</h4><p>બાદનુ, બીકાનેર BESS માટે ₹10.40 Cr પરફોર્મન્સ સિક્યોરિટી, પણ શૂન્ય પૂર્વ અનુભવ (RF 23; SCOD: જૂન 2027).</p></div>
+        </div>
+        <div class="rm-item" style="border-left:4px solid #475569;">
+          <div class="rm-badge" style="background:#475569;">R7</div>
+          <div class="rm-body"><h4>ઓડિટ નોટ &amp; ન્યાયિક વિવાદો</h4><p>FY24 ₹4.60 Cr બેડ ડેટ્સ રાઈટ-ઓફ, RBI EDPMS/IDPMS ક્લોઝર પેન્ડિંગ; RSEB/RRVPNL HC અપીલ ($151,215; સુનાવણી 17 Jan 2027).</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTINGENT LIABILITIES SVG -->
+    <div class="svg-box">
+      <div class="svg-title">કોન્ટિન્જન્ટ લાયેબિલિટીઝ, કેસ &amp; કમિટમેન્ટ્સ (% of H1 FY27 Net Worth ₹181.77 Cr) <span>RHP p.38, 52, 79, 433–437</span></div>
+      <svg viewBox="0 0 660 100" width="100%" height="96">
+        <!-- scale: 0..70% => 430px (6.14px per %) -->
+        <g font-size="8.6" font-weight="700">
+          <text x="8" y="23" fill="#0A0F1C">Contingent Liabilities</text>
+          <rect x="175" y="13" width="420" height="13" rx="3" fill="#F1F5F9"/>
+          <rect x="175" y="13" width="9" height="13" rx="2" fill="#059669"/>
+          <text x="190" y="23" fill="#065F46">₹2.68 Cr (1.47% of NW) — નિયંત્રણમાં ✓</text>
+
+          <text x="8" y="45" fill="#0A0F1C">Direct + Indirect Tax કેસ</text>
+          <rect x="175" y="35" width="420" height="13" rx="3" fill="#F1F5F9"/>
+          <rect x="175" y="35" width="12.3" height="13" rx="2" fill="#3B82F6"/>
+          <text x="194" y="45" fill="#1E3A8A">₹3.66 Cr (2.01% of NW) — 2 Direct + 2 Indirect</text>
+
+          <text x="8" y="67" fill="#0A0F1C">Capital Commitments</text>
+          <rect x="175" y="57" width="420" height="13" rx="3" fill="#F1F5F9"/>
+          <rect x="175" y="57" width="179.8" height="13" rx="2" fill="#1D4ED8"/>
+          <text x="362" y="67" fill="#1D4ED8">₹53.23 Cr (29.29% of NW) — Unit-II Capex</text>
+
+          <text x="8" y="89" fill="#991B1B">Outstanding BGs / LCs</text>
+          <rect x="175" y="79" width="420" height="13" rx="3" fill="#F1F5F9"/>
+          <rect x="175" y="79" width="405.1" height="13" rx="2" fill="#0A0F1C"/>
+          <text x="586" y="89" fill="#0A0F1C" font-weight="800">65.98%</text>
+          <text x="182" y="89" fill="#FFFFFF" font-size="8">₹119.93 Cr (Off-Balance Sheet નોન-ફંડ જવાબદારી)</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="note-box">
+      <strong>✅ પ્રમોટર બેકગ્રાઉન્ડ ચેક:</strong> પ્રમોટર્સ અથવા ડિરેક્ટર્સ સામે કોઈ <b>ક્રિમિનલ કેસ કે SEBI કાર્યવાહી નથી</b>. 3 struck-off કંપની લિંક્સ RHP (p.452) માં પારદર્શક રીતે જાહેર કર્યા છે.
+    </div>
+  </div>
+  <div class="page-footer">
+    <span><strong>OSWAL CABLES LTD.</strong> • વિભાગ 06: Moat &amp; જોખમો</span>
+    <span>પાનું 7 / 10</span>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 8: SECTION 07 — ANCHOR BOOK & LOCK-IN                             -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-hdr">
+    <div class="brand"><span>IPO REPORT</span> OSWAL CABLES LIMITED</div>
+    <div class="meta">વિભાગ 07 • એન્કર બુક (24 ડિસે 2026) &amp; લોક-ઈન વિશ્લેષણ</div>
+  </div>
+  <div class="page-body">
+    <div class="sec-title">
+      <div class="sec-num">07</div>
+      <h2>એન્કર બુક અને સંસ્થાકીય વિશ્લેષણ (T-1)</h2>
+      <span class="sec-en">Anchor Book • 24 Dec 2026</span>
+    </div>
+
+    <div class="g4">
+      <div class="kpi-card dark">
+        <div class="kpi-lbl">કુલ એન્કર ફંડ</div>
+        <div class="kpi-val">₹130.50 Cr</div>
+        <div class="kpi-note">1,23,11,365 શેર @ ₹106</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Domestic MF હિસ્સો</div>
+        <div class="kpi-val" style="color:#065F46;">53.64% ✓</div>
+        <div class="kpi-note">₹70.00 Cr (40–60% લક્ષ્યમાં!)</div>
+      </div>
+      <div class="kpi-card white">
+        <div class="kpi-lbl">કુલ એન્કર સંખ્યા</div>
+        <div class="kpi-val">7 સંસ્થાઓ</div>
+        <div class="kpi-note">થોડી ઊંચી કેન્દ્રિતતા</div>
+      </div>
+      <div class="kpi-card white">
+        <div class="kpi-lbl">Sovereign / Global FII</div>
+        <div class="kpi-val" style="color:#92400E;">0% (ગેરહાજર)</div>
+        <div class="kpi-note">લાઈફ ઇન્સ્યોરન્સ/પેન્શન પણ 0%</div>
+      </div>
+    </div>
+
+    <!-- DONUT CHART + QUALITY SUMMARY -->
+    <div class="g2">
+      <div class="svg-box" style="display:flex; align-items:center; gap:10px;">
+        <svg viewBox="0 0 180 180" width="145" height="145" style="flex-shrink:0;">
+          <!-- Donut circumference r=60 => 376.99 -->
+          <!-- MF 53.64% = 202.2 | AIF 42.15% = 158.9 | Corp 4.21% = 15.9 -->
+          <circle cx="90" cy="90" r="60" fill="none" stroke="#E2E8F0" stroke-width="26"/>
+          <circle cx="90" cy="90" r="60" fill="none" stroke="#1D4ED8" stroke-width="26"
+                  stroke-dasharray="202.2 377" transform="rotate(-90 90 90)"/>
+          <circle cx="90" cy="90" r="60" fill="none" stroke="#60A5FA" stroke-width="26"
+                  stroke-dasharray="158.9 377" stroke-dashoffset="-202.2" transform="rotate(-90 90 90)"/>
+          <circle cx="90" cy="90" r="60" fill="none" stroke="#0A0F1C" stroke-width="26"
+                  stroke-dasharray="15.9 377" stroke-dashoffset="-361.1" transform="rotate(-90 90 90)"/>
+          <text x="90" y="86" text-anchor="middle" font-size="14" font-weight="800" fill="#0A0F1C">₹130.5 Cr</text>
+          <text x="90" y="101" text-anchor="middle" font-size="9" font-weight="700" fill="#1D4ED8">7 એન્કર</text>
+        </svg>
+        <div style="font-size:9px; display:flex; flex-direction:column; gap:7px;">
+          <div><i class="dot" style="background:#1D4ED8; width:10px; height:10px;"></i><b>Domestic Mutual Funds</b><br><span style="color:var(--blue-dark); font-weight:800;">53.64% (₹70.00 Cr)</span> — ABSL &amp; Bandhan MF</div>
+          <div><i class="dot" style="background:#60A5FA; width:10px; height:10px;"></i><b>Domestic AIFs / Funds</b><br><span style="color:var(--black); font-weight:800;">42.15% (₹55.00 Cr)</span> — Carnelian, VQ, Malabar, Nuvama</div>
+          <div><i class="dot" style="background:#0A0F1C; width:10px; height:10px;"></i><b>Corporate / NBFC</b><br><span style="color:var(--black); font-weight:800;">4.22% (₹5.50 Cr)</span> — Gagandeep Credit</div>
+        </div>
+      </div>
+
+      <div class="card blue-tint" style="display:flex; flex-direction:column; justify-content:center; gap:7px;">
+        <div class="sub-hdr"><span>🔍 ગુણવત્તા &amp; Red Flag ચેક</span></div>
+        <div style="font-size:9.1px; line-height:1.5;">
+          <span class="pill p-green">✓ સકારાત્મક</span> Domestic MF હિસ્સો <b>53.64%</b> છે (ગોલ્ડન બેન્ચમાર્ક 40–60%+) — Aditya Birla Sun Life &amp; Bandhan MF જેવા મજબૂત નામો.<br><br>
+          <span class="pill p-blue">✓ Pre-IPO સપોર્ટ</span> ValueQuest (VQ FasterCap) અને Malabar બંનેએ 11 Dec'26ના રોજ ₹106 પર ખરીદી કરી અને એન્કરમાં ફરી ₹10-10 Cr રોક્યા.<br><br>
+          <span class="pill p-amber">⚠ સાવચેતી</span> કોઈ <b>ગ્લોબલ સોવરેન ફંડ, મોટી FII, વીમા કે પેન્શન ફંડ</b> નથી. કોઈ અજાણી મોરેશિયસ શેલ FPI દેખાઈ નથી.
+        </div>
+      </div>
+    </div>
+
+    <!-- ANCHOR INVESTOR TABLE -->
+    <div>
+      <div class="sub-hdr"><span>📑 સંપૂર્ણ એન્કર ફાળવણી યાદી (NSE/BSE — 24 ડિસે 2026)</span></div>
+      <table class="blue-head">
+        <thead>
+          <tr><th>#</th><th>એન્કર રોકાણકારનું નામ</th><th>કેટેગરી</th><th class="r">શેરની સંખ્યા</th><th class="r">રકમ (₹ Cr)</th><th class="c">હિસ્સો (%)</th></tr>
+        </thead>
+        <tbody>
+          <tr class="highlight-row"><td>1</td><td><strong>Aditya Birla Sun Life MF</strong> (Small Cap Fund)</td><td>Domestic MF</td><td class="r">33,01,797</td><td class="r">₹35.00 Cr</td><td class="c"><b>26.82%</b></td></tr>
+          <tr class="highlight-row"><td>2</td><td><strong>Bandhan MF</strong> (Large &amp; Mid Cap Fund)</td><td>Domestic MF</td><td class="r">33,01,797</td><td class="r">₹35.00 Cr</td><td class="c"><b>26.82%</b></td></tr>
+          <tr><td>3</td><td>Carnelian Private Growth &amp; Innovation Fund</td><td>Domestic AIF</td><td class="r">23,58,507</td><td class="r">₹25.00 Cr</td><td class="c">19.16%</td></tr>
+          <tr><td>4</td><td>VQ Fastercap Fund II <i>(Pre-IPO Investor)</i></td><td>Domestic AIF</td><td class="r">9,43,431</td><td class="r">₹10.00 Cr</td><td class="c">7.66%</td></tr>
+          <tr><td>5</td><td>Malabar Midcap Fund <i>(Pre-IPO Group)</i></td><td>Domestic Fund</td><td class="r">9,43,431</td><td class="r">₹10.00 Cr</td><td class="c">7.66%</td></tr>
+          <tr><td>6</td><td>Nuvama Crossover Opportunities Series IIIB</td><td>Domestic AIF</td><td class="r">9,43,431</td><td class="r">₹10.00 Cr</td><td class="c">7.66%</td></tr>
+          <tr><td>7</td><td>Gagandeep Credit Capital Pvt Ltd</td><td>Corporate / NBFC</td><td class="r">5,18,971</td><td class="r">₹5.50 Cr</td><td class="c">4.22%</td></tr>
+          <tr class="total-row"><td>—</td><td colspan="2"><strong>કુલ (7 એન્કર રોકાણકારો @ ₹106)</strong></td><td class="r">1,23,11,365</td><td class="r">₹130.50 Cr</td><td class="c">100.00%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- LOCK-IN TIMELINE -->
+    <div class="card dark-tint">
+      <div style="font-size:10.5px; font-weight:800; color:#93C5FD; margin-bottom:10px;">🔓 એન્કર લોક-ઈન એક્સપાયરી કેલેન્ડર (અંદાજિત એલોટમેન્ટ: 31 ડિસે 2026)</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+        <div style="background:rgba(255,255,255,0.08); border:1px solid #60A5FA; border-radius:6px; padding:10px; text-align:center;">
+          <div style="font-size:8.6px; color:#BFDBFE; font-weight:700;">એલોટમેન્ટ તારીખ</div>
+          <div style="font-size:15px; font-weight:800; color:#fff; margin:3px 0;">31 ડિસે 2026</div>
+          <div style="font-size:8px; color:#CBD5E1;">100% લોક (1.23 Cr શેર)</div>
+        </div>
+        <div style="background:rgba(245,158,11,0.18); border:1.5px solid #FCD34D; border-radius:6px; padding:10px; text-align:center;">
+          <div style="font-size:8.6px; color:#FCD34D; font-weight:700;">30-દિવસ અનલોક (50%)</div>
+          <div style="font-size:15px; font-weight:800; color:#fff; margin:3px 0;">30 જાન્યુ 2027</div>
+          <div style="font-size:8px; color:#FEF3C7;">~61.56 લાખ શેર / <b>₹65.25 Cr</b></div>
+        </div>
+        <div style="background:rgba(239,68,68,0.2); border:1.5px solid #FCA5A5; border-radius:6px; padding:10px; text-align:center;">
+          <div style="font-size:8.6px; color:#FCA5A5; font-weight:700;">90-દિવસ અનલોક (બાકી 50%)</div>
+          <div style="font-size:15px; font-weight:800; color:#fff; margin:3px 0;">31 માર્ચ 2027</div>
+          <div style="font-size:8px; color:#FEE2E2;">~61.56 લાખ શેર / <b>₹65.25 Cr</b></div>
+        </div>
+      </div>
+      <div style="font-size:8.4px; color:#CBD5E1; margin-top:8px; text-align:center;">⚠ આ બંને તારીખોએ એન્કર રોકાણકારો તરફથી પ્રોફિટ બુકિંગ / વેચવાલીનું દબાણ આવી શકે છે (ખાસ કરીને 31 માર્ચ 2027 = Unit-II COD તારીખ પણ છે!).</div>
+    </div>
+  </div>
+  <div class="page-footer">
+    <span><strong>OSWAL CABLES LTD.</strong> • વિભાગ 07: એન્કર બુક &amp; લોક-ઈન</span>
+    <span>પાનું 8 / 10</span>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 9: SECTION 08 — BRLM TRACK RECORD                                 -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-hdr">
+    <div class="brand"><span>IPO REPORT</span> OSWAL CABLES LIMITED</div>
+    <div class="meta">વિભાગ 08 • લીડ મેનેજર (BRLM) ટ્રેક રેકોર્ડ</div>
+  </div>
+  <div class="page-body">
+    <div class="sec-title">
+      <div class="sec-num">08</div>
+      <h2>લીડ મેનેજર (BRLM) — Pantomath Capital Advisors</h2>
+      <span class="sec-en">Past 3 Years Track Record</span>
+    </div>
+
+    <div class="g4">
+      <div class="kpi-card dark">
+        <div class="kpi-lbl">કુલ IPOs (છેલ્લા 3 FY)</div>
+        <div class="kpi-val">16 IPOs</div>
+        <div class="kpi-note">FY25: 4 | FY26: 6 | FY27 YTD: 6</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">લિસ્ટિંગ Open &gt; 0%</div>
+        <div class="kpi-val" style="color:#065F46;">7 / 10 (70%)</div>
+        <div class="kpi-note">Avg Open ગેઈન: <b>+2.54%</b></div>
+      </div>
+      <div class="kpi-card white">
+        <div class="kpi-lbl">+30 દિવસ પોઝિટિવ</div>
+        <div class="kpi-val" style="color:#991B1B;">3 / 10 (30%)</div>
+        <div class="kpi-note">સરેરાશ રિટર્ન: <b>−6.26%</b></div>
+      </div>
+      <div class="kpi-card white">
+        <div class="kpi-lbl">+180 દિવસ પોઝિટિવ</div>
+        <div class="kpi-val" style="color:#991B1B;">1 / 4 (25%)</div>
+        <div class="kpi-note">સરેરાશ રિટર્ન: <b>−13.84%</b></div>
+      </div>
+    </div>
+
+    <!-- TABLE OF 10 IPOS -->
+    <div>
+      <div class="sub-hdr"><span>📊 છેલ્લા 10 ઇક્વિટી IPOs નું પ્રદર્શન (Open Price આધારે)</span><span class="ref">RHP p.458–459</span></div>
+      <table class="compact">
+        <thead>
+          <tr><th>#</th><th>કંપનીનું નામ</th><th class="r">ઈશ્યૂ ભાવ</th><th class="r">લિસ્ટિંગ Open</th><th class="c">Open ગેઈન</th><th class="c">+30 દિવસ</th><th class="c">+90 દિવસ</th><th class="c">+180 દિવસ</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td><strong>Vikran Engineering</strong></td><td class="r">₹97</td><td class="r">₹99.00</td><td class="c"><span class="pill p-green">+2.06%</span></td><td class="c"><span class="pill p-red">−0.81%</span></td><td class="c"><span class="pill p-green">+5.40%</span></td><td class="c"><span class="pill p-red">−29.42%</span></td></tr>
+          <tr><td>2</td><td><strong>Dev Accelerator</strong></td><td class="r">₹61</td><td class="r">₹61.00</td><td class="c"><span class="pill p-amber">0.00%</span></td><td class="c"><span class="pill p-red">−28.90%</span></td><td class="c"><span class="pill p-red">−29.57%</span></td><td class="c"><span class="pill p-red">−39.34%</span></td></tr>
+          <tr><td>3</td><td><strong>Glottis</strong></td><td class="r">₹129</td><td class="r">₹88.00</td><td class="c"><span class="pill p-red">−31.78%</span></td><td class="c"><span class="pill p-red">−43.67%</span></td><td class="c"><span class="pill p-red">−52.22%</span></td><td class="c"><span class="pill p-red">−66.80%</span></td></tr>
+          <tr class="highlight-row"><td>4</td><td><strong>Vidya Wires</strong> (સમાન સેક્ટર!)</td><td class="r">₹52</td><td class="r">₹52.13</td><td class="c"><span class="pill p-green">+0.25%</span></td><td class="c"><span class="pill p-red">−3.27%</span></td><td class="c"><span class="pill p-red">−3.25%</span></td><td class="c"><span class="pill p-green">+80.19%</span></td></tr>
+          <tr><td>5</td><td><strong>Knack Packaging</strong></td><td class="r">₹170</td><td class="r">₹188.00</td><td class="c"><span class="pill p-green">+10.59%</span></td><td class="c"><span class="pill p-green">+22.18%</span></td><td class="c"><span class="pill p-green">+11.12%</span></td><td class="c">NA</td></tr>
+          <tr><td>6</td><td><strong>Ardee Industries</strong></td><td class="r">₹53</td><td class="r">₹72.00</td><td class="c"><span class="pill p-green">+35.85%</span></td><td class="c"><span class="pill p-red">−0.72%</span></td><td class="c"><span class="pill p-red">−11.51%</span></td><td class="c">NA</td></tr>
+          <tr><td>7</td><td><strong>Manika Plastech</strong></td><td class="r">₹43</td><td class="r">₹43.00</td><td class="c"><span class="pill p-amber">0.00%</span></td><td class="c"><span class="pill p-green">+12.65%</span></td><td class="c"><span class="pill p-green">+4.91%</span></td><td class="c">NA</td></tr>
+          <tr><td>8</td><td><strong>NSE India</strong> (₹22,560 Cr)</td><td class="r">₹1,785</td><td class="r">₹1,800.00</td><td class="c"><span class="pill p-green">+0.84%</span></td><td class="c"><span class="pill p-red">−6.52%</span></td><td class="c">NA</td><td class="c">NA</td></tr>
+          <tr><td>9</td><td><strong>German Green Steel</strong></td><td class="r">₹139</td><td class="r">₹142.00</td><td class="c"><span class="pill p-green">+2.16%</span></td><td class="c"><span class="pill p-red">−26.56%</span></td><td class="c">NA</td><td class="c">NA</td></tr>
+          <tr><td>10</td><td><strong>Zetwerk Mfg.</strong> (₹5,010 Cr)</td><td class="r">₹151</td><td class="r">₹159.25</td><td class="c"><span class="pill p-green">+5.46%</span></td><td class="c"><span class="pill p-green">+13.00%</span></td><td class="c">NA</td><td class="c">NA</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- POST LISTING AVERAGE SVG -->
+    <div class="svg-box">
+      <div class="svg-title">Pantomath IPOs નું સરેરાશ રિટર્ન (%) — સમય સાથે ઘટાડો! <span>Open → +30d → +90d → +180d</span></div>
+      <svg viewBox="0 0 660 168" width="100%" height="158">
+        <!-- Zero line at y=58, scale 4px per % (+10 => 18, -18 => 130) -->
+        <line x1="65" y1="22" x2="625" y2="22" stroke="#E2E8F0" stroke-dasharray="2,2"/>
+        <line x1="65" y1="58" x2="625" y2="58" stroke="#0A0F1C" stroke-width="1.4"/>
+        <line x1="65" y1="98" x2="625" y2="98" stroke="#E2E8F0" stroke-dasharray="2,2"/>
+        <line x1="65" y1="126" x2="625" y2="126" stroke="#FCA5A5" stroke-dasharray="2,2"/>
+        <text x="58" y="25" text-anchor="end" font-size="8" fill="#475569">+9%</text>
+        <text x="58" y="61" text-anchor="end" font-size="8" fill="#0A0F1C" font-weight="800">0%</text>
+        <text x="58" y="101" text-anchor="end" font-size="8" fill="#991B1B">−10%</text>
+        <text x="58" y="129" text-anchor="end" font-size="8" fill="#991B1B">−17%</text>
+
+        <!-- Listing Open Avg: +2.54% => h=10.2 -->
+        <rect x="115" y="47.8" width="76" height="10.2" rx="2" fill="#1D4ED8"/>
+        <text x="153" y="42" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1D4ED8">+2.54%</text>
+        <text x="153" y="149" text-anchor="middle" font-size="9" font-weight="800" fill="#0A0F1C">Listing Open</text>
+        <text x="153" y="160" text-anchor="middle" font-size="7.6" fill="#475569">(7/10 પોઝિટિવ)</text>
+
+        <!-- +30d Avg: -6.26% => h=25.0 -->
+        <rect x="245" y="58" width="76" height="25.0" rx="2" fill="#F59E0B"/>
+        <text x="283" y="96" text-anchor="middle" font-size="10.5" font-weight="800" fill="#92400E">−6.26%</text>
+        <text x="283" y="149" text-anchor="middle" font-size="9" font-weight="800" fill="#0A0F1C">+30 દિવસ</text>
+        <text x="283" y="160" text-anchor="middle" font-size="7.6" fill="#475569">(3/10 પોઝિટિવ)</text>
+
+        <!-- +90d Avg: -10.73% => h=42.9 -->
+        <rect x="375" y="58" width="76" height="42.9" rx="2" fill="#DC2626"/>
+        <text x="413" y="114" text-anchor="middle" font-size="10.5" font-weight="800" fill="#991B1B">−10.73%</text>
+        <text x="413" y="149" text-anchor="middle" font-size="9" font-weight="800" fill="#0A0F1C">+90 દિવસ</text>
+        <text x="413" y="160" text-anchor="middle" font-size="7.6" fill="#475569">(3/7 પોઝિટિવ)</text>
+
+        <!-- +180d Avg: -13.84% => h=55.4 -->
+        <rect x="505" y="58" width="76" height="55.4" rx="2" fill="#0A0F1C"/>
+        <text x="543" y="127" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0A0F1C">−13.84%</text>
+        <text x="543" y="149" text-anchor="middle" font-size="9" font-weight="800" fill="#0A0F1C">+180 દિવસ</text>
+        <text x="543" y="160" text-anchor="middle" font-size="7.6" fill="#475569">(1/4 પોઝિટિવ)</text>
+      </svg>
+    </div>
+
+    <div class="g2">
+      <div class="card blue-left">
+        <h4 style="font-size:10px; color:var(--blue-dark); margin-bottom:3px;">🎯 પ્રાઈસિંગ ટેવ (Pricing Habit)</h4>
+        <p style="font-size:8.9px; color:var(--navy);"><b>આક્રમક પ્રાઈસિંગ (Aggressive Pricing):</b> FY24–25માં 4/4 IPOs 180d પર પ્રીમિયમમાં હતા, પરંતુ તાજેતરના FY25–26 (1/6 @180d) અને FY26–27 (3/6 @30d) માં <i>ટેબલ પર ખાસ ડિસ્કાઉન્ટ છોડતા નથી</i> — જેના કારણે લિસ્ટિંગ પછી કરેક્શન આવે છે.</p>
+      </div>
+      <div class="card black-left">
+        <h4 style="font-size:10px; color:var(--black); margin-bottom:3px;">💡 રસપ્રદ સરખામણી: Vidya Wires</h4>
+        <p style="font-size:8.9px; color:var(--navy);">Pantomath નો અન્ય વાયર IPO <b>Vidya Wires</b> શરૂઆતના 90 દિવસ સુધી ફ્લેટ/નેગેટિવ (−3.3%) રહ્યો હતો, પણ <b>180 દિવસમાં +80.19%</b> વધ્યો — એટલે કે સારી વાયર કંપનીઓમાં <b>ધીરજ અને યોગ્ય એન્ટ્રી</b> કામ આવે છે.</p>
+      </div>
+    </div>
+  </div>
+  <div class="page-footer">
+    <span><strong>OSWAL CABLES LTD.</strong> • વિભાગ 08: BRLM ટ્રેક રેકોર્ડ</span>
+    <span>પાનું 9 / 10</span>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 10: SECTION 09 — VERDICT + INTEREST SAVING + DISCLAIMER           -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-hdr">
+    <div class="brand"><span>IPO REPORT</span> OSWAL CABLES LIMITED</div>
+    <div class="meta">વિભાગ 09 • લિસ્ટિંગ અંદાજ, અંતિમ ચુકાદો &amp; ડિસ્ક્લેમર</div>
+  </div>
+  <div class="page-body">
+    <div class="sec-title">
+      <div class="sec-num">09</div>
+      <h2>સંભવિત લિસ્ટિંગ નફો, લાંબો ગાળો અને અંતિમ ચુકાદો</h2>
+      <span class="sec-en">Final Verdict &amp; Impact</span>
+    </div>
+
+    <!-- SHORT TERM vs LONG TERM -->
+    <div class="g2">
+      <div class="card black-left">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <h3 style="font-size:11.2px; color:var(--black);">⚡ (a) ટૂંકો ગાળો (Listing Gain: 1–7 દિવસ)</h3>
+          <span class="pill p-amber">ઓછો પોપ</span>
+        </div>
+        <div style="font-size:9px; line-height:1.55;">
+          • <b>GMP (25 ડિસે 2026):</b> <b>~₹0 થી ₹5.47 (+5.16%)</b> → અંદાજિત લિસ્ટિંગ <b>~₹111.47</b>. <i>(બિનસત્તાવાર, અનિયંત્રિત સેન્ટિમેન્ટ!)</i><br>
+          • <b>સબસ્ક્રિપ્શન:</b> હજુ ઓપન થયો નથી (<b>28 ડિસે 2026</b>). 29–30 ડિસેમ્બરે QIB &amp; NII સબસ્ક્રિપ્શન જોવું ફરજિયાત.<br>
+          • <b>સારાંશ:</b> ~5% GMP + Dynamic સામે મોંઘી પ્રાઈસિંગ + Pantomath ના +2.54% સરેરાશ Open ગેઈન → <b>મોટા લિસ્ટિંગ પોપ (20%+) ની શક્યતા ઓછી.</b>
+        </div>
+      </div>
+
+      <div class="card blue-left" style="background:var(--blue-ice);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <h3 style="font-size:11.2px; color:var(--blue-dark);">🚀 (b) લાંબો ગાળો (2–5 વર્ષ)</h3>
+          <span class="pill p-blue">Execution પર આધાર</span>
+        </div>
+        <div style="font-size:9px; line-height:1.55;">
+          • <b>ગ્રોથ ટ્રિગર:</b> Unit-II દ્વારા કેબલ ક્ષમતા <b>5.2× (1,46,200 KMPA)</b> — 17.4–17.8% CAGR ધરાવતા સેગમેન્ટમાં પ્રવેશ.<br>
+          • <b>ઓવરહેંગ:</b> <b>30 જાન્યુ 2027</b> (₹65.25 Cr) અને <b>31 માર્ચ 2027</b> (₹65.25 Cr) ના રોજ એન્કર લોક-ઈન ખુલશે.<br>
+          • <b>મુખ્ય શરત:</b> US ટેરિફ, H2 FY27માં નફાની ટકાઉપણું અને માર્ચ 2027 સુધી Unit-II સમયસર ચાલુ થવું.
+        </div>
+      </div>
+    </div>
+
+    <!-- DEBT REPAYMENT INTEREST SAVING TABLE -->
+    <div>
+      <div class="sub-hdr"><span>🧮 દેવું ચૂકવણી → વાર્ષિક વ્યાજ બચત અને PAT પર અસર</span><span class="ref">RHP p.131, 135–136 | Tax: 25.168%</span></div>
+      <table class="blue-head">
+        <thead>
+          <tr>
+            <th>દેવું ચૂકવણી સ્ત્રોત</th>
+            <th class="r">રકમ (₹ Cr)</th>
+            <th class="c">વ્યાજદર (Wt. Avg)</th>
+            <th class="r">વાર્ષિક વ્યાજ બચત<br>(Pre-Tax)</th>
+            <th class="r">Post-Tax<br>PAT વધારો</th>
+            <th class="c">FY26 PAT<br>(₹28.93 Cr) પર</th>
+            <th class="c">H1 Ann. PAT<br>(₹88.46 Cr) પર</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Object 2 (Term Loans Pool)</strong></td>
+            <td class="r">₹48.00 Cr</td>
+            <td class="c"><b>8.66%</b> (₹59.47 Cr પૂલ)</td>
+            <td class="r">₹4.16 Cr</td>
+            <td class="r"><b>₹3.11 Cr</b></td>
+            <td class="c"><span class="pill p-green">+10.76%</span></td>
+            <td class="c">+3.52%</td>
+          </tr>
+          <tr>
+            <td><strong>Yes Bank Bridge Loan</strong>†</td>
+            <td class="r">₹108.88 Cr</td>
+            <td class="c"><b>8.00%</b> (Floating)</td>
+            <td class="r">₹8.71 Cr</td>
+            <td class="r"><b>₹6.52 Cr</b></td>
+            <td class="c"><i>(+22.53%)</i></td>
+            <td class="c"><i>(+7.37%)</i></td>
+          </tr>
+          <tr class="total-row">
+            <td><strong>કુલ સંયુક્ત અસર</strong></td>
+            <td class="r">₹156.88 Cr</td>
+            <td class="c">~8.20%</td>
+            <td class="r">₹12.87 Cr</td>
+            <td class="r">₹9.63 Cr</td>
+            <td class="c"><span class="pill p-blue">+33.29%</span></td>
+            <td class="c"><span class="pill p-blue">+10.89%</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="font-size:8px; color:var(--muted); margin-top:3px;">†Bridge Loan વ્યાજ હાલ CWIP માં કેપિટલાઈઝ થાય છે (H1FY27: ₹3.13 Cr), એટલે તેની ચૂકવણી Unit-II COD (31 માર્ચ 2027) પછીના P&amp;L બોજને રોકશે. Object 2 થી સીધો ~₹3.11 Cr/વર્ષ નફો વધશે.</div>
+    </div>
+
+    <!-- FINAL VERDICT HERO BOX -->
+    <div style="background:linear-gradient(135deg, #070B14 0%, #0F172A 42%, #1E3A8A 100%); color:#fff; border-radius:10px; padding:16px 18px; border:2px solid #3B82F6;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid rgba(147,197,253,0.3); padding-bottom:9px; margin-bottom:10px;">
+        <div>
+          <div style="font-size:9px; color:#93C5FD; font-weight:700; letter-spacing:.6px;">(c) અંતિમ રિસર્ચ ચુકાદો (FINAL VERDICT)</div>
+          <div style="font-size:17px; font-weight:800; color:#fff; margin-top:2px;">સાવચેતીપૂર્વક — વોચલિસ્ટ / માત્ર સિલેક્ટિવ લોંગ-ટર્મ</div>
+          <div style="font-size:9.5px; color:#DBEAFE;">ટૂંકા ગાળાના લિસ્ટિંગ પોપ માટે હાલમાં <b>ટાળવું (Wait &amp; Watch — 29–30 Dec QIB સબસ્ક્રિપ્શન જુઓ)</b></div>
+        </div>
+        <span style="background:#FCD34D; color:#0A0F1C; font-weight:800; font-size:11px; padding:6px 14px; border-radius:99px; white-space:nowrap;">🟡 CAUTIOUS / SELECTIVE</span>
+      </div>
+
+      <div style="font-size:9.5px; font-weight:800; color:#93C5FD; margin-bottom:7px;">મુખ્ય 3 નિર્ણાયક કારણો:</div>
+      <div class="g3">
+        <div style="background:rgba(255,255,255,0.08); border-left:3.5px solid #FCA5A5; border-radius:5px; padding:8px 10px;">
+          <div style="font-size:10px; font-weight:800; color:#FCA5A5; margin-bottom:3px;">1. મોંઘું વેલ્યુએશન</div>
+          <div style="font-size:8.4px; color:#E2E8F0; line-height:1.45;">FY26 પર <b>79.6x P/E</b> અને H1 Ann. પર પણ <b>26.0x</b> — સમાન/બમણા કદના Dynamic Cables (<b>~16.7x</b>) કરતાં +56% મોંઘો. Pantomath ના 70% IPOs 30 દિવસમાં નેગેટિવ.</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.08); border-left:3.5px solid #FCD34D; border-radius:5px; padding:8px 10px;">
+          <div style="font-size:10px; font-weight:800; color:#FCD34D; margin-bottom:3px;">2. ફોરેન્સિક &amp; કેશ પ્રશ્નો</div>
+          <div style="font-size:8.4px; color:#E2E8F0; line-height:1.45;">H1માં 153% PAT ઉછાળો અને ~48% US આવક; FY26 CFO <b>−₹52.5 Cr</b> (સંચિત 15.9%); <b>₹105.15 Cr</b> બેંક સ્ટોક-સ્ટેટમેન્ટ તફાવત; ઓર્ડર બુક NA.</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.08); border-left:3.5px solid #6EE7B7; border-radius:5px; padding:8px 10px;">
+          <div style="font-size:10px; font-weight:800; color:#6EE7B7; margin-bottom:3px;">3. મજબૂત લાંબા ગાળાની થીમ</div>
+          <div style="font-size:8.4px; color:#E2E8F0; line-height:1.45;">5.2× કેબલ ક્ષમતા, D/E 1.73x → ~0.3x, <b>₹9.63 Cr/વર્ષ</b> વ્યાજ બચત, <b>53.6% MF એન્કર</b> &amp; ValueQuest/Malabar સપોર્ટ — પણ H2FY27 સાબિતીની રાહ શ્રેષ્ઠ.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUICK SCOREBOARD -->
+    <div class="card blue-tint">
+      <div class="sub-hdr"><span>🎯 Blueprint સ્કોરકાર્ડ (ઝડપી સમીક્ષા)</span></div>
+      <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; text-align:center;">
+        <div style="background:#fff; border:1px solid #93C5FD; border-radius:5px; padding:6px;"><div style="font-size:7.8px; color:var(--muted); font-weight:700;">બિઝનેસ &amp; ગ્રોથ</div><div style="font-size:13px; font-weight:800; color:var(--blue-dark);">7 / 10</div></div>
+        <div style="background:#fff; border:1px solid #FCA5A5; border-radius:5px; padding:6px;"><div style="font-size:7.8px; color:var(--muted); font-weight:700;">કેશ &amp; ફોરેન્સિક</div><div style="font-size:13px; font-weight:800; color:#991B1B;">4 / 10</div></div>
+        <div style="background:#fff; border:1px solid #FCD34D; border-radius:5px; padding:6px;"><div style="font-size:7.8px; color:var(--muted); font-weight:700;">વેલ્યુએશન</div><div style="font-size:13px; font-weight:800; color:#92400E;">5 / 10</div></div>
+        <div style="background:#fff; border:1px solid #6EE7B7; border-radius:5px; padding:6px;"><div style="font-size:7.8px; color:var(--muted); font-weight:700;">એન્કર બુક</div><div style="font-size:13px; font-weight:800; color:#065F46;">7.5 / 10</div></div>
+        <div style="background:#0A0F1C; border:1px solid #3B82F6; border-radius:5px; padding:6px; color:#fff;"><div style="font-size:7.8px; color:#93C5FD; font-weight:700;">BRLM &amp; લિસ્ટિંગ</div><div style="font-size:13px; font-weight:800; color:#fff;">5 / 10</div></div>
+      </div>
+    </div>
+
+    <!-- DISCLAIMER -->
+    <div class="disclaimer">
+      <strong>⚠️ ડિસ્ક્લેમર (DISCLAIMER):</strong> આ રિપોર્ટ <b>માત્ર શૈક્ષણિક, માહિતીપ્રદ અને IPO Terminal ટેસ્ટિંગ હેતુ માટે</b> તૈયાર કરવામાં આવ્યો છે. આ કોઈપણ પ્રકારની <b>SEBI Registered રોકાણ સલાહ</b> કે શેર ખરીદવા/વેચવાની ભલામણ નથી. બધા આંકડા Oswal Cables Limited ના RHP (તા. 21 ડિસેમ્બર 2026), BSE/NSE એન્કર ડેટા (તા. 24 ડિસેમ્બર 2026) અને ઉપલબ્ધ લાઈવ માર્કેટ સ્ત્રોતોમાંથી લેવામાં આવ્યા છે અને Python સ્ક્રિપ્ટથી વેરિફાઈ કરવામાં આવ્યા છે. GMP બિનસત્તાવાર અને અનિયંત્રિત છે. શેરબજાર/IPO રોકાણ બજારના જોખમોને આધીન છે — કોઈપણ નિર્ણય લેતા પહેલા તમારા SEBI-રજિસ્ટર્ડ નાણાકીય સલાહકારની સલાહ અવશ્ય લો.
+    </div>
+
+  </div>
+  <div class="page-footer">
+    <span><strong>OSWAL CABLES LTD.</strong> • Blueprint ટેસ્ટ રિપોર્ટ (Blue / White / Black Edition)</span>
+    <span>પાનું 10 / 10</span>
+  </div>
+</section>
+
+</div>
+<script>if (window.self !== window.top) { var tb = document.querySelector('.toolbar'); if (tb) tb.remove(); }</script>
+</body>
+</html>

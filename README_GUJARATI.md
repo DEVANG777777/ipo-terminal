@@ -1,0 +1,52 @@
+# 🚀 ઓટોમેટિક IPO Research Terminal (Blue / White / Black Edition)
+
+કોઈ પણ **Mainboard** અથવા **SME IPO** નો **DRHP / RHP PDF** અપલોડ કરો — આ ટર્મિનલ **7 Parallel Workers (`Gemini 3.5 Flash-Lite` + `PyMuPDF` + લાઈવ ઇન્ટરનેટ ડેટા + Python ગણતરી એન્જિન + Headless Chrome PDF)** વડે **10-પાનાંનો Blue / White / Black ગુજરાતી રિસર્ચ રિપોર્ટ** ઓટોમેટિક બનાવી આપે છે.
+
+## ✨ મુખ્ય ફીચર્સ
+- **ફાસ્ટ 7-Worker Parallel Extraction:** `PyMuPDF` વડે 500–600+ પાનાંના DRHP/RHP ને 5 ફોકસ્ડ પેકેટ્સ (`Business`, `Industry`, `Financials`, `Risks`, `BRLM`) માં વહેંચીને ~45–60 સેકન્ડમાં સંપૂર્ણ વિશ્લેષણ.
+- **ઓટોમેટિક લાઈવ ઇન્ટરનેટ એનરિચમેન્ટ (100% Free Public Sources):**
+  - **Groww** (`Price Band`, `Lot Size`, `Issue Size`, `Timeline`, `Subscription Rates`, `Listing Price`)
+  - **IPOMaster & safe IPOWatch** (`GMP`, `Est. Listing Price`)
+  - **Transique Advisors** (`T-1 Anchor Book`: રોકાણકારો, કેટેગરી, શેર, `₹ Cr`, `%`, અને Red Flag એનાલિસિસ)
+  - **Screener.in** (લાઈવ પીયર `MCap`, `P/E`, `P/B`, `EV/EBITDA`, `3Y CAGR`, `D/E` + Missing True Peers)
+- **Deterministic SEBI Regex & Python Math Engine:**
+  - `₹ Millions` / `₹ Lakhs` / `₹ Crores` ઓટો-ડિટેક્શન, `Pre-IPO Shares`, `QIB/NIB/Retail %`, `Credit Rating`, `Monitoring Agency`, `CAGRs`, `CCC`, `Post-IPO Valuation`, અને **Zero Mental Math Errors**!
+- **No-Anchor / SME Support:** `QIB ≤ 5%` હોય ત્યારે પાનું 8 આપોઆપ **`IPO ક્વોટા & ફાળવણી માળખું`** (Donut Chart + sNII/bNII/Retail કોષ્ટક) માં બદલાઈ જાય છે.
+- **Exact 10 A4 Pages PDF Export:** Headless Chrome દ્વારા માત્ર ~2–3 સેકન્ડમાં Crisp Gujarati PDF (35+ Anchor Investors માટે `Top 15 + Grouped`).
+
+## 📄 સામેલ 6 IPO રિસર્ચ રિપોર્ટ્સ & RHP PDFs
+આ રિપોઝિટરીમાં `backend/data/reports/` (6 વેરિફાઈડ 10-પાનાંના PDF/HTML રિપોર્ટ્સ) અને `backend/data/uploads/` (5 મૂળ RHP PDFs) સામેલ છે:
+1. **Oswal Cables Limited** (`demo-oswal-cables-2026` • Mainboard RHP • [oswal_cables_ipo_report.pdf](oswal_cables_ipo_report.pdf))
+2. **Carlsberg India Limited** (`backend/data/reports/13080665-..._carlsberg_india_limited.pdf`)
+3. **Anjali LabTech Limited** (`backend/data/reports/51edad98-..._anjali_labtech_limited.pdf`)
+4. **APPL Containers Limited** (`backend/data/reports/f4a15262-..._appl_containers_limited.pdf`)
+5. **Shriram Food Industry Limited** (`backend/data/reports/9090ae05-..._shriram_food_industry_limited.pdf`)
+6. **Ujin Pharma Limited** (`backend/data/reports/d07376dc-..._ujin_pharma_limited.pdf`)
+
+*(નોંધ: સુરક્ષા માટે `backend/data/ipo_terminal.db` — જેમાં તમારી `GEMINI_API_KEY` હોય છે — `.gitignore` દ્વારા ક્યારેય upload કરવામાં આવતો નથી.)*
+
+## 🛠️ ઇન્સ્ટોલેશન અને શરૂઆત
+1. Backend dependencies ઇન્સ્ટોલ કરો:
+   ```bash
+   cd backend
+   pip install -r requirements.txt
+   ```
+2. Frontend બિલ્ડ કરો (જરૂર હોય તો):
+   ```bash
+   cd frontend
+   npm install
+   npm run build
+   ```
+3. **`start_terminal.bat`** પર ડબલ-ક્લિક કરો અથવા ચલાવો:
+   ```bash
+   cd backend
+   python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+   ```
+4. બ્રાઉઝરમાં **`http://127.0.0.1:8000`** ખોલો અને **`Gemini & સેટિંગ્સ`** માં તમારી **`GEMINI_API_KEY`** સેવ કરો.
+
+## 📁 ફોલ્ડર સ્ટ્રક્ચર
+- `backend/` — `FastAPI` + `SQLite` + `PyMuPDF` 5-Packet Extractor + `Live Web Enricher` + `Calculations Engine` + `10-Page HTML/SVG Renderer` + `Chrome PDF Exporter`
+- `frontend/` — `React` + `TypeScript` + `Vite` (Blue / White / Black ટર્મિનલ UI)
+- `backend/data/reports/` — 6 જનરેટેડ 10-પાનાંના IPO રિસર્ચ રિપોર્ટ્સ (PDF + HTML)
+- `backend/data/uploads/` — અપલોડ કરેલ મૂળ RHP PDFs
+- `start_terminal.bat` — Windows એક-ક્લિક લોન્ચર

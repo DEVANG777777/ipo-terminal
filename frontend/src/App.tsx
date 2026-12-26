@@ -1,0 +1,703 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  AlertCircle,
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  FileText,
+  FileUp,
+  KeyRound,
+  LayoutDashboard,
+  RefreshCw,
+  Search,
+  Settings,
+  Sparkles,
+  Trash2,
+  TrendingUp,
+  ArrowLeft,
+} from 'lucide-react'
+import {
+  deleteReport,
+  enrichReportWeb,
+  fetchReports,
+  fetchSettings,
+  regeneratePdf,
+  retryReport,
+  saveSettings,
+  uploadDrhp,
+} from './api'
+import type { ReportSummary, SettingsState } from './types'
+
+type View = 'dashboard' | 'upload' | 'viewer' | 'settings'
+
+export default function App() {
+  const [view, setView] = useState<View>('dashboard')
+  const [reports, setReports] = useState<ReportSummary[]>([])
+  const [selectedReport, setSelectedReport] = useState<ReportSummary | null>(null)
+  const [categoryFilter, setCategoryFilter] = useState<string>('All')
+  const [searchQuery, setSearchQuery] = useState<string>('')
+  const [settings, setSettings] = useState<SettingsState | null>(null)
+  const [loading, setLoading] = useState<boolean>(true)
+  const [toast, setToast] = useState<{ type: 'green' | 'red' | 'blue'; text: string } | null>(null)
+
+  // Upload state
+  const [file, setFile] = useState<File | null>(null)
+  const [dragActive, setDragActive] = useState(false)
+  const [upCompany, setUpCompany] = useState('')
+  const [upCategory, setUpCategory] = useState<'Mainboard' | 'SME'>('Mainboard')
+  const [upDocType, setUpDocType] = useState<'DRHP' | 'RHP'>('DRHP')
+  const [upModel, setUpModel] = useState('gemini-helium')
+  const [upLow, setUpLow] = useState('')
+  const [upHigh, setUpHigh] = useState('')
+  const [upLot, setUpLot] = useState('')
+  const [upGmp, setUpGmp] = useState('')
+  const [upAllot, setUpAllot] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  // Settings form
+  const [apiKeyInput, setApiKeyInput] = useState('')
+  const [modelInput, setModelInput] = useState('gemini-helium')
+  const [savingSettings, setSavingSettings] = useState(false)
+  const [regenBusy, setRegenBusy] = useState(false)
+  const [enrichBusy, setEnrichBusy] = useState(false)
+  const [viewerBust, setViewerBust] = useState(0)
+
+  const notify = (type: 'green' | 'red' | 'blue', text: string) => {
+    setToast({ type, text })
+    window.setTimeout(() => setToast(null), 5000)
+  }
+
+  const loadReports = useCallback(async () => {
+    try {
+      const list = await fetchReports(categoryFilter, searchQuery)
+      setReports(list)
+    } catch (e) {
+      notify('red', e instanceof Error ? e.message : 'ડેટા લોડ કરવામાં ભૂલ')
+    } finally {
+      setLoading(false)
+    }
+  }, [categoryFilter, searchQuery])
+
+  const loadSettings = useCallback(async () => {
+    try {
+      const s = await fetchSettings()
+      setSettings(s)
+      setModelInput(s.default_model)
+      setUpModel(s.default_model)
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  useEffect(() => {
+    loadSettings()
+  }, [loadSettings])
+
+  useEffect(() => {
+    loadReports()
+  }, [loadReports])
+
+  // Auto-poll whenever any report is queued or processing
+  useEffect(() => {
+    const active = reports.some((r) => r.status === 'queued' || r.status === 'processing')
+    if (!active) return
+    const timer = window.setInterval(() => {
+      loadReports()
+    }, 3000)
+    return () => window.clearInterval(timer)
+  }, [reports, loadReports])
+
+  // Stats
+  const totalCount = reports.length
+  const mainboardCount = reports.filter((r) => r.category === 'Mainboard').length
+  const smeCount = reports.filter((r) => r.category === 'SME').length
+  const completedCount = reports.filter((r) => r.status === 'completed').length
+
+  const handleOpenReport = (r: ReportSummary) => {
+    setSelectedReport(r)
+    setView('viewer')
+  }
+
+  const handleDelete = async (r: ReportSummary) => {
+    if (!window.confirm(`"${r.company_name}" નો રિપોર્ટ ડિલીટ કરવો છે?`)) return
+    try {
+      await deleteReport(r.id)
+      notify('green', 'રિપોર્ટ ડિલીટ થઈ ગયો.')
+      if (selectedReport?.id === r.id) {
+        setSelectedReport(null)
+        setView('dashboard')
+      }
+      loadReports()
+    } catch (e) {
+      notify('red', e instanceof Error ? e.message : 'ડિલીટ નિષ્ફળ')
+    }
+  }
+
+  const handleRegenPdf = async (id: string) => {
+    setRegenBusy(true)
+    try {
+      await regeneratePdf(id)
+      notify('green', 'PDF ફરીથી તૈયાર થઈ ગઈ છે!')
+      loadReports()
+    } catch (e) {
+      notify('red', e instanceof Error ? e.message : 'PDF બનાવવામાં ભૂલ')
+    } finally {
+      setRegenBusy(false)
+    }
+  }
+
+  const handleEnrichWeb = async (id: string) => {
+    setEnrichBusy(true)
+    try {
+      await enrichReportWeb(id)
+      setViewerBust((x) => x + 1)
+      notify('green', 'ઇન્ટરનેટ પરથી ખૂટતો લાઈવ ડેટા (GMP / EV/EBITDA / CAGR / Missing Peers) અપડેટ થઈ ગયો!')
+      loadReports()
+    } catch (e) {
+      notify('red', e instanceof Error ? e.message : 'લાઈવ અપડેટમાં ભૂલ')
+    } finally {
+      setEnrichBusy(false)
+    }
+  }
+
+  const handleUploadSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!file) {
+      notify('red', 'મહેરબાની કરીને DRHP અથવા RHP PDF ફાઈલ પસંદ કરો.')
+      return
+    }
+    if (!settings?.has_api_key) {
+      notify('red', 'પહેલાં સેટિંગ્સમાં તમારી Gemini API Key સેવ કરો.')
+      setView('settings')
+      return
+    }
+    setSubmitting(true)
+    try {
+      const fd = new FormData()
+      fd.append('file', file)
+      fd.append('category', upCategory)
+      fd.append('document_type', upDocType)
+      fd.append('company_name', upCompany)
+      fd.append('model', upModel)
+      if (upLow) fd.append('price_band_low', upLow)
+      if (upHigh) fd.append('price_band_high', upHigh)
+      if (upLot) fd.append('lot_size', upLot)
+      if (upGmp) fd.append('gmp_text', upGmp)
+      if (upAllot) fd.append('allotment_date_iso', upAllot)
+
+      await uploadDrhp(fd)
+      notify('green', 'PDF અપલોડ થઈ ગઈ! હવે Gemini ઓટોમેટિક 10-પાનાંનો રિપોર્ટ બનાવી રહ્યું છે...')
+      setFile(null)
+      setUpCompany('')
+      setUpLow('')
+      setUpHigh('')
+      setUpLot('')
+      setUpGmp('')
+      setUpAllot('')
+      await loadReports()
+      setView('dashboard')
+    } catch (err) {
+      notify('red', err instanceof Error ? err.message : 'અપલોડ નિષ્ફળ ગયું')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSavingSettings(true)
+    try {
+      const payload: { gemini_api_key?: string; default_model?: string } = {
+        default_model: modelInput,
+      }
+      if (apiKeyInput.trim()) {
+        payload.gemini_api_key = apiKeyInput.trim()
+      }
+      const updated = await saveSettings(payload)
+      setSettings(updated)
+      setApiKeyInput('')
+      notify('green', 'સેટિંગ્સ સફળતાપૂર્વક સેવ થયા!')
+    } catch (err) {
+      notify('red', err instanceof Error ? err.message : 'સેવ કરવામાં ભૂલ')
+    } finally {
+      setSavingSettings(false)
+    }
+  }
+
+  const statusBadge = (r: ReportSummary) => {
+    if (r.status === 'completed') return <span className="badge b-green">✓ તૈયાર (10 પાનાં)</span>
+    if (r.status === 'failed') return <span className="badge b-red">✕ ભૂલ આવી</span>
+    return <span className="badge b-blue">⟳ ચાલુ ({r.progress}%)</span>
+  }
+
+  return (
+    <div className="app-shell">
+      {/* SIDEBAR */}
+      <aside className="sidebar">
+        <div className="brand-box">
+          <div className="brand-logo">
+            <TrendingUp size={22} color="#fff" strokeWidth={2.5} />
+          </div>
+          <div>
+            <div className="brand-title">IPO Terminal</div>
+            <div className="brand-sub">Blue • White • Black Edition</div>
+          </div>
+        </div>
+
+        <button className={`nav-btn ${view === 'dashboard' ? 'active' : ''}`} onClick={() => setView('dashboard')}>
+          <LayoutDashboard size={17} /> ડેશબોર્ડ &amp; રિપોર્ટ્સ
+        </button>
+        <button className="nav-btn nav-cta" onClick={() => setView('upload')}>
+          <FileUp size={17} /> + નવો DRHP / RHP અપલોડ
+        </button>
+        <button className={`nav-btn ${view === 'settings' ? 'active' : ''}`} onClick={() => setView('settings')}>
+          <Settings size={17} /> Gemini &amp; સેટિંગ્સ
+        </button>
+
+        <div className="sidebar-status">
+          <div style={{ fontWeight: 800, color: '#93C5FD', marginBottom: 4 }}>સિસ્ટમ સ્ટેટસ</div>
+          <div className="status-row">
+            <span>
+              <span
+                className="status-dot"
+                style={{ background: settings?.has_api_key ? '#10b981' : '#f59e0b' }}
+              />
+              Gemini API Key
+            </span>
+            <b>{settings?.has_api_key ? 'કનેક્ટેડ' : 'બાકી'}</b>
+          </div>
+          <div className="status-row">
+            <span>
+              <span
+                className="status-dot"
+                style={{ background: settings?.browser_available ? '#10b981' : '#ef4444' }}
+              />
+              PDF Engine
+            </span>
+            <b>{settings?.browser_available ? 'Chrome ✓' : 'નથી'}</b>
+          </div>
+          <div className="status-row">
+            <span>મોડેલ</span>
+            <b style={{ color: '#dbeafe' }}>{settings?.default_model || 'gemini-helium'}</b>
+          </div>
+        </div>
+      </aside>
+
+      {/* MAIN CONTENT */}
+      <main className="main-area">
+        {view === 'viewer' && selectedReport ? (
+          <div className="viewer-wrap">
+            <div className="viewer-bar">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <button className="btn btn-outline" style={{ padding: '6px 11px' }} onClick={() => setView('dashboard')}>
+                  <ArrowLeft size={14} /> પાછા
+                </button>
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: 14.5 }}>
+                    {selectedReport.company_name}
+                    <span className="badge b-blue" style={{ marginLeft: 8 }}>{selectedReport.category}</span>
+                  </div>
+                  <div style={{ fontSize: 10.5, color: '#93C5FD' }}>
+                    {selectedReport.verdict_badge || ''} • 10-Page Blueprint Report
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  className="btn btn-outline"
+                  disabled={enrichBusy}
+                  onClick={() => handleEnrichWeb(selectedReport.id)}
+                >
+                  <Sparkles size={14} /> {enrichBusy ? 'શોધાઈ રહ્યું છે...' : 'ઇન્ટરનેટથી અપડેટ'}
+                </button>
+                <button
+                  className="btn btn-outline"
+                  disabled={regenBusy}
+                  onClick={() => handleRegenPdf(selectedReport.id)}
+                >
+                  <RefreshCw size={14} /> {regenBusy ? 'બની રહ્યું છે...' : 'PDF ફરી બનાવો'}
+                </button>
+                <a
+                  className="btn btn-dark"
+                  href={`/api/reports/${selectedReport.id}/html?t=${viewerBust}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <ExternalLink size={14} /> નવા ટેબમાં
+                </a>
+                <a
+                  className="btn btn-primary"
+                  href={`/api/reports/${selectedReport.id}/pdf`}
+                  download
+                >
+                  <Download size={14} /> PDF ડાઉનલોડ
+                </a>
+              </div>
+            </div>
+            <iframe
+              key={`${selectedReport.id}-${viewerBust}`}
+              className="viewer-iframe"
+              title={selectedReport.company_name}
+              src={`/api/reports/${selectedReport.id}/html?t=${viewerBust}`}
+            />
+          </div>
+        ) : (
+          <>
+            <header className="topbar">
+              <div>
+                <h1>
+                  {view === 'dashboard' && '📊 IPO રિસર્ચ ટર્મિનલ'}
+                  {view === 'upload' && '📤 નવો DRHP / RHP PDF અપલોડ કરો'}
+                  {view === 'settings' && '⚙️ Gemini API & સિસ્ટમ સેટિંગ્સ'}
+                </h1>
+                <p>
+                  {view === 'dashboard' && 'Mainboard અને SME IPO માટે ઓટોમેટિક 10-પાનાંના Blue / White / Black ગુજરાતી રિસર્ચ રિપોર્ટ્સ'}
+                  {view === 'upload' && 'કોઈ પણ કંપનીનો DRHP/RHP PDF આપો — Gemini + Python એન્જિન + લાઈવ ડેટા સાથે આ જ ફોર્મેટમાં રિપોર્ટ બનશે'}
+                  {view === 'settings' && 'તમારી Google Gemini API Key અહીં સુરક્ષિત રીતે લોકલ SQLite માં સેવ કરો'}
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button className="btn btn-outline" onClick={loadReports}>
+                  <RefreshCw size={14} /> રિફ્રેશ
+                </button>
+                {view !== 'upload' && (
+                  <button className="btn btn-primary" onClick={() => setView('upload')}>
+                    <Sparkles size={14} /> નવો રિપોર્ટ બનાવો
+                  </button>
+                )}
+              </div>
+            </header>
+
+            <div className="content-scroll">
+              {toast && (
+                <div className={`alert alert-${toast.type}`}>
+                  {toast.type === 'green' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
+                  <span>{toast.text}</span>
+                </div>
+              )}
+
+              {/* ==================== DASHBOARD ==================== */}
+              {view === 'dashboard' && (
+                <>
+                  {!settings?.has_api_key && (
+                    <div className="alert alert-blue" style={{ justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <KeyRound size={17} />
+                        <span>
+                          નવો DRHP અપલોડ કરવા માટે પહેલાં તમારી <b>Gemini API Key</b> સેટ કરો. (નીચે Oswal Cables નો વેરિફાઈડ ડેમો રિપોર્ટ તરત ખોલી શકો છો!)
+                        </span>
+                      </div>
+                      <button className="btn btn-primary" onClick={() => setView('settings')}>
+                        API Key સેટ કરો
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="stats-grid">
+                    <div className="stat-card dark">
+                      <div className="stat-label">કુલ રિપોર્ટ્સ</div>
+                      <div className="stat-value">{totalCount}</div>
+                      <div className="stat-hint">તૈયાર: {completedCount} રિપોર્ટ્સ</div>
+                    </div>
+                    <div className="stat-card">
+                      <div className="stat-label">Mainboard IPO</div>
+                      <div className="stat-value">{mainboardCount}</div>
+                      <div className="stat-hint">NSE &amp; BSE લિસ્ટિંગ</div>
+                    </div>
+                    <div className="stat-card" style={{ borderTopColor: '#0a0f1c' }}>
+                      <div className="stat-label">SME IPO</div>
+                      <div className="stat-value">{smeCount}</div>
+                      <div className="stat-hint">NSE Emerge / BSE SME</div>
+                    </div>
+                    <div className="stat-card">
+                      <div className="stat-label">રિપોર્ટ ફોર્મેટ</div>
+                      <div className="stat-value" style={{ fontSize: 18, color: '#1d4ed8' }}>10 પાનાં A4</div>
+                      <div className="stat-hint">Blue / White / Black + PDF</div>
+                    </div>
+                  </div>
+
+                  <div className="filter-bar">
+                    <div className="pill-tabs">
+                      {['All', 'Mainboard', 'SME'].map((cat) => (
+                        <button
+                          key={cat}
+                          className={`pill-tab ${categoryFilter === cat ? 'active' : ''}`}
+                          onClick={() => setCategoryFilter(cat)}
+                        >
+                          {cat === 'All' ? 'બધા' : cat}
+                        </button>
+                      ))}
+                    </div>
+                    <div style={{ position: 'relative' }}>
+                      <Search
+                        size={15}
+                        style={{ position: 'absolute', left: 10, top: 10, color: '#64748b' }}
+                      />
+                      <input
+                        className="search-input"
+                        placeholder="કંપનીનું નામ શોધો..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  {loading ? (
+                    <div className="panel">લોડ થઈ રહ્યું છે...</div>
+                  ) : reports.length === 0 ? (
+                    <div className="panel" style={{ textAlign: 'center', padding: 48 }}>
+                      <FileText size={40} color="#1d4ed8" style={{ marginBottom: 10 }} />
+                      <h3 style={{ marginBottom: 6 }}>હજુ કોઈ રિપોર્ટ નથી</h3>
+                      <p style={{ color: '#475569', fontSize: 12.5, marginBottom: 16 }}>
+                        તમારો પહેલો Mainboard અથવા SME DRHP/RHP PDF અપલોડ કરીને ઓટોમેટિક રિપોર્ટ બનાવો.
+                      </p>
+                      <button className="btn btn-primary" onClick={() => setView('upload')}>
+                        + DRHP / RHP અપલોડ કરો
+                      </button>
+                    </div>
+                  ) : (
+                    reports.map((r) => (
+                      <div key={r.id} className="report-card">
+                        <div>
+                          <div className="rc-title">
+                            <span>{r.company_name}</span>
+                            <span className="badge b-black">{r.category}</span>
+                            <span className="badge b-blue">{r.document_type}</span>
+                            {r.is_demo && <span className="badge b-amber">★ વેરિફાઈડ ડેમો</span>}
+                            {statusBadge(r)}
+                          </div>
+                          <div className="rc-meta">
+                            <span>પ્રાઈસ બેન્ડ: <b>{r.price_band_high ? `₹${r.price_band_low ?? ''}–₹${r.price_band_high}` : 'TBD'}</b></span>
+                            <span>સાઈઝ: <b>{r.issue_size_cr ? `₹${r.issue_size_cr} Cr` : 'TBD'}</b></span>
+                            <span>GMP*: <b>{r.gmp_text || 'NA'}</b></span>
+                            <span>મોડેલ: <b>{r.model_used || '—'}</b></span>
+                          </div>
+                          {r.verdict_badge && r.status === 'completed' && (
+                            <div style={{ marginTop: 8, fontSize: 11.4, fontWeight: 700, color: '#1e3a8a' }}>
+                              {r.verdict_badge} — {r.verdict_label}
+                            </div>
+                          )}
+                          {(r.status === 'queued' || r.status === 'processing') && (
+                            <div>
+                              <div className="progress-track">
+                                <div className="progress-fill" style={{ width: `${r.progress}%` }} />
+                              </div>
+                              <div style={{ fontSize: 11, color: '#1d4ed8', fontWeight: 600, marginTop: 4 }}>
+                                {r.stage_message}
+                              </div>
+                            </div>
+                          )}
+                          {r.status === 'failed' && r.error_message && (
+                            <div style={{ marginTop: 6, fontSize: 11.2, color: '#991b1b', fontWeight: 600 }}>
+                              ભૂલ: {r.error_message}
+                            </div>
+                          )}
+                        </div>
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                          {r.status === 'failed' && !r.is_demo && (
+                            <button
+                              className="btn btn-primary"
+                              onClick={async () => {
+                                try {
+                                  await retryReport(r.id)
+                                  notify('green', 'ફરીથી વિશ્લેષણ શરૂ થયું!')
+                                  loadReports()
+                                } catch (e) {
+                                  notify('red', e instanceof Error ? e.message : 'Retry નિષ્ફળ')
+                                }
+                              }}
+                            >
+                              <RefreshCw size={14} /> ફરી ચલાવો
+                            </button>
+                          )}
+                          {r.status === 'completed' && r.has_html && (
+                            <button className="btn btn-dark" onClick={() => handleOpenReport(r)}>
+                              <FileText size={14} /> રિપોર્ટ જુઓ
+                            </button>
+                          )}
+                          {r.status === 'completed' && (
+                            <a className="btn btn-primary" href={`/api/reports/${r.id}/pdf`} download>
+                              <Download size={14} /> PDF
+                            </a>
+                          )}
+                          <button className="btn btn-danger" onClick={() => handleDelete(r)} title="ડિલીટ">
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </>
+              )}
+
+              {/* ==================== UPLOAD ==================== */}
+              {view === 'upload' && (
+                <form className="panel" onSubmit={handleUploadSubmit}>
+                  <div className="panel-dark-hdr">
+                    <h2 style={{ fontSize: 16, fontWeight: 800 }}>ઓટોમેટિક DRHP / RHP વિશ્લેષણ પાઈપલાઈન</h2>
+                    <p style={{ fontSize: 11.2, color: '#bfdbfe', marginTop: 3 }}>
+                      Step 1: Gemini સમગ્ર PDF વાંચીને ડેટા કાઢે → Step 2: લાઈવ Google Search (Anchor Book, Peers, GMP) → Step 3: Python ગણતરી → 10-પાનાંનો Blue/White/Black PDF
+                    </p>
+                  </div>
+
+                  <div
+                    className={`dropzone ${dragActive ? 'drag' : ''}`}
+                    onClick={() => fileInputRef.current?.click()}
+                    onDragOver={(e) => {
+                      e.preventDefault()
+                      setDragActive(true)
+                    }}
+                    onDragLeave={() => setDragActive(false)}
+                    onDrop={(e) => {
+                      e.preventDefault()
+                      setDragActive(false)
+                      const dropped = e.dataTransfer.files?.[0]
+                      if (dropped && dropped.name.toLowerCase().endsWith('.pdf')) {
+                        setFile(dropped)
+                      } else {
+                        notify('red', 'માત્ર .PDF ફાઈલ જ અપલોડ કરો.')
+                      }
+                    }}
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".pdf"
+                      hidden
+                      onChange={(e) => setFile(e.target.files?.[0] || null)}
+                    />
+                    <FileUp size={36} color="#1d4ed8" style={{ marginBottom: 8 }} />
+                    {file ? (
+                      <>
+                        <div style={{ fontSize: 14, fontWeight: 800, color: '#0a0f1c' }}>{file.name}</div>
+                        <div style={{ fontSize: 11.5, color: '#1d4ed8', fontWeight: 600, marginTop: 3 }}>
+                          {(file.size / (1024 * 1024)).toFixed(2)} MB — બદલવા માટે ક્લિક કરો
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div style={{ fontSize: 14, fontWeight: 800, color: '#0a0f1c' }}>
+                          DRHP અથવા RHP PDF અહીં ખેંચીને મૂકો (અથવા ક્લિક કરો)
+                        </div>
+                        <div style={{ fontSize: 11.2, color: '#475569', marginTop: 4 }}>
+                          500+ પાનાંના Mainboard અને SME બંને PDF સપોર્ટેડ છે
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="form-grid">
+                    <div className="field">
+                      <label>કંપનીનું નામ (વૈકલ્પિક — PDF માંથી ઓટોમેટિક પણ લેશે)</label>
+                      <input
+                        placeholder="દા.ત. ABC Industries Limited"
+                        value={upCompany}
+                        onChange={(e) => setUpCompany(e.target.value)}
+                      />
+                    </div>
+                    <div className="field">
+                      <label>IPO કેટેગરી</label>
+                      <select value={upCategory} onChange={(e) => setUpCategory(e.target.value as 'Mainboard' | 'SME')}>
+                        <option value="Mainboard">Mainboard IPO (NSE &amp; BSE)</option>
+                        <option value="SME">SME IPO (NSE Emerge / BSE SME)</option>
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label>દસ્તાવેજ પ્રકાર</label>
+                      <select value={upDocType} onChange={(e) => setUpDocType(e.target.value as 'DRHP' | 'RHP')}>
+                        <option value="DRHP">DRHP (Draft Red Herring Prospectus)</option>
+                        <option value="RHP">RHP (Red Herring Prospectus)</option>
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label>Gemini AI મોડેલ</label>
+                      <select value={upModel} onChange={(e) => setUpModel(e.target.value)}>
+                        {(settings?.available_models || [{ id: 'gemini-helium', name: 'Gemini Helium (Fast)', description: '' }]).map((m) => (
+                          <option key={m.id} value={m.id}>{m.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 9, padding: 14, marginBottom: 16 }}>
+                    <div style={{ fontSize: 11.5, fontWeight: 800, color: '#1e3a8a', marginBottom: 10 }}>
+                      વૈકલ્પિક મેન્યુઅલ વિગતો (ખાલી રાખો તો ઓટોમેટિક લાઈવ શોધશે)
+                    </div>
+                    <div className="form-grid" style={{ marginBottom: 0 }}>
+                      <div className="field"><label>Price Band Low (₹)</label><input type="number" step="0.01" placeholder="દા.ત. 100" value={upLow} onChange={(e) => setUpLow(e.target.value)} /></div>
+                      <div className="field"><label>Price Band High / Cap (₹)</label><input type="number" step="0.01" placeholder="દા.ત. 106" value={upHigh} onChange={(e) => setUpHigh(e.target.value)} /></div>
+                      <div className="field"><label>Lot Size (શેર)</label><input type="number" placeholder="દા.ત. 141" value={upLot} onChange={(e) => setUpLot(e.target.value)} /></div>
+                      <div className="field"><label>GMP નોંધ (બિનસત્તાવાર)</label><input placeholder="દા.ત. ~₹15 (+12%)" value={upGmp} onChange={(e) => setUpGmp(e.target.value)} /></div>
+                      <div className="field"><label>એલોટમેન્ટ તારીખ (30/90d લોક-ઈન માટે)</label><input type="date" value={upAllot} onChange={(e) => setUpAllot(e.target.value)} /></div>
+                    </div>
+                  </div>
+
+                  <button className="btn btn-primary" style={{ padding: '11px 22px', fontSize: 13 }} type="submit" disabled={submitting}>
+                    <Sparkles size={16} /> {submitting ? 'અપલોડ થઈ રહ્યું છે...' : 'ઓટોમેટિક 10-પાનાંનો રિપોર્ટ બનાવો'}
+                  </button>
+                </form>
+              )}
+
+              {/* ==================== SETTINGS ==================== */}
+              {view === 'settings' && (
+                <form className="panel" onSubmit={handleSaveSettings}>
+                  <div className="panel-dark-hdr">
+                    <h2 style={{ fontSize: 16, fontWeight: 800 }}>Gemini API Key અને ડિફોલ્ટ મોડેલ</h2>
+                    <p style={{ fontSize: 11.2, color: '#bfdbfe', marginTop: 3 }}>
+                      તમારી API Key ફક્ત તમારા કોમ્પ્યુટર પર લોકલ SQLite (`backend/data/ipo_terminal.db`) માં સેવ થાય છે.
+                    </p>
+                  </div>
+
+                  <div className="field" style={{ marginBottom: 16 }}>
+                    <label>
+                      Google Gemini API Key{' '}
+                      {settings?.has_api_key && (
+                        <span className="badge b-green" style={{ marginLeft: 6 }}>
+                          ✓ હાલની Key: {settings.masked_api_key}
+                        </span>
+                      )}
+                    </label>
+                    <input
+                      type="password"
+                      placeholder={settings?.has_api_key ? 'નવી Key બદલવા અહીં લખો (ખાલી રાખો તો જૂની રહેશે)' : 'AIza... અથવા તમારી Gemini API Key પેસ્ટ કરો'}
+                      value={apiKeyInput}
+                      onChange={(e) => setApiKeyInput(e.target.value)}
+                    />
+                    <div style={{ fontSize: 10.6, color: '#475569', marginTop: 5 }}>
+                      Key મેળવવા: Google AI Studio (aistudio.google.com) → Get API key
+                    </div>
+                  </div>
+
+                  <div className="field" style={{ marginBottom: 18 }}>
+                    <label>ડિફોલ્ટ Gemini મોડેલ</label>
+                    <select value={modelInput} onChange={(e) => setModelInput(e.target.value)}>
+                      {(settings?.available_models || []).map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name} — {m.description}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 8, padding: 12, marginBottom: 16, fontSize: 11.4 }}>
+                    <b>PDF એક્સપોર્ટ એન્જિન (Headless Chrome/Edge):</b>{' '}
+                    {settings?.browser_available ? (
+                      <span style={{ color: '#065f46', fontWeight: 700 }}>✓ મળ્યું ({settings.browser_path})</span>
+                    ) : (
+                      <span style={{ color: '#991b1b', fontWeight: 700 }}>✕ મળ્યું નથી — Google Chrome ઇન્સ્ટોલ કરો</span>
+                    )}
+                  </div>
+
+                  <button className="btn btn-primary" type="submit" disabled={savingSettings}>
+                    <CheckCircle2 size={15} /> {savingSettings ? 'સેવ થઈ રહ્યું છે...' : 'સેટિંગ્સ સેવ કરો'}
+                  </button>
+                </form>
+              )}
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  )
+}
