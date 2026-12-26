@@ -4,10 +4,10 @@
 
 ## ✨ મુખ્ય ફીચર્સ
 - **2 મોડ — `Fast` & `Deep Forensic`:**
-  - **`Fast` મોડ (~45–60s):** 7 સમાંતર Workers + `PyMuPDF find_tables()` Markdown કોષ્ટક + Accounting Cross-Check (ઓછો Gemini Quota).
-  - **`Deep` મોડ (~90–180s):** TOC-guided ફૂલ સેક્શન (5,500-char પેજ કટ વગર!) + **2-Step Forensic Auditor** (CFO vs PAT, Pre-IPO જમ્પ, RPT, Bank Stock તફાવત — `[p.XX]` પેજ રેફરન્સ સાથે!).
+  - **`Fast` મોડ (~45–60s):** 7 સમાંતર Workers + `PyMuPDF find_tables()` Markdown કોષ્ટક + Accounting Cross-Check (~4.2 લાખ chars હાઈ-સિગ્નલ પેકેટ્સ, ઓછો Gemini Quota).
+  - **`Deep` મોડ (~90–180s):** Calibrated TOC-guided હાઈ-બજેટ સેક્શન્સ (~6.5–7.5 લાખ chars, 5,500-char પેજ કટ વગર!) + **2-Step Forensic Dossier** (CFO vs PAT, Pre-IPO જમ્પ, RPT, Bank Stock તફાવત — `[p.XX]` પેજ રેફરન્સ સાથે!). *(નોંધ: Free-Tier quota મર્યાદાને કારણે આખો 16–22 લાખ char RHP એક સાથે વાંચવામાં આવતો નથી; મુખ્ય વિભાગો TOC મુજબ પસંદ કરી ઊંડાણપૂર્વક ચકાસાય છે.)*
 - **Deterministic Accounting Cross-Check (`accounting_checks.py`):**
-  - `PBT − Tax ≈ PAT`, `Rev − OpEx ≈ EBITDA`, `EBITDA − D&A − Int + OI ≈ PBT`, `Balance Sheet (Assets = Equity + Liabilities)`, અને **10x Unit Mismatch** ઓટો-ચેક + ખોટું હોય તો ઓટો રી-રીડ!
+  - `PBT − Tax + Associates ≈ PAT`, `Rev − Excise − OpEx ≈ EBITDA`, `EBITDA − D&A − Int + OI ≈ PBT`, `Balance Sheet (Assets = Equity + Liabilities)`, અને **10x Unit Mismatch** ઓટો-ચેક + ખોટું હોય તો ઓટો રી-રીડ! (જો એક પણ આંકડો ચકાસવા લાયક ન હોય તો `ok: false / status: unchecked` બતાવે છે — ખોટું `"OK"` નહીં!)
 - **Missing = `NA` (`None`):** કોઈ નાણાકીય લાઈન ન મળે તો `0.0` (ખોટું "Debt-Free") બતાવવાને બદલે **`NA`** બતાવે છે.
 - **Security Hardened:** `serve_spa` Path Traversal block, wildcard CORS હટાવ્યું, server restart પછી stuck jobs ઓટો-રિકવર, અને **API Key વગરનું** safe `seed_reports.json` (નવી clone માં તરત જ બધા **6 રિપોર્ટ્સ** UI માં દેખાશે!).
 - **Golden Regression Tests:** `cd backend && python tests/golden_rhp_test.py` (4 વાસ્તવિક RHPs પર automated ચકાસણી).

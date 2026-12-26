@@ -135,6 +135,8 @@ class FinancialPeriod(BaseModel):
     ebitda_cr: Optional[float] = None  # excluding Other Income
     da_cr: Optional[float] = None
     finance_cost_cr: Optional[float] = None
+    share_of_associates_cr: Optional[float] = None  # equity-method associate/JV profit (+) or loss (-)
+    excise_duty_cr: Optional[float] = None  # e.g. breweries/spirits reporting gross revenue incl. excise duty
     pbt_cr: Optional[float] = None
     tax_cr: Optional[float] = None
     pat_cr: Optional[float] = None
