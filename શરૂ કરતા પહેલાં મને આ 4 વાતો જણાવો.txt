@@ -1,0 +1,17 @@
+શરૂ કરતા પહેલાં મને આ 4 વાતો જણાવો (જેથી બરાબર તમારી જરૂરિયાત મુજબ બનાવું):
+1) UI અને Stack:
+
+(A) સૂચવેલું: Full Professional Terminal (Python FastAPI + React/TypeScript + SQLite)
+(B) સાદું/ઝડપી: માત્ર Python (Streamlit + SQLite)
+
+2) રિપોર્ટની ભાષા: માત્ર ગુજરાતી, માત્ર English, કે બંને (Switch/Toggle)?
+
+3)AI Engine: તમારી પાસે Gemini API Key છે (કે વાપરશો), કે કોઈ બીજું AI API (OpenAI / Claude / Local Ollama)? (નોંધ: ફાઈલ અપલોડ કરવાથી ઓટોમેટિક વિશ્લેષણ માટે LLM API key જરૂરી પડશે.)
+
+4)Live ડેટા અને Output:
+
+Peers ના લેટેસ્ટ ભાવ / NSE Anchor Book ઓટોમેટિક fetch કરવાની કોશિશ સાથે manual upload/edit option રાખવો છે?
+આ Mainboard IPO માટે છે કે SME IPO માટે પણ (કે બંને)?
+રિપોર્ટ કયા ફોર્મેટમાં જોઈએ: Terminal Web Screen + PDF Download (+ Excel/Markdown જોઈએ)?
+
+તમે "હા" સાથે આ જવાબો આપો, એટલે હું તરત જ આખું Automatic IPO Terminal બનાવવાનું શરૂ કરી દઉં!

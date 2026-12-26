@@ -1,0 +1,489 @@
+"""Deterministic Python financial ratio & valuation calculation engine.
+Guarantees ZERO mental math errors for ANY Mainboard or SME IPO report.
+"""
+from __future__ import annotations
+
+from datetime import date, timedelta
+from typing import Any
+
+from .schema import IPOReportData
+
+
+def _safe_div(num: float | None, den: float | None) -> float | None:
+    if num is None or den is None or den == 0:
+        return None
+    return num / den
+
+
+def _cagr(start: float | None, end: float | None, years: int) -> float | None:
+    if start is None or end is None or years <= 0 or start <= 0 or end <= 0:
+        return None
+    return ((end / start) ** (1.0 / years) - 1.0) * 100.0
+
+
+def _format_gu_date(d: date) -> str:
+    months_gu = {
+        1: "જાન્યુ", 2: "ફેબ્રુ", 3: "માર્ચ", 4: "એપ્રિલ",
+        5: "મે", 6: "જૂન", 7: "જુલાઈ", 8: "ઓગસ્ટ",
+        9: "સપ્ટે", 10: "ઓક્ટો", 11: "નવે", 12: "ડિસે",
+    }
+    return f"{d.day} {months_gu[d.month]} {d.year}"
+
+
+def compute_all_metrics(report: IPOReportData) -> IPOReportData:
+    snap = report.snapshot
+    periods = report.financials.periods  # newest first: [stub/latest, FY26, FY25, FY24]
+    calc: dict[str, Any] = {}
+
+    # 1. IPO Structure & Post-IPO Shareholding
+    cap_price = snap.price_band_high or snap.price_band_low
+    pre_shares_cr = snap.pre_ipo_shares_cr
+    if (not pre_shares_cr or pre_shares_cr <= 0) and snap.paid_up_capital_cr and snap.face_value:
+        # e.g. Paid-up ₹94.50 Cr / FV ₹5 = 18.90 Cr shares
+        pre_shares_cr = round(snap.paid_up_capital_cr / snap.face_value, 4)
+        snap.pre_ipo_shares_cr = pre_shares_cr
+
+    # Exact share-count -> ₹ Cr conversion whenever Price Band is known (fixes ₹2.64 Cr share-vs-rupee bugs!)
+    if cap_price and cap_price > 0:
+        if snap.fresh_shares_cr and snap.fresh_shares_cr > 0:
+            computed_fresh_cr = round(snap.fresh_shares_cr * cap_price, 2)
+            # Replace if missing or obviously a mistaken share-count (e.g. 2.12 instead of 120.84)
+            if not snap.fresh_issue_cr or abs(snap.fresh_issue_cr - snap.fresh_shares_cr) < 0.05:
+                snap.fresh_issue_cr = computed_fresh_cr
+        if snap.ofs_shares_cr and snap.ofs_shares_cr > 0:
+            computed_ofs_cr = round(snap.ofs_shares_cr * cap_price, 2)
+            if not snap.ofs_amount_cr or abs(snap.ofs_amount_cr - snap.ofs_shares_cr) < 0.05:
+                snap.ofs_amount_cr = computed_ofs_cr
+        if snap.total_shares_cr and snap.total_shares_cr > 0:
+            computed_tot_cr = round(snap.total_shares_cr * cap_price, 2)
+            if not snap.total_issue_cr or abs(snap.total_issue_cr - snap.total_shares_cr) < 0.05:
+                snap.total_issue_cr = computed_tot_cr
+        # Guard: if fresh + ofs shares known and total_issue_cr equals tiny share count, recompute!
+        if snap.fresh_issue_cr and snap.ofs_amount_cr and (not snap.total_issue_cr or snap.total_issue_cr < max(snap.fresh_issue_cr, snap.ofs_amount_cr)):
+            snap.total_issue_cr = round(snap.fresh_issue_cr + snap.ofs_amount_cr, 2)
+        elif snap.total_issue_cr and snap.fresh_issue_cr and not snap.ofs_amount_cr and snap.total_issue_cr > snap.fresh_issue_cr:
+            snap.ofs_amount_cr = round(snap.total_issue_cr - snap.fresh_issue_cr, 2)
+        elif snap.total_issue_cr and snap.ofs_amount_cr and not snap.fresh_issue_cr and snap.total_issue_cr > snap.ofs_amount_cr:
+            snap.fresh_issue_cr = round(snap.total_issue_cr - snap.ofs_amount_cr, 2)
+
+    fresh_cr = snap.fresh_issue_cr or 0.0
+    ofs_amt_cr = snap.ofs_amount_cr
+    if ofs_amt_cr is None and snap.ofs_shares_cr and cap_price:
+        ofs_amt_cr = round(snap.ofs_shares_cr * cap_price, 2)
+    total_issue_cr = snap.total_issue_cr or (
+        round(fresh_cr + (ofs_amt_cr or 0.0), 2) if (fresh_cr or ofs_amt_cr) else None
+    )
+    fresh_shares_cr = snap.fresh_shares_cr or (_safe_div(fresh_cr, cap_price) if (fresh_cr and cap_price) else None)
+    post_shares_cr = (
+        round(pre_shares_cr + (fresh_shares_cr or 0.0), 4)
+        if pre_shares_cr is not None
+        else None
+    )
+    post_mcap_cr = round(post_shares_cr * cap_price, 2) if (post_shares_cr and cap_price) else None
+    low_mcap_cr = None
+    if pre_shares_cr and snap.price_band_low:
+        low_fresh_sh = (fresh_cr / snap.price_band_low) if fresh_cr else 0.0
+        low_mcap_cr = round((pre_shares_cr + low_fresh_sh) * snap.price_band_low, 2)
+
+    retail_min_amt = (
+        round(snap.lot_size * cap_price)
+        if (snap.lot_size and cap_price)
+        else None
+    )
+    fresh_pct = round(fresh_cr / total_issue_cr * 100, 1) if total_issue_cr else None
+    ofs_pct = round((ofs_amt_cr or 0.0) / total_issue_cr * 100, 1) if (total_issue_cr and ofs_amt_cr is not None) else None
+
+    if total_issue_cr is not None and snap.total_issue_cr is None:
+        snap.total_issue_cr = total_issue_cr
+    if ofs_amt_cr is not None and snap.ofs_amount_cr is None:
+        snap.ofs_amount_cr = ofs_amt_cr
+
+    calc["ipo"] = {
+        "cap_price": cap_price,
+        "fresh_shares_cr": fresh_shares_cr,
+        "post_shares_cr": post_shares_cr,
+        "post_mcap_cr": post_mcap_cr,
+        "low_mcap_cr": low_mcap_cr,
+        "retail_min_amt": retail_min_amt,
+        "fresh_pct": fresh_pct,
+        "ofs_pct": ofs_pct,
+    }
+
+    # Post-IPO shareholding sanity guard (fixes double-counting like 95% + 95% + 5% = 195%!)
+    sh = report.business.shareholding
+    pre_sum = (sh.promoter_pre_pct or 0.0) + (sh.pg_pre_pct or 0.0) + (sh.public_pre_pct or 0.0)
+    if pre_sum > 105.0 and abs((sh.promoter_pre_pct or 0.0) - (sh.pg_pre_pct or 0.0)) < 1.0:
+        sh.pg_pre_pct = 0.0
+        sh.public_pre_pct = round(max(0.0, 100.0 - (sh.promoter_pre_pct or 0.0)), 2)
+        sh.promoter_post_pct = None
+        sh.pg_post_pct = None
+        sh.public_post_pct = None
+    elif pre_sum > 105.0 and (sh.promoter_pre_pct or 0.0) > 0:
+        sh.pg_pre_pct = round(max(0.0, 100.0 - sh.promoter_pre_pct - (sh.public_pre_pct or 0.0)), 2)
+        sh.promoter_post_pct = None
+        sh.pg_post_pct = None
+        sh.public_post_pct = None
+    if sh.promoter_post_pct is None and pre_shares_cr and post_shares_cr:
+        sh.promoter_post_pct = round((pre_shares_cr * sh.promoter_pre_pct / 100.0) / post_shares_cr * 100.0, 2)
+    if sh.pg_post_pct is None and pre_shares_cr and post_shares_cr:
+        ofs_sh = snap.ofs_shares_cr or 0.0
+        pg_remaining = max(0.0, (pre_shares_cr * sh.pg_pre_pct / 100.0) - ofs_sh)
+        sh.pg_post_pct = round(pg_remaining / post_shares_cr * 100.0, 2)
+    if sh.public_post_pct is None and sh.promoter_post_pct is not None and sh.pg_post_pct is not None:
+        sh.public_post_pct = round(max(0.0, 100.0 - sh.promoter_post_pct - sh.pg_post_pct), 2)
+    elif sh.promoter_post_pct is not None and sh.pg_post_pct is not None and (sh.promoter_post_pct + sh.pg_post_pct + (sh.public_post_pct or 0.0)) > 105.0:
+        sh.pg_post_pct = 0.0
+        sh.public_post_pct = round(max(0.0, 100.0 - sh.promoter_post_pct), 2)
+
+    # 2. Per-period financial ratios & CAGRs
+    period_metrics = []
+    full_fys = [p for p in periods if not p.is_stub]
+    cagr_rev = cagr_ebitda = cagr_pat = None
+    cagr_label = "2Y CAGR"
+    if len(full_fys) >= 2:
+        newest_fy = full_fys[0]
+        oldest_fy = full_fys[-1]
+        n_years = len(full_fys) - 1
+        cagr_label = f"{n_years}Y CAGR ({oldest_fy.label}–{newest_fy.label})"
+        cagr_rev = _cagr(oldest_fy.revenue_cr, newest_fy.revenue_cr, n_years)
+        cagr_ebitda = _cagr(oldest_fy.ebitda_cr, newest_fy.ebitda_cr, n_years)
+        cagr_pat = _cagr(oldest_fy.pat_cr, newest_fy.pat_cr, n_years)
+
+    cum_cfo = sum(p.cfo_cr for p in periods)
+    cum_pat = sum(p.pat_cr for p in periods)
+    cum_cfo_pat_pct = (_safe_div(cum_cfo, cum_pat) or 0.0) * 100.0 if cum_pat else None
+
+    for p in periods:
+        tot_inc = p.revenue_cr + p.other_income_cr
+        gross_margin = (_safe_div(p.revenue_cr - p.cogs_cr, p.revenue_cr) * 100.0) if p.revenue_cr else None
+        ebitda_margin = (_safe_div(p.ebitda_cr, p.revenue_cr) * 100.0) if p.revenue_cr else None
+        pat_margin_ti = (_safe_div(p.pat_cr, tot_inc) * 100.0) if tot_inc else None
+        pat_margin_rev = (_safe_div(p.pat_cr, p.revenue_cr) * 100.0) if p.revenue_cr else None
+        eff_tax = (_safe_div(p.tax_cr, p.pbt_cr) * 100.0) if p.pbt_cr > 0 else None
+        net_debt = round(p.total_debt_cr - p.cash_and_bank_cr, 2)
+        de = _safe_div(p.total_debt_cr, p.net_worth_cr) if p.net_worth_cr > 0 else None
+        ebit = p.ebitda_cr - p.da_cr
+        icr = _safe_div(ebit, p.finance_cost_cr) if p.finance_cost_cr > 0 else None
+        fcf = round(p.cfo_cr - abs(p.capex_cr), 2)
+        cfo_pat = (_safe_div(p.cfo_cr, p.pat_cr) * 100.0) if p.pat_cr > 0 else None
+        roe = p.roe_reported_pct if p.roe_reported_pct is not None else (
+            (_safe_div(p.pat_cr, p.net_worth_cr) * 100.0) if p.net_worth_cr > 0 else None
+        )
+        cap_emp = p.net_worth_cr + p.total_debt_cr - p.cash_and_bank_cr
+        roce = p.roce_reported_pct if p.roce_reported_pct is not None else (
+            (_safe_div(ebit, cap_emp) * 100.0) if cap_emp > 0 else None
+        )
+        ann_mult = (365.0 / p.days) if (p.is_stub and p.days > 0) else 1.0
+        asset_turn = _safe_div(p.revenue_cr * ann_mult, p.total_assets_cr) if p.total_assets_cr > 0 else None
+        eps_pre = _safe_div(p.pat_cr, pre_shares_cr) if pre_shares_cr else None
+        nav_pre = _safe_div(p.net_worth_cr, pre_shares_cr) if pre_shares_cr else None
+
+        deb_days = (_safe_div(p.receivables_cr, p.revenue_cr) or 0.0) * p.days if p.revenue_cr > 0 else 0.0
+        inv_days = (_safe_div(p.inventories_cr, p.cogs_cr) or 0.0) * p.days if p.cogs_cr > 0 else 0.0
+        pay_days = (_safe_div(p.payables_cr, p.cogs_cr) or 0.0) * p.days if p.cogs_cr > 0 else 0.0
+        ccc = deb_days + inv_days - pay_days
+        lc_pct = (_safe_div(p.lc_acceptances_cr, p.payables_cr) * 100.0) if p.payables_cr > 0 else 0.0
+
+        period_metrics.append({
+            "label": p.label,
+            "is_stub": p.is_stub,
+            "days": p.days,
+            "total_income_cr": round(tot_inc, 2),
+            "gross_margin": gross_margin,
+            "ebitda_margin": ebitda_margin,
+            "pat_margin_ti": pat_margin_ti,
+            "pat_margin_rev": pat_margin_rev,
+            "eff_tax_pct": eff_tax,
+            "net_debt_cr": net_debt,
+            "de_ratio": de,
+            "icr": icr,
+            "fcf_cr": fcf,
+            "cfo_pat_pct": cfo_pat,
+            "roe_pct": roe,
+            "roce_pct": roce,
+            "asset_turnover": asset_turn,
+            "eps_pre": eps_pre,
+            "eps_pre_ann": (eps_pre * ann_mult) if eps_pre is not None else None,
+            "nav_pre": nav_pre,
+            "deb_days": deb_days,
+            "inv_days": inv_days,
+            "pay_days": pay_days,
+            "ccc_days": ccc,
+            "lc_pct": lc_pct,
+        })
+
+    calc["period_metrics"] = period_metrics
+    calc["cagr"] = {
+        "label": cagr_label,
+        "rev_pct": cagr_rev,
+        "ebitda_pct": cagr_ebitda,
+        "pat_pct": cagr_pat,
+        "cum_cfo_cr": round(cum_cfo, 2),
+        "cum_pat_cr": round(cum_pat, 2),
+        "cum_cfo_pat_pct": cum_cfo_pat_pct,
+    }
+
+    # 3. Debt Repayment Interest Saving Impact
+    tax_rate = (report.verdict.tax_rate_pct or 25.168) / 100.0
+    total_repay_cr = 0.0
+    total_pretax_save = 0.0
+    repay_rows = []
+    latest_fy_pat = full_fys[0].pat_cr if full_fys else None
+    stub_period = periods[0] if (periods and periods[0].is_stub) else None
+    ann_stub_pat = (stub_period.pat_cr * (365.0 / stub_period.days)) if (stub_period and stub_period.days > 0) else None
+
+    for dr in report.verdict.debt_repayments:
+        pretax = dr.amount_cr * dr.interest_rate_pct / 100.0
+        posttax = pretax * (1.0 - tax_rate)
+        total_repay_cr += dr.amount_cr
+        total_pretax_save += pretax
+        repay_rows.append({
+            "source": dr.source,
+            "amount_cr": dr.amount_cr,
+            "rate_pct": dr.interest_rate_pct,
+            "pretax_cr": round(pretax, 2),
+            "posttax_cr": round(posttax, 2),
+            "fy_pat_impact_pct": _safe_div(posttax, latest_fy_pat) * 100.0 if (latest_fy_pat and latest_fy_pat > 0) else None,
+            "stub_ann_pat_impact_pct": _safe_div(posttax, ann_stub_pat) * 100.0 if (ann_stub_pat and ann_stub_pat > 0) else None,
+            "is_capitalized_cwip": dr.is_capitalized_cwip,
+            "note": dr.note,
+        })
+
+    total_posttax_save = total_pretax_save * (1.0 - tax_rate)
+    calc["debt_saving"] = {
+        "rows": repay_rows,
+        "total_repay_cr": round(total_repay_cr, 2),
+        "wt_avg_rate_pct": (_safe_div(total_pretax_save, total_repay_cr) * 100.0) if total_repay_cr > 0 else None,
+        "total_pretax_cr": round(total_pretax_save, 2),
+        "total_posttax_cr": round(total_posttax_save, 2),
+        "fy_pat_impact_pct": _safe_div(total_posttax_save, latest_fy_pat) * 100.0 if (latest_fy_pat and latest_fy_pat > 0) else None,
+        "stub_ann_pat_impact_pct": _safe_div(total_posttax_save, ann_stub_pat) * 100.0 if (ann_stub_pat and ann_stub_pat > 0) else None,
+    }
+
+    # 4. Post-IPO Valuation Multiples (@ Cap Price)
+    latest_p = periods[0] if periods else None
+    fy_p = full_fys[0] if full_fys else latest_p
+    post_nw_cr = (latest_p.net_worth_cr + fresh_cr) if latest_p else None
+    post_nav = _safe_div(post_nw_cr, post_shares_cr) if (post_nw_cr and post_shares_cr) else None
+    post_debt_cr = max(0.0, latest_p.total_debt_cr - total_repay_cr) if latest_p else None
+    post_de = _safe_div(post_debt_cr, post_nw_cr) if (post_debt_cr is not None and post_nw_cr and post_nw_cr > 0) else None
+    post_net_debt_cr = (post_debt_cr - latest_p.cash_and_bank_cr) if (post_debt_cr is not None and latest_p) else None
+    post_ev_cr = (post_mcap_cr + post_net_debt_cr) if (post_mcap_cr is not None and post_net_debt_cr is not None) else None
+
+    pe_fy_post = _safe_div(post_mcap_cr, fy_p.pat_cr) if (post_mcap_cr and fy_p and fy_p.pat_cr > 0) else None
+    pe_fy_pre = _safe_div(cap_price, _safe_div(fy_p.pat_cr, pre_shares_cr)) if (cap_price and fy_p and fy_p.pat_cr > 0 and pre_shares_cr) else None
+    ev_ebitda_fy = _safe_div(post_ev_cr, fy_p.ebitda_cr) if (post_ev_cr and fy_p and fy_p.ebitda_cr > 0) else None
+    mcap_sales_fy = _safe_div(post_mcap_cr, fy_p.revenue_cr) if (post_mcap_cr and fy_p and fy_p.revenue_cr > 0) else None
+
+    ann_stub_rev = ann_stub_ebitda = pe_stub_post = pe_stub_pre = ev_ebitda_stub = mcap_sales_stub = None
+    if stub_period and stub_period.days > 0:
+        mult = 365.0 / stub_period.days
+        ann_stub_rev = stub_period.revenue_cr * mult
+        ann_stub_ebitda = stub_period.ebitda_cr * mult
+        pe_stub_post = _safe_div(post_mcap_cr, ann_stub_pat) if (post_mcap_cr and ann_stub_pat and ann_stub_pat > 0) else None
+        pre_eps_ann = _safe_div(ann_stub_pat, pre_shares_cr) if (ann_stub_pat and pre_shares_cr) else None
+        pe_stub_pre = _safe_div(cap_price, pre_eps_ann) if (cap_price and pre_eps_ann and pre_eps_ann > 0) else None
+        ev_ebitda_stub = _safe_div(post_ev_cr, ann_stub_ebitda) if (post_ev_cr and ann_stub_ebitda and ann_stub_ebitda > 0) else None
+        mcap_sales_stub = _safe_div(post_mcap_cr, ann_stub_rev) if (post_mcap_cr and ann_stub_rev and ann_stub_rev > 0) else None
+
+    pb_pre = _safe_div(cap_price, _safe_div(latest_p.net_worth_cr, pre_shares_cr)) if (cap_price and latest_p and pre_shares_cr and latest_p.net_worth_cr > 0) else None
+    pb_post = _safe_div(cap_price, post_nav) if (cap_price and post_nav and post_nav > 0) else None
+
+    calc["valuation"] = {
+        "latest_fy_label": fy_p.label if fy_p else "FY",
+        "stub_label": stub_period.label if stub_period else None,
+        "post_nw_cr": round(post_nw_cr, 2) if post_nw_cr is not None else None,
+        "post_nav": round(post_nav, 2) if post_nav is not None else None,
+        "post_debt_cr": round(post_debt_cr, 2) if post_debt_cr is not None else None,
+        "post_de": round(post_de, 2) if post_de is not None else None,
+        "post_ev_cr": round(post_ev_cr, 2) if post_ev_cr is not None else None,
+        "pe_fy_post": pe_fy_post,
+        "pe_fy_pre": pe_fy_pre,
+        "ev_ebitda_fy": ev_ebitda_fy,
+        "mcap_sales_fy": mcap_sales_fy,
+        "pe_stub_post": pe_stub_post,
+        "pe_stub_pre": pe_stub_pre,
+        "ev_ebitda_stub": ev_ebitda_stub,
+        "mcap_sales_stub": mcap_sales_stub,
+        "pb_pre": pb_pre,
+        "pb_post": pb_post,
+    }
+
+    # 5. Contingent Liabilities % of Latest Net Worth
+    latest_nw = latest_p.net_worth_cr if (latest_p and latest_p.net_worth_cr > 0) else None
+    for lb in report.moat_risks.liabilities:
+        if lb.pct_of_nw is None and latest_nw:
+            lb.pct_of_nw = round(lb.amount_cr / latest_nw * 100.0, 2)
+    calc["latest_nw_cr"] = latest_nw
+
+    # 6. Anchor Book totals, honest QIB<=5% rule & 30/90d unlock dates
+    anch = report.anchor
+    if not anch.investors and (snap.qib_pct or 0) <= 5.0:
+        if not anch.quality_notes:
+            anch.quality_notes = [
+                f"આ IPO માં QIB ક્વોટા માત્ર {snap.qib_pct:g}% હોવાથી SEBI નિયમ મુજબ Anchor Investor Portion લાગુ નથી (No Anchor Round)."
+            ]
+        anch.lockin_note = "Anchor Portion લાગુ ન હોવાથી 30/90-દિવસનો Anchor લોક-ઈન લાગુ પડતો નથી."
+        anch.unlock_30d_date = "લાગુ નથી"
+        anch.unlock_90d_date = "લાગુ નથી"
+    elif anch.investors:
+        anch.available = True
+        tot_sh = sum(i.shares for i in anch.investors)
+        tot_amt = sum(i.amount_cr for i in anch.investors)
+        if not anch.total_amount_cr and tot_amt > 0:
+            anch.total_amount_cr = round(tot_amt, 2)
+        if not anch.total_shares and tot_sh > 0:
+            anch.total_shares = tot_sh
+        if not anch.investor_count:
+            anch.investor_count = len(anch.investors)
+        denom_amt = anch.total_amount_cr or tot_amt
+        mf_amt = aif_amt = fii_amt = corp_amt = 0.0
+        for inv in anch.investors:
+            if inv.share_pct is None and denom_amt > 0:
+                inv.share_pct = round(inv.amount_cr / denom_amt * 100.0, 2)
+            cat_l = inv.category.lower()
+            if "mf" in cat_l or "mutual" in cat_l:
+                mf_amt += inv.amount_cr
+            elif "aif" in cat_l or "domestic fund" in cat_l:
+                aif_amt += inv.amount_cr
+            elif "fii" in cat_l or "fpi" in cat_l or "sovereign" in cat_l:
+                fii_amt += inv.amount_cr
+            else:
+                corp_amt += inv.amount_cr
+        if denom_amt > 0:
+            if anch.domestic_mf_pct is None:
+                anch.domestic_mf_pct = round(mf_amt / denom_amt * 100.0, 2)
+            if anch.aif_pct is None:
+                anch.aif_pct = round(aif_amt / denom_amt * 100.0, 2)
+            if anch.fii_sovereign_pct is None:
+                anch.fii_sovereign_pct = round(fii_amt / denom_amt * 100.0, 2)
+            if anch.corp_nbfc_pct is None:
+                anch.corp_nbfc_pct = round(corp_amt / denom_amt * 100.0, 2)
+
+    if snap.allotment_date_iso and ("TBD" in anch.unlock_30d_date or not anch.unlock_30d_date):
+        try:
+            ad = date.fromisoformat(snap.allotment_date_iso)
+            anch.unlock_30d_date = _format_gu_date(ad + timedelta(days=30))
+            anch.unlock_90d_date = _format_gu_date(ad + timedelta(days=90))
+        except ValueError:
+            pass
+
+    # 7. Auto-compute RHP Peer P/E Low/High/Avg + Live EV/EBITDA range + Head-to-Head fallback
+    import re as _re
+    rhp_pes: list[float] = []
+    ev_ebs: list[float] = []
+    for pr in report.peers.peers:
+        if pr.is_outlier:
+            continue
+        m_r = _re.search(r"(\d+(?:\.\d+)?)", pr.rhp_pe or "")
+        if m_r:
+            v = float(m_r.group(1))
+            if 1.0 < v < 200.0:
+                rhp_pes.append(v)
+        m_e = _re.search(r"(\d+(?:\.\d+)?)", pr.ev_ebitda or "")
+        if m_e:
+            v = float(m_e.group(1))
+            if 1.0 < v < 150.0:
+                ev_ebs.append(v)
+    if rhp_pes:
+        if report.industry.rhp_peer_pe_low is None:
+            report.industry.rhp_peer_pe_low = round(min(rhp_pes), 1)
+        if report.industry.rhp_peer_pe_high is None:
+            report.industry.rhp_peer_pe_high = round(max(rhp_pes), 1)
+        if report.industry.rhp_peer_pe_avg is None:
+            report.industry.rhp_peer_pe_avg = round(sum(rhp_pes) / len(rhp_pes), 1)
+    if ev_ebs and (not report.industry.live_ev_ebitda_range or report.industry.live_ev_ebitda_range == "NA"):
+        report.industry.live_ev_ebitda_range = f"~{min(ev_ebs):.1f}x – {max(ev_ebs):.1f}x"
+
+    # Auto-build (or refresh stale NA!) Head-to-Head comparison whenever computed valuation is ready
+    h2h_stale = bool(
+        report.peers.head_to_head
+        and post_mcap_cr
+        and (
+            "MCap: TBD" in " ".join(report.peers.head_to_head.oswal_lines)
+            or "P/E: NA FY" in " ".join(report.peers.head_to_head.oswal_lines)
+            or "N.A. / N.A." in " ".join(report.peers.head_to_head.peer_lines)
+        )
+    )
+    if (report.peers.head_to_head is None or h2h_stale) and report.peers.peers:
+        valid_peers = [p for p in report.peers.peers if not p.is_outlier and p.live_pe]
+        closest = next((p for p in valid_peers if p.is_closest), valid_peers[0] if valid_peers else report.peers.peers[0])
+        from .schema import HeadToHead
+        fy_rev = f"₹{fy_p.revenue_cr:,.0f} Cr" if fy_p else "NA"
+        pe_fy_s = f"{pe_fy_post:.1f}x" if pe_fy_post else "NA"
+        pe_h1_s = f"{pe_stub_post:.1f}x" if pe_stub_post else "NA"
+        ev_s = f"{ev_ebitda_fy:.1f}x" if ev_ebitda_fy else "NA"
+        de_s = f"{post_de:.2f}x" if post_de is not None else "NA"
+        cmp_note = (
+            f"{closest.name} ({closest.live_pe_text}) સામે {snap.company_name_en} ({pe_fy_s} FY) ની સીધી તુલના."
+        )
+        report.peers.head_to_head = HeadToHead(
+            peer_name=closest.name,
+            oswal_lines=[
+                f"FY આવક: {fy_rev}",
+                f"2Y Rev/PAT CAGR: {f'{cagr_rev:.1f}%' if cagr_rev else 'NA'} / {f'{cagr_pat:.1f}%' if cagr_pat else 'NA'}",
+                f"Post-IPO D/E: {de_s}",
+                f"Post-IPO MCap: {f'₹{post_mcap_cr:,.0f} Cr' if post_mcap_cr else 'TBD'}",
+                f"P/E: {pe_fy_s} FY | {pe_h1_s} H1 Ann.",
+                f"EV/EBITDA: {ev_s} | P/B: {f'{pb_post:.2f}x' if pb_post else 'NA'}",
+            ],
+            peer_lines=[
+                f"FY આવક: {closest.fy_rev_cr or 'NA'}",
+                f"3Y Rev/PAT CAGR: {closest.cagr_text}",
+                f"D/E: {closest.de_ratio}",
+                f"લાઈવ MCap: {closest.live_mcap_cr or 'NA'}",
+                f"લાઈવ P/E: {closest.live_pe_text} (RHP: {closest.rhp_pe})",
+                f"EV/EBITDA: {closest.ev_ebitda} | P/B: {closest.pb_ratio}",
+            ],
+            conclusion=cmp_note,
+        )
+
+    # 8. BRLM Track Record Statistics
+    brlm_ipos = report.brlm.ipos
+    open_gains = []
+    d30_vals = []
+    d90_vals = []
+    d180_vals = []
+    for ipo in brlm_ipos:
+        if ipo.issue_price > 0:
+            g = (ipo.open_price - ipo.issue_price) / ipo.issue_price * 100.0
+            open_gains.append(g)
+        if ipo.d30_pct is not None:
+            d30_vals.append(ipo.d30_pct)
+        if ipo.d90_pct is not None:
+            d90_vals.append(ipo.d90_pct)
+        if ipo.d180_pct is not None:
+            d180_vals.append(ipo.d180_pct)
+
+    calc["brlm"] = {
+        "open_gains": [round(g, 2) for g in open_gains],
+        "open_count": len(open_gains),
+        "open_pos": sum(1 for g in open_gains if g > 0),
+        "open_avg": (sum(open_gains) / len(open_gains)) if open_gains else None,
+        "d30_count": len(d30_vals),
+        "d30_pos": sum(1 for v in d30_vals if v > 0),
+        "d30_avg": (sum(d30_vals) / len(d30_vals)) if d30_vals else None,
+        "d90_count": len(d90_vals),
+        "d90_pos": sum(1 for v in d90_vals if v > 0),
+        "d90_avg": (sum(d90_vals) / len(d90_vals)) if d90_vals else None,
+        "d180_count": len(d180_vals),
+        "d180_pos": sum(1 for v in d180_vals if v > 0),
+        "d180_avg": (sum(d180_vals) / len(d180_vals)) if d180_vals else None,
+    }
+
+    # 9. Normalize Scoreboard digits (fix Bengali '৭' / Gujarati '૫'!) & auto-color honestly by score
+    digit_trans = str.maketrans("০১২৩৪৫৬৭৮৯૦૧૨૩૪૫૬૭૮૯", "01234567890123456789")
+    for sc in report.verdict.scoreboard:
+        sc.score = sc.score.translate(digit_trans)
+        m_sc = _re.search(r"(\d+(?:\.\d+)?)", sc.score)
+        if m_sc and sc.tone != "dark":
+            sv = float(m_sc.group(1))
+            if sv >= 7.5:
+                sc.tone = "green"
+            elif sv >= 5.0:
+                sc.tone = "amber"
+            else:
+                sc.tone = "red"
+
+    report.computed = calc
+    return report
