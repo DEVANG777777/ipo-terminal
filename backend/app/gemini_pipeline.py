@@ -28,7 +28,8 @@ from .config import DEFAULT_MODEL, REPORTS_DIR
 from .database import get_report, get_setting, update_report
 from .drhp_regex_facts import extract_deterministic_facts
 from .drhp_training_examples import format_training_block
-from .fast_pdf_extractor import extract_drhp_packets
+from .accounting_checks import run_accounting_checks
+from .deep_pdf_extractor import extract_drhp_packets_v2
 from .live_ipo_fetcher import fetch_all_live_ipo_info
 from .live_peers import _hit_matches_query, fetch_peers_live
 from .live_web_enricher import fetch_ipomaster_gmp, fetch_transique_anchor_book, fetch_web_rss_snippets, fill_missing_via_internet_ai
@@ -174,7 +175,7 @@ def _sanitize_for_pydantic(data: dict[str, Any]) -> dict[str, Any]:
         for cp in (biz.get("capacity_rows") or []) if isinstance(cp, dict)
     ]
     biz["objects"] = [
-        {"title": str(ob.get("title") or "અન્ય / GCP"), "amount_cr": _to_float(ob.get("amount_cr"), 0.0) or 0.0, "share_pct": _to_float(ob.get("share_pct"), None), "detail": str(ob.get("detail") or ""), "color": str(ob.get("color") or "#1D4ED8")}
+        {"title": str(ob.get("title") or "અન્ય / GCP"), "amount_cr": _to_float(ob.get("amount_cr"), 0.0) or 0.0, "share_pct": _to_float(ob.get("share_pct"), None), "detail": str(ob.get("detail") or ""), "color": str(ob.get("color") or "#1D4ED8"), "source_page": str(ob.get("source_page") or "")}
         for ob in (biz.get("objects") or []) if isinstance(ob, dict)
     ]
     for k in ("top1_customer_pct", "top5_customer_pct", "top10_customer_pct", "repeat_customer_pct", "top10_supplier_pct", "imported_rm_pct"):
@@ -196,8 +197,10 @@ def _sanitize_for_pydantic(data: dict[str, Any]) -> dict[str, Any]:
         p["label"] = str(p.get("label") or "FY")
         p["days"] = int(_to_float(p.get("days"), 365) or 365)
         p["is_stub"] = bool(p.get("is_stub", False))
-        for k in ("revenue_cr", "other_income_cr", "cogs_cr", "employee_cr", "other_exp_cr", "ebitda_cr", "da_cr", "finance_cost_cr", "pbt_cr", "tax_cr", "pat_cr", "net_worth_cr", "total_debt_cr", "cash_and_bank_cr", "total_assets_cr", "inventories_cr", "receivables_cr", "payables_cr", "lc_acceptances_cr", "cfo_cr", "capex_cr"):
-            p[k] = _to_float(p.get(k), 0.0)
+        for k in ("revenue_cr", "other_income_cr", "cogs_cr", "employee_cr", "other_exp_cr", "ebitda_cr", "da_cr", "finance_cost_cr", "pbt_cr", "tax_cr", "pat_cr", "net_worth_cr", "total_debt_cr", "total_liabilities_cr", "cash_and_bank_cr", "total_assets_cr", "inventories_cr", "receivables_cr", "payables_cr", "lc_acceptances_cr", "cfo_cr", "capex_cr"):
+            # IMPORTANT: Keep missing financial values as None (-> "NA"), NEVER coerce missing debt/CFO to fake 0.0!
+            p[k] = _to_float(p.get(k), None)
+        p["page_ref"] = str(p.get("page_ref") or "")
         for k in ("roe_reported_pct", "roce_reported_pct", "fixed_asset_turnover", "current_ratio", "dscr"):
             p[k] = _to_float(p.get(k), None)
         clean_p.append(p)
@@ -327,10 +330,34 @@ JSON Schema:
   }}
 }}"""
 
-PROMPT_B = """તમે સિનિયર ફોરેન્સિક ચાર્ટર્ડ એકાઉન્ટન્ટ છો. આ {doc_type} ના **Restated Financials + Balance Sheet + Cash Flow + KPIs + Listed Peers + Debt Schedule** પાનાં વાંચીને **ફક્ત માન્ય JSON** આપો.
+PROMPT_FORENSIC_DEEP = """તમે SEBI IPO Forensic Investigator છો (Step 2 — Deep Audit).
+નીચે તમને બે વસ્તુ આપી છે:
+1. Step 1 માંથી Python-વેરિફાઈડ આંકડા અને Accounting Cross-Check પરિણામો:
+{facts_json}
+
+2. RHP ના Related Party, Auditor EoM, CARO, Bank Stock Statements, Contingent Liabilities અને Receivables Ageing પાનાંઓ (`[PAGE X]` સાથે!):
+{forensic_text}
+
+**3 ઊંડા ફોરેન્સિક પ્રશ્નોના પુરાવા-આધારિત જવાબો** ગુજરાતીમાં આપો (દરેક સાથે exact **`source_page`** દા.ત. `"p.214"` મૂકો!):
+1. નફો (PAT) સામે રોકડ પ્રવાહ (CFO) કેમ ઓછો/વધુ છે? (Receivables/Inventory/LC કારણો!)
+2. IPO પહેલાં આવક કે માર્જિનમાં અચાનક ઉછાળો / અન્ય આવક / Forex / One-off આઈટમ છે?
+3. Related Party (RPT) નિર્ભરતા, બેંક સ્ટોક-સ્ટેટમેન્ટ તફાવત, CARO ખામી કે લોન/પ્લેજ જોખમ શું છે?
+
+ફક્ત માન્ય JSON આપો:
+{{
+  "red_flags": [
+    {{"badge": "FORENSIC 1", "title": "...", "body": "...", "tone": "red", "source_page": "p.XX"}},
+    {{"badge": "FORENSIC 2", "title": "...", "body": "...", "tone": "red", "source_page": "p.XX"}},
+    {{"badge": "FORENSIC 3", "title": "...", "body": "...", "tone": "amber", "source_page": "p.XX"}}
+  ]
+}}"""
+
+PROMPT_B = """તમે સિનિયર ફોરેન્સિક ચાર્ટર્ડ એકાઉન્ટન્ટ છો. આ {doc_type} ના **Restated Financials + Balance Sheet + Cash Flow + KPIs + Listed Peers + Debt Schedule** પાનાં (`[EXTRACTED TABLES]` Markdown કોષ્ટક સહિત!) વાંચીને **ફક્ત માન્ય JSON** આપો.
 નિયમો (અત્યંત સખત!):
-- બધા આંકડા **₹ કરોડ (Cr)** માં કન્વર્ટ કરો (`₹ Mn ÷ 10`, `₹ Lakh ÷ 100`). **એક પણ લાઈન આઈટમ (COGS, Employee, Other Exp, Total Equity/Net Worth, Receivables, Inventories, Payables, Cash, Total Debt, Total Assets, CFO, Capex) છોડશો નહીં અને ક્યારેય અંદાજિત આંકડા ન મૂકો — ફક્ત Restated Summary Statements માંથી જ exact આંકડા લો!** `0.0` ફક્ત ત્યારે જ મૂકો જ્યારે PDF માં ખરેખર 0 હોય.
-- `periods` સૌથી નવો સમયગાળો **પ્રથમ** રાખો (H1 Stub `is_stub=true, days=183`; પૂર્ણ FY `is_stub=false, days=365`).
+- બધા આંકડા **₹ કરોડ (Cr)** માં કન્વર્ટ કરો (`₹ Mn ÷ 10`, `₹ Lakh ÷ 100`). **એક પણ લાઈન આઈટમ (`total_liabilities_cr` સહિત!) છોડશો નહીં અને જો કોઈ આંકડો PDF માં ન મળે તો `null` મૂકો (`0.0` ફક્ત ત્યારે જ મૂકો જ્યારે PDF માં ખરેખર શૂન્ય/ડૅશ હોય!).**
+- કૌંસમાં `(12.3)` = **`-12.3`** (નેગેટિવ)!
+- દરેક `periods` row માં **`page_ref`** (`"p.97"`) અને દરેક `red_flags` માં **`source_page`** (`"p.129"`) લખો!
+- `periods` સૌથી નવો સમયગાળો **પ્રથમ** રાખો (Q1 Stub `is_stub=true, days=91`; H1 Stub `is_stub=true, days=183`; પૂર્ણ FY `is_stub=false, days=365`).
 - `capex_cr` = Purchase of PPE/CWIP હકારાત્મક સંખ્યા.
 - `financials.red_flags` માં **બરાબર 3** ઊંડા ફોરેન્સિક પોઈન્ટ્સ ગુજરાતીમાં (CFO vs PAT, Pre-IPO જમ્પ / વર્કિંગ કેપિટલ, Other Income/Forex/LC/Bank stock mismatch).
 - `kpis.sector_kpis` માં **4** સેક્ટર-સ્પેસિફિક KPI કાર્ડ્સ.
@@ -341,9 +368,9 @@ JSON Schema:
 {{
   "financials": {{
     "basis_note": "Consolidated / Standalone • RHP",
-    "periods": [{{"label": "FY26", "days": 365, "is_stub": false, "revenue_cr": 0.0, "other_income_cr": 0.0, "cogs_cr": 0.0, "employee_cr": 0.0, "other_exp_cr": 0.0, "ebitda_cr": 0.0, "da_cr": 0.0, "finance_cost_cr": 0.0, "pbt_cr": 0.0, "tax_cr": 0.0, "pat_cr": 0.0, "net_worth_cr": 0.0, "total_debt_cr": 0.0, "cash_and_bank_cr": 0.0, "total_assets_cr": 0.0, "inventories_cr": 0.0, "receivables_cr": 0.0, "payables_cr": 0.0, "lc_acceptances_cr": 0.0, "cfo_cr": 0.0, "capex_cr": 0.0, "roe_reported_pct": null, "roce_reported_pct": null, "fixed_asset_turnover": null, "current_ratio": null, "dscr": null}}],
+    "periods": [{{"label": "FY26", "days": 365, "is_stub": false, "revenue_cr": null, "other_income_cr": null, "cogs_cr": null, "employee_cr": null, "other_exp_cr": null, "ebitda_cr": null, "da_cr": null, "finance_cost_cr": null, "pbt_cr": null, "tax_cr": null, "pat_cr": null, "net_worth_cr": null, "total_debt_cr": null, "total_liabilities_cr": null, "cash_and_bank_cr": null, "total_assets_cr": null, "inventories_cr": null, "receivables_cr": null, "payables_cr": null, "lc_acceptances_cr": null, "cfo_cr": null, "capex_cr": null, "roe_reported_pct": null, "roce_reported_pct": null, "fixed_asset_turnover": null, "current_ratio": null, "dscr": null, "page_ref": "p.XX"}}],
     "footnote": "...", "nov_debt_note": "...",
-    "red_flags": [{{"badge": "RED FLAG 1", "title": "...", "body": "...", "tone": "red"}}]
+    "red_flags": [{{"badge": "RED FLAG 1", "title": "...", "body": "...", "tone": "red", "source_page": "p.XX"}}]
   }},
   "kpis": {{"sector_kpis": [{{"label": "...", "value": "...", "note": "...", "tint": "blue"}}], "wc_note": "...", "kpi_footnote": "..."}},
   "peers": {{"rhp_ref": "RHP p...", "peers": [{{"name": "...", "ticker_note": "...", "fy_rev_cr": "₹... Cr", "cagr_text": "...% / ...%", "margins_text": "...% / ...%", "roe_roce_text": "...% / ...%", "de_ratio": "0.00x", "de_tone": "plain", "rhp_pe": "00.0x", "is_outlier": false, "is_closest": false}}], "transparency_note": "..."}},
@@ -707,11 +734,15 @@ def run_analysis_job(
         months_gu = {1:"જાન્યુઆરી",2:"ફેબ્રુઆરી",3:"માર્ચ",4:"એપ્રિલ",5:"મે",6:"જૂન",7:"જુલાઈ",8:"ઓગસ્ટ",9:"સપ્ટેમ્બર",10:"ઓક્ટોબર",11:"નવેમ્બર",12:"ડિસેમ્બર"}
         today_gu = f"{today.day} {months_gu[today.month]} {today.year}"
 
-        # STEP 0: 4-Packet Smart PyMuPDF Extraction + Deterministic SEBI Fact Detection (~2.5s!)
+        # STEP 0: TOC-Aware Table-Enriched PyMuPDF Extraction + Deterministic SEBI Fact Detection
         t0 = time.time()
-        update_report(report_id, status="processing", progress=10, stage_message="⚡ 4 સેક્શન પેકેટ્સ + SEBI નિયમ ફેક્ટ્સ કઢાઈ રહ્યા છે...")
+        analysis_mode = str(overrides.get("analysis_mode") or "fast").lower()
+        if analysis_mode not in ("fast", "deep"):
+            analysis_mode = "fast"
+        mode_lbl = "DEEP (TOC + Tables + Forensic)" if analysis_mode == "deep" else "FAST (Tables + Cross-Check)"
+        update_report(report_id, status="processing", progress=10, stage_message=f"⚡ {mode_lbl}: TOC + Tables + SEBI ફેક્ટ્સ કઢાઈ રહ્યા છે...")
         det_facts = extract_deterministic_facts(pdf_path)
-        pk = extract_drhp_packets(pdf_path)
+        pk = extract_drhp_packets_v2(pdf_path, mode=analysis_mode)
         training_rules = format_training_block(det_facts)
         # Auto-respect detected category (SME vs Mainboard) & doc type (DRHP vs RHP) if clear
         if det_facts.get("category") == "SME":
@@ -719,7 +750,8 @@ def run_analysis_job(
         if det_facts.get("document_type") in ("DRHP", "RHP"):
             doc_type = det_facts["document_type"]
         _log(
-            f"[{report_id}] DetFacts={ {k:v for k,v in det_facts.items() if k not in ('doc_date',)} } | "
+            f"[{report_id}] Mode={analysis_mode} TOC={list(pk.toc_map.keys())} Tables={pk.table_pages_parsed} | "
+            f"DetFacts={ {k:v for k,v in det_facts.items() if k not in ('doc_date',)} } | "
             f"Packets in {time.time()-t0:.2f}s | A={len(pk.packet_biz):,} B={len(pk.packet_fin):,} C={len(pk.packet_risk):,} D={len(pk.packet_brlm):,}"
         )
         if pk.is_scanned:
@@ -796,6 +828,7 @@ def run_analysis_job(
             snap_init["industry_consultant"] = res_a2["industry_consultant"]
 
         merged: dict[str, Any] = {
+            "analysis_mode": analysis_mode,
             "snapshot": snap_init,
             "business": res_a.get("business") or {},
             "industry": best_ind,
@@ -871,11 +904,57 @@ def run_analysis_job(
         qa_final = audit_report_quality(merged)
         _log(f"[{report_id}] Final QA score={qa_final['score']}/100 | gaps={qa_final['gaps']}")
 
-        # STEP 2: Deterministic Python Math BEFORE Verdict Synthesis!
+        # STEP 2: Deterministic Python Math + Accounting Cross-Checks!
         report_obj = compute_all_metrics(IPOReportData.model_validate(merged))
+        ac = report_obj.accounting_checks or {}
+        if not ac.get("ok") and ac.get("errors"):
+            _log(f"[{report_id}] Accounting check errors -> targeted re-read: {ac['errors'][:3]}")
+            try:
+                update_report(report_id, progress=81, stage_message="🧮 Accounting Cross-Check ભૂલ સુધારવા Financials ફરી વંચાઈ રહ્યા છે...")
+                err_hint = "\n".join(f"- {e}" for e in ac["errors"][:5])
+                fixed_fin = _call_gemini_json(
+                    api_key, model,
+                    pb + f"\n\n🚨 અગાઉના પ્રયાસમાં આ Accounting Cross-Check ભૂલો મળી હતી — `[EXTRACTED TABLES]` જોઈને exact સુધારેલા ₹ Cr આંકડા આપો (અને `null` જો ન મળે):\n{err_hint}",
+                    "B-Fin-Fix", 80.0,
+                )
+                if fixed_fin.get("financials"):
+                    merged["financials"] = fixed_fin["financials"]
+                    merged = _sanitize_for_pydantic(merged)
+                    report_obj = compute_all_metrics(IPOReportData.model_validate(merged))
+                    _log(f"[{report_id}] Post-repair accounting OK={report_obj.accounting_checks.get('ok')}")
+            except Exception as ac_err:
+                _log(f"[{report_id}] Accounting re-read skipped: {ac_err}")
+
+        # STEP 2.5 (DEEP MODE ONLY): 2nd-step Forensic Auditor Pass with page citations!
+        if analysis_mode == "deep" and pk.forensic_dossier:
+            update_report(report_id, progress=84, stage_message="🔬 Deep Forensic Step-2: CFO/PAT, Pre-IPO જમ્પ & RPT તપાસ...")
+            try:
+                f_summary = {
+                    "company": report_obj.snapshot.company_name_en,
+                    "cagr": report_obj.computed.get("cagr"),
+                    "accounting_checks": report_obj.accounting_checks,
+                    "periods": [
+                        {"label": p.label, "rev": p.revenue_cr, "ebitda": p.ebitda_cr, "pat": p.pat_cr, "cfo": p.cfo_cr, "nw": p.net_worth_cr, "debt": p.total_debt_cr, "assets": p.total_assets_cr}
+                        for p in report_obj.financials.periods
+                    ],
+                }
+                deep_res = _call_gemini_json(
+                    api_key, model,
+                    PROMPT_FORENSIC_DEEP.format(
+                        facts_json=json.dumps(f_summary, ensure_ascii=False),
+                        forensic_text=pk.forensic_dossier[:95_000],
+                    ),
+                    "Forensic-Deep", 65.0,
+                )
+                if isinstance(deep_res.get("red_flags"), list) and len(deep_res["red_flags"]) >= 2:
+                    merged.setdefault("financials", {})["red_flags"] = deep_res["red_flags"][:3]
+                    merged = _sanitize_for_pydantic(merged)
+                    report_obj = compute_all_metrics(IPOReportData.model_validate(merged))
+            except Exception as fe_err:
+                _log(f"[{report_id}] Deep forensic pass skipped: {fe_err}")
 
         # STEP 3: Final Verdict Synthesizer (~3s, uses EXACT Python-computed figures + Anchor + GMP + Subscription!)
-        update_report(report_id, progress=82, stage_message="Python-વેરિફાઈડ આંકડાઓથી અંતિમ ચુકાદો લખાઈ રહ્યો છે...")
+        update_report(report_id, progress=87, stage_message="Python-વેરિફાઈડ આંકડાઓથી અંતિમ ચુકાદો લખાઈ રહ્યો છે...")
         try:
             verdict_json = synthesize_verdict(report_obj, api_key, model)
             merged["verdict"].update(verdict_json)
@@ -913,7 +992,7 @@ def run_analysis_job(
             document_type=report_obj.snapshot.document_type,
             status="completed",
             progress=100,
-            stage_message=f"⚡ QA {qa_final['score']}/100 • {elapsed:.0f}s | {len(report_obj.moat_risks.moats)}M/{len(report_obj.moat_risks.risks)}R/{len(report_obj.brlm.ipos)} BRLM",
+            stage_message=f"⚡ {analysis_mode.upper()} • QA {qa_final['score']}/100 • {elapsed:.0f}s | Tables:{pk.table_pages_parsed} | {len(report_obj.moat_risks.moats)}M/{len(report_obj.moat_risks.risks)}R/{len(report_obj.brlm.ipos)} BRLM",
             verdict_label=report_obj.verdict.verdict_headline,
             verdict_badge=report_obj.verdict.verdict_pill,
             price_band_low=report_obj.snapshot.price_band_low,

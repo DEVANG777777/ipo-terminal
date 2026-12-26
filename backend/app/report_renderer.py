@@ -172,8 +172,8 @@ def _svg_rev_pat(report: IPOReportData) -> str:
     periods = list(reversed(report.financials.periods))  # oldest -> newest
     if not periods:
         return '<div class="svg-empty">નાણાકીય ડેટા ઉપલબ્ધ નથી</div>'
-    max_rev = max([abs(p.revenue_cr) for p in periods] + [1.0]) * 1.15
-    max_pat = max([abs(p.pat_cr) for p in periods] + [1.0]) * 1.35
+    max_rev = max([abs(p.revenue_cr or 0.0) for p in periods] + [1.0]) * 1.15
+    max_pat = max([abs(p.pat_cr or 0.0) for p in periods] + [1.0]) * 1.35
     n = len(periods)
     bw = min(40, int(190 / max(n, 1)))
     gap = (260 - n * bw) / (n + 1)
@@ -191,16 +191,20 @@ def _svg_rev_pat(report: IPOReportData) -> str:
     pts = []
     for i, p in enumerate(periods):
         x = 38 + gap + i * (bw + gap)
-        bh = max(2.0, (max(0.0, p.revenue_cr) / max_rev) * 96.0)
+        rv = p.revenue_cr or 0.0
+        pv = p.pat_cr or 0.0
+        bh = max(2.0, (max(0.0, rv) / max_rev) * 96.0)
         by = 118 - bh
         col = bar_colors[i % len(bar_colors)]
         if i == n - 1:
             col = "#0A0F1C"
         stroke = ' stroke="#2563EB" stroke-width="1.4"' if i == n - 1 else ""
         parts.append(f'<rect x="{x:.1f}" y="{by:.1f}" width="{bw}" height="{bh:.1f}" rx="2" fill="{col}"{stroke}/>')
-        parts.append(f'<text x="{x+bw/2:.1f}" y="{by-4:.1f}" text-anchor="middle" font-size="7.6" fill="{"#1D4ED8" if i==n-1 else "#0A0F1C"}" font-weight="800">₹{p.revenue_cr:,.0f}</text>')
-        py = 114 - max(0.0, (max(0.0, p.pat_cr) / max_pat) * 42.0)
-        pts.append((x + bw / 2, py, p.pat_cr, i == n - 1))
+        r_lbl = f"₹{rv:,.0f}" if p.revenue_cr is not None else "NA"
+        parts.append(f'<text x="{x+bw/2:.1f}" y="{by-4:.1f}" text-anchor="middle" font-size="7.6" fill="{"#1D4ED8" if i==n-1 else "#0A0F1C"}" font-weight="800">{r_lbl}</text>')
+        if p.pat_cr is not None:
+            py = 114 - max(0.0, (max(0.0, pv) / max_pat) * 42.0)
+            pts.append((x + bw / 2, py, pv, i == n - 1))
         parts.append(f'<text x="{x+bw/2:.1f}" y="131" text-anchor="middle" font-size="7.8" fill="{"#1D4ED8" if i==n-1 else "#0A0F1C"}" font-weight="700">{_e(p.label)}</text>')
 
     if len(pts) > 1:
@@ -221,8 +225,8 @@ def _svg_cfo_pat(report: IPOReportData) -> str:
     periods = list(reversed(report.financials.periods))
     if not periods:
         return '<div class="svg-empty">કેશ ફ્લો ડેટા ઉપલબ્ધ નથી</div>'
-    max_pos = max([max(0.0, p.pat_cr, p.cfo_cr) for p in periods] + [1.0]) * 1.25
-    max_neg = max([max(0.0, -p.pat_cr, -p.cfo_cr) for p in periods] + [0.0]) * 1.15
+    max_pos = max([max(0.0, p.pat_cr or 0.0, p.cfo_cr or 0.0) for p in periods] + [1.0]) * 1.25
+    max_neg = max([max(0.0, -(p.pat_cr or 0.0), -(p.cfo_cr or 0.0)) for p in periods] + [0.0]) * 1.15
     total_range = max_pos + max_neg
     usable_h = 98.0
     zero_y = 24.0 + (max_pos / total_range) * usable_h
@@ -243,21 +247,24 @@ def _svg_cfo_pat(report: IPOReportData) -> str:
 
     for i, p in enumerate(periods):
         x = 38 + gap + i * (pair_w + gap)
+        pv = p.pat_cr or 0.0
+        cv = p.cfo_cr or 0.0
         # PAT
-        ph = abs(p.pat_cr) * scale
-        py = zero_y - ph if p.pat_cr >= 0 else zero_y
+        ph = abs(pv) * scale
+        py = zero_y - ph if pv >= 0 else zero_y
         parts.append(f'<rect x="{x:.1f}" y="{py:.1f}" width="17" height="{max(1.5, ph):.1f}" fill="#0A0F1C"/>')
-        p_lbl_y = (py - 3) if p.pat_cr >= 0 else (py + ph + 8)
-        parts.append(f'<text x="{x+8.5:.1f}" y="{p_lbl_y:.1f}" text-anchor="middle" font-size="6.7" fill="#0A0F1C" font-weight="700">{p.pat_cr:.1f}</text>')
+        p_lbl_y = (py - 3) if pv >= 0 else (py + ph + 8)
+        p_txt = f"{pv:.1f}" if p.pat_cr is not None else "NA"
+        parts.append(f'<text x="{x+8.5:.1f}" y="{p_lbl_y:.1f}" text-anchor="middle" font-size="6.7" fill="#0A0F1C" font-weight="700">{p_txt}</text>')
         # CFO
-        ch = abs(p.cfo_cr) * scale
-        cy = zero_y - ch if p.cfo_cr >= 0 else zero_y
-        c_col = "#DC2626" if p.cfo_cr < 0 else ("#059669" if p.cfo_cr >= p.pat_cr and p.pat_cr > 0 else "#2563EB")
+        ch = abs(cv) * scale
+        cy = zero_y - ch if cv >= 0 else zero_y
+        c_col = "#DC2626" if (p.cfo_cr is not None and cv < 0) else ("#059669" if (p.cfo_cr is not None and cv >= pv and pv > 0) else "#2563EB")
         parts.append(f'<rect x="{x+19:.1f}" y="{cy:.1f}" width="17" height="{max(1.5, ch):.1f}" fill="{c_col}"/>')
-        c_lbl_y = (cy - 3) if p.cfo_cr >= 0 else (cy + ch + 8)
-        c_txt = f"−{abs(p.cfo_cr):.1f}" if p.cfo_cr < 0 else f"{p.cfo_cr:.1f}"
+        c_lbl_y = (cy - 3) if cv >= 0 else (cy + ch + 8)
+        c_txt = "NA" if p.cfo_cr is None else (f"−{abs(cv):.1f}" if cv < 0 else f"{cv:.1f}")
         parts.append(f'<text x="{x+27.5:.1f}" y="{c_lbl_y:.1f}" text-anchor="middle" font-size="6.7" fill="{c_col}" font-weight="800">{c_txt}</text>')
-        parts.append(f'<text x="{x+18:.1f}" y="146" text-anchor="middle" font-size="7.8" font-weight="700" fill="{"#991B1B" if p.cfo_cr<0 else "#0A0F1C"}">{_e(p.label)}</text>')
+        parts.append(f'<text x="{x+18:.1f}" y="146" text-anchor="middle" font-size="7.8" font-weight="700" fill="{"#991B1B" if (p.cfo_cr is not None and cv<0) else "#0A0F1C"}">{_e(p.label)}</text>')
 
     parts.append('<rect x="44" y="6" width="8" height="6" fill="#0A0F1C"/><text x="55" y="12" font-size="7.3" fill="#0A0F1C" font-weight="700">PAT</text>')
     parts.append('<rect x="92" y="6" width="8" height="6" fill="#2563EB"/><text x="103" y="12" font-size="7.3" fill="#0A0F1C" font-weight="700">CFO (+ve)</text>')
@@ -606,8 +613,9 @@ def render_report_html(report: IPOReportData) -> str:
     )
 
     obj_items = "".join(
-        f'<div><strong>{i+1}. {_e(o.title)}{f" — {_fmt_cr(o.amount_cr)}" if o.amount_cr else ""}{f" ({o.share_pct:.1f}%)" if o.share_pct is not None else ""}</strong><br>'
-        f'<span style="color:var(--muted);">{_e(o.detail)}</span></div>'
+        f'<div><strong>{i+1}. {_e(o.title)}{f" — {_fmt_cr(o.amount_cr)}" if o.amount_cr else ""}{f" ({o.share_pct:.1f}%)" if o.share_pct is not None else ""}</strong>'
+        + (f' <span style="font-size:7.3px;color:var(--blue);">[{_e(o.source_page)}]</span>' if o.source_page else "")
+        + f'<br><span style="color:var(--muted);">{_e(o.detail)}</span></div>'
         for i, o in enumerate(report.business.objects)
     ) or '<div style="color:var(--muted);">ઓફરના હેતુઓ DRHP મુજબ</div>'
     obj_bar = "".join(
@@ -649,8 +657,9 @@ def render_report_html(report: IPOReportData) -> str:
         p_row_nocagr("Trade Receivables / Inventories", [f"{_fmt_cr_short(p.receivables_cr)} / {_fmt_cr_short(p.inventories_cr)}" for p in periods]),
         p_row_nocagr("Trade Payables (LC સહિત)", [f"{_fmt_cr_short(p.payables_cr)}" + (f" (LC {p.lc_acceptances_cr:.0f})" if p.lc_acceptances_cr else "") for p in periods]),
         p_row_nocagr("<strong>CFO / Capex / FCF</strong>", [
-            f"<span style='color:{'#991B1B' if p.cfo_cr<0 else '#0A0F1C'}'>{_fmt_cr_short(p.cfo_cr)}</span> / −₹{abs(p.capex_cr):.1f} / "
-            f"<span style='color:{'#991B1B' if pm['fcf_cr']<0 else '#065F46'}'>{_fmt_cr_short(pm['fcf_cr'])}</span>"
+            f"<span style='color:{'#991B1B' if (p.cfo_cr is not None and p.cfo_cr<0) else '#0A0F1C'}'>{_fmt_cr_short(p.cfo_cr)}</span> / "
+            f"{f'−₹{abs(p.capex_cr):.1f}' if p.capex_cr is not None else 'NA'} / "
+            f"<span style='color:{'#991B1B' if (pm['fcf_cr'] is not None and pm['fcf_cr']<0) else '#065F46'}'>{_fmt_cr_short(pm['fcf_cr'])}</span>"
             for p, pm in zip(periods, pms)
         ], "total-row"),
     ])
@@ -658,10 +667,23 @@ def render_report_html(report: IPOReportData) -> str:
     rf_cards = "".join(
         f'<div class="card {"red-left" if rf.tone=="red" else ("green-left" if rf.tone=="green" else "blue-left")}" '
         f'style="{"background:var(--amber-bg);border-left-color:#D97706;" if rf.tone=="amber" else ""}">'
-        f'<div class="pill {_pill_cls(rf.tone)}" style="margin-bottom:4px;">{_e(rf.badge)}</div>'
+        f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">'
+        f'<div class="pill {_pill_cls(rf.tone)}">{_e(rf.badge)}</div>'
+        + (f'<span style="font-size:7.1px;color:var(--muted);font-weight:700;">{_e(rf.source_page)}</span>' if rf.source_page else "")
+        + f'</div>'
         f'<h4 style="font-size:9.6px;margin-bottom:2px;">{_e(rf.title)}</h4>'
         f'<p style="font-size:8.4px;color:var(--muted);">{_e(rf.body)}</p></div>'
         for rf in report.financials.red_flags[:3]
+    )
+
+    ac_badges = "".join(
+        f'<span class="pill {_pill_cls(b.get("tone","blue"))}" style="font-size:7.2px;margin-right:4px;">{_e(b.get("label",""))}</span>'
+        for b in (report.accounting_checks or {}).get("badges", [])[:5]
+    )
+    ac_strip = (
+        f'<div style="display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-top:3px;">'
+        f'<span style="font-size:7.3px;font-weight:800;color:var(--blue-dark);margin-right:2px;">🧮 Accounting Cross-Check:</span>{ac_badges}</div>'
+        if ac_badges else ""
     )
 
     # Page 4: KPI Table & Sector KPIs
@@ -764,18 +786,22 @@ def render_report_html(report: IPOReportData) -> str:
             f'</div><div style="text-align:center;font-size:8.4px;color:#CBD5E1;margin-top:7px;"><b>નિષ્કર્ષ:</b> {_e(hh.conclusion)}</div></div>'
         )
 
-    # Page 7: Moats & Risks
+    # Page 7: Moats & Risks (with exact RHP source page tags when available!)
     tone_hex = {"blue": "#1D4ED8", "black": "#0A0F1C", "green": "#059669", "red": "#DC2626", "amber": "#D97706", "slate": "#475569"}
     moat_html = "".join(
         f'<div class="rm-item" style="border-left:4px solid {tone_hex.get(m.tone,"#1D4ED8")};background:{"#F0FDF4" if m.tone=="green" else "#EFF6FF"};">'
         f'<div class="rm-badge" style="background:{tone_hex.get(m.tone,"#1D4ED8")};">{_e(m.code)}</div>'
-        f'<div class="rm-body"><h4>{_e(m.title)}</h4><p>{_e(m.body)}</p></div></div>'
+        f'<div class="rm-body"><h4>{_e(m.title)}'
+        + (f' <span style="font-size:7.1px;color:var(--blue);font-weight:700;">[{_e(m.source_page)}]</span>' if m.source_page else "")
+        + f'</h4><p>{_e(m.body)}</p></div></div>'
         for m in report.moat_risks.moats
     )
     risk_html = "".join(
         f'<div class="rm-item" style="border-left:4px solid {tone_hex.get(r.tone,"#DC2626")};background:{"#FFFBFB" if r.tone=="red" else "#FFFFFF"};">'
         f'<div class="rm-badge" style="background:{tone_hex.get(r.tone,"#DC2626")};">{_e(r.code)}</div>'
-        f'<div class="rm-body"><h4>{_e(r.title)}</h4><p>{_e(r.body)}</p></div></div>'
+        f'<div class="rm-body"><h4>{_e(r.title)}'
+        + (f' <span style="font-size:7.1px;color:#991B1B;font-weight:700;">[{_e(r.source_page)}]</span>' if r.source_page else "")
+        + f'</h4><p>{_e(r.body)}</p></div></div>'
         for r in report.moat_risks.risks
     )
 
@@ -1244,6 +1270,7 @@ def render_report_html(report: IPOReportData) -> str:
   <div><div class="sub-hdr"><span>📈 નફા-નુકસાન પત્રક (₹ કરોડમાં)</span><span class="ref">{_e(report.financials.basis_note)}</span></div>
     <table class="compact"><thead><tr><th>પર્ટિક્યુલર્સ (₹ Cr)</th>{p_hdrs}<th class="c">{_e(cagr.get("label","CAGR"))}</th></tr></thead><tbody>{pnl_rows}</tbody></table>
     <div style="font-size:7.8px;color:var(--muted);margin-top:2px;">{_e(report.financials.footnote)}</div>
+    {ac_strip}
   </div>
   <div class="g2">
     <div class="svg-box"><div class="svg-title">આવક અને PAT ટ્રેન્ડ (₹ Cr) <span>અલગ સ્કેલ</span></div>{_svg_rev_pat(report)}</div>

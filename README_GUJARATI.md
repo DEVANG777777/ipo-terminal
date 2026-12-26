@@ -3,7 +3,14 @@
 કોઈ પણ **Mainboard** અથવા **SME IPO** નો **DRHP / RHP PDF** અપલોડ કરો — આ ટર્મિનલ **7 Parallel Workers (`Gemini 3.5 Flash-Lite` + `PyMuPDF` + લાઈવ ઇન્ટરનેટ ડેટા + Python ગણતરી એન્જિન + Headless Chrome PDF)** વડે **10-પાનાંનો Blue / White / Black ગુજરાતી રિસર્ચ રિપોર્ટ** ઓટોમેટિક બનાવી આપે છે.
 
 ## ✨ મુખ્ય ફીચર્સ
-- **ફાસ્ટ 7-Worker Parallel Extraction:** `PyMuPDF` વડે 500–600+ પાનાંના DRHP/RHP ને 5 ફોકસ્ડ પેકેટ્સ (`Business`, `Industry`, `Financials`, `Risks`, `BRLM`) માં વહેંચીને ~45–60 સેકન્ડમાં સંપૂર્ણ વિશ્લેષણ.
+- **2 મોડ — `Fast` & `Deep Forensic`:**
+  - **`Fast` મોડ (~45–60s):** 7 સમાંતર Workers + `PyMuPDF find_tables()` Markdown કોષ્ટક + Accounting Cross-Check (ઓછો Gemini Quota).
+  - **`Deep` મોડ (~90–180s):** TOC-guided ફૂલ સેક્શન (5,500-char પેજ કટ વગર!) + **2-Step Forensic Auditor** (CFO vs PAT, Pre-IPO જમ્પ, RPT, Bank Stock તફાવત — `[p.XX]` પેજ રેફરન્સ સાથે!).
+- **Deterministic Accounting Cross-Check (`accounting_checks.py`):**
+  - `PBT − Tax ≈ PAT`, `Rev − OpEx ≈ EBITDA`, `EBITDA − D&A − Int + OI ≈ PBT`, `Balance Sheet (Assets = Equity + Liabilities)`, અને **10x Unit Mismatch** ઓટો-ચેક + ખોટું હોય તો ઓટો રી-રીડ!
+- **Missing = `NA` (`None`):** કોઈ નાણાકીય લાઈન ન મળે તો `0.0` (ખોટું "Debt-Free") બતાવવાને બદલે **`NA`** બતાવે છે.
+- **Security Hardened:** `serve_spa` Path Traversal block, wildcard CORS હટાવ્યું, server restart પછી stuck jobs ઓટો-રિકવર, અને **API Key વગરનું** safe `seed_reports.json` (નવી clone માં તરત જ બધા **6 રિપોર્ટ્સ** UI માં દેખાશે!).
+- **Golden Regression Tests:** `cd backend && python tests/golden_rhp_test.py` (4 વાસ્તવિક RHPs પર automated ચકાસણી).
 - **ઓટોમેટિક લાઈવ ઇન્ટરનેટ એનરિચમેન્ટ (100% Free Public Sources):**
   - **Groww** (`Price Band`, `Lot Size`, `Issue Size`, `Timeline`, `Subscription Rates`, `Listing Price`)
   - **IPOMaster & safe IPOWatch** (`GMP`, `Est. Listing Price`)
