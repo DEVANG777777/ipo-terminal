@@ -177,7 +177,9 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         capex = p.capex_cr
 
         tot_inc = (rev + (oi or 0.0)) if rev is not None else None
-        gross_margin = (_safe_div(rev - cogs, rev) * 100.0) if (rev and cogs is not None) else None
+        # Gross margin is on revenue net of excise duty (breweries/spirits report gross revenue)
+        net_rev = (rev - (p.excise_duty_cr or 0.0)) if rev is not None else None
+        gross_margin = (_safe_div(net_rev - cogs, net_rev) * 100.0) if (net_rev and cogs is not None) else None
         ebitda_margin = (_safe_div(ebitda, rev) * 100.0) if (rev and ebitda is not None) else None
         pat_margin_ti = (_safe_div(pat, tot_inc) * 100.0) if (tot_inc and pat is not None) else None
         pat_margin_rev = (_safe_div(pat, rev) * 100.0) if (rev and pat is not None) else None
@@ -417,17 +419,11 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
     if ev_ebs and (not report.industry.live_ev_ebitda_range or report.industry.live_ev_ebitda_range == "NA"):
         report.industry.live_ev_ebitda_range = f"~{min(ev_ebs):.1f}x – {max(ev_ebs):.1f}x"
 
-    # Auto-build (or refresh stale NA!) Head-to-Head comparison whenever computed valuation is ready
-    h2h_stale = bool(
-        report.peers.head_to_head
-        and post_mcap_cr
-        and (
-            "MCap: TBD" in " ".join(report.peers.head_to_head.oswal_lines)
-            or "P/E: NA FY" in " ".join(report.peers.head_to_head.oswal_lines)
-            or "N.A. / N.A." in " ".join(report.peers.head_to_head.peer_lines)
-        )
-    )
-    if (report.peers.head_to_head is None or h2h_stale) and report.peers.peers:
+    # Auto-build Head-to-Head, and rebuild an auto-built one every time so it never keeps old numbers.
+    # Hand-written boxes (e.g. the Oswal demo) use a different first line and are left alone.
+    h2h = report.peers.head_to_head
+    h2h_auto = bool(h2h and h2h.oswal_lines and h2h.oswal_lines[0].startswith("FY આવક:"))
+    if (h2h is None or (h2h_auto and post_mcap_cr)) and report.peers.peers:
         valid_peers = [p for p in report.peers.peers if not p.is_outlier and p.live_pe]
         closest = next((p for p in valid_peers if p.is_closest), valid_peers[0] if valid_peers else report.peers.peers[0])
         from .schema import HeadToHead

@@ -318,9 +318,11 @@ def ensure_all_seed_reports() -> None:
         rid = item.get("id")
         if not rid or get_report(rid):
             continue
-        html_abs = str(PROJECT_ROOT / item["html_rel"]) if item.get("html_rel") else None
-        pdf_abs = str(PROJECT_ROOT / item["pdf_rel"]) if item.get("pdf_rel") else None
-        src_abs = str(PROJECT_ROOT / item["source_pdf_rel"]) if item.get("source_pdf_rel") else ""
+        # seed_reports.json stores paths relative to backend/
+        base = PROJECT_ROOT / "backend"
+        html_abs = str(base / item["html_path"]) if item.get("html_path") else None
+        pdf_abs = str(base / item["pdf_path"]) if item.get("pdf_path") else None
+        src_abs = str(base / item["source_pdf_path"]) if item.get("source_pdf_path") else ""
         if html_abs and not Path(html_abs).exists():
             html_abs = None
         if pdf_abs and not Path(pdf_abs).exists():
