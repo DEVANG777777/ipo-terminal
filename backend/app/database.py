@@ -64,6 +64,24 @@ def init_db() -> None:
         conn.commit()
 
 
+def recover_stuck_jobs() -> int:
+    """Marks any jobs left in 'queued'/'processing' after a server crash/restart as 'failed' so Retry works."""
+    with get_conn() as conn:
+        cur = conn.execute(
+            """
+            UPDATE reports
+            SET status = 'failed',
+                stage_message = 'સર્વર રિસ્ટાર્ટ થવાથી અધૂરું રહ્યું — Retry દબાવી ફરી શરૂ કરો.',
+                error_message = COALESCE(error_message, 'Server restarted while job was running'),
+                updated_at = ?
+            WHERE status IN ('queued', 'processing')
+            """,
+            (_now_iso(),),
+        )
+        conn.commit()
+        return cur.rowcount
+
+
 def get_setting(key: str, default: str = "") -> str:
     with get_conn() as conn:
         row = conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
