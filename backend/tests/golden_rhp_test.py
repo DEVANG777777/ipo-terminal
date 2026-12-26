@@ -144,6 +144,8 @@ def main() -> None:
             print(f"[SKIP] {exp['name']} not in DB")
             continue
         src = rep.get("source_pdf_path")
+        if not (src and Path(src).exists()):
+            failures.append(f"{exp['name']}: source PDF missing ({src!r}) — PDF checks could not run")
         if src and Path(src).exists():
             facts = extract_deterministic_facts(src)
             if facts.get("financial_unit") != exp["unit"]:
