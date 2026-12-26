@@ -22,12 +22,13 @@ sys.path.insert(0, str(BACKEND_DIR))
 import app.config  # noqa: F401 (IPv4 socket patch)
 from app.accounting_checks import run_accounting_checks
 from app.calculations import compute_all_metrics
-from app.database import get_report
+from app.database import get_report, init_db
 from app.deep_pdf_extractor import extract_drhp_packets_v2
 from app.drhp_regex_facts import extract_deterministic_facts
 from app.gemini_pipeline import _to_float
 from app.main import serve_spa
-from app.schema import IPOReportData
+from app.schema import FinancialPeriod, FinancialsSection, IPOReportData, LiabilityBar, MoatRisksSection, Snapshot
+from app.seed_oswal import ensure_all_seed_reports
 
 
 GOLDEN_FACTS = {
@@ -76,8 +77,21 @@ GOLDEN_FACTS = {
         "pre_ipo_shares_cr": 8.4,
         "fy26_rev_cr": 1346.15,
         "fy26_pat_cr": 32.35,
+        "fy26_nw_cr": 177.45,
+        "fy26_assets_cr": 637.25,
+        "require_ac_status": "ok",
         "pe_min": 16.0,
         "pe_max": 22.0,
+    },
+    "13080665-1654-43de-ad0c-eded39a8c268": {
+        "name": "Carlsberg India Limited",
+        "unit": "millions",
+        "divisor": 10.0,
+        "fy26_rev_cr": 8708.79,
+        "fy26_pat_cr": 534.51,
+        "fy26_nw_cr": 2225.82,
+        "fy26_assets_cr": 3350.55,
+        "require_ac_status": "ok",
     },
 }
 
@@ -89,9 +103,16 @@ def approx(a: float | None, b: float, tol: float = 0.25) -> bool:
 def main() -> None:
     failures: list[str] = []
 
-    # 1. _to_float parser tests
+    # 0. Ensure DB schema & all 6 seed reports exist (works cleanly on fresh clone!)
+    init_db()
+    ensure_all_seed_reports()
+
+    # 1. _to_float parser tests (incl. Claude Round 2 negative edge cases!)
     float_cases = [
         ("(12.3)", -12.3),
+        ("(28.90)%", -28.9),
+        ("(₹12.3) Cr", -12.3),
+        ("-₹12.5", -12.5),
         ("(₹ 12.30)", -12.3),
         ("(Rs. 120.5)", -120.5),
         ("Rs. 120", 120.0),
@@ -158,18 +179,43 @@ def main() -> None:
             failures.append(f"{exp['name']}: FY26 nw {fy26.net_worth_cr} != {exp['fy26_nw_cr']}")
         if "fy26_assets_cr" in exp and not approx(fy26.total_assets_cr, exp["fy26_assets_cr"], 1.0):
             failures.append(f"{exp['name']}: FY26 assets {fy26.total_assets_cr} != {exp['fy26_assets_cr']}")
-        pe = (obj.computed.get("valuation") or {}).get("pe_fy_post")
-        if pe is None or not (exp["pe_min"] <= pe <= exp["pe_max"]):
-            failures.append(f"{exp['name']}: P/E {pe} not in [{exp['pe_min']}, {exp['pe_max']}]")
+        if "pe_min" in exp and "pe_max" in exp:
+            pe = (obj.computed.get("valuation") or {}).get("pe_fy_post")
+            if pe is None or not (exp["pe_min"] <= pe <= exp["pe_max"]):
+                failures.append(f"{exp['name']}: P/E {pe} not in [{exp['pe_min']}, {exp['pe_max']}]")
+        else:
+            pe = (obj.computed.get("valuation") or {}).get("pe_fy_post")
 
         ac = run_accounting_checks(obj.model_dump())
-        print(f"[CHECK] {exp['name']}: FY26 Rev=₹{fy26.revenue_cr} PAT=₹{fy26.pat_cr} P/E={pe:.1f}x | AC ok={ac['ok']} badges={len(ac['badges'])} errs={ac['errors']}")
+        if exp.get("require_ac_status") and ac.get("status") != exp["require_ac_status"]:
+            failures.append(f"{exp['name']}: AC status {ac.get('status')} != {exp['require_ac_status']} (errs={ac['errors']} warn={ac['warnings']})")
+        if not ac["ok"]:
+            failures.append(f"{exp['name']}: AC ok=False (errs={ac['errors']})")
+        pe_s = f"{pe:.1f}x" if pe is not None else "NA"
+        print(f"[CHECK] {exp['name']}: FY26 Rev=₹{fy26.revenue_cr} PAT=₹{fy26.pat_cr} P/E={pe_s} | AC status={ac['status']} ok={ac['ok']} checked={ac['checked_count']} errs={ac['errors']}")
 
-    # 4. Missing=None stays None (NOT fake 0.0 debt-free!)
-    from app.schema import FinancialPeriod
+    # 4. Missing=None stays None (NOT fake 0.0 debt-free!), CCC=None, net_worth_cr=None never crashes,
+    #    and empty accounting_checks reports ok=False / status='unchecked' (NOT false 'OK'!).
     mp = FinancialPeriod(label="FY26", revenue_cr=100.0, pat_cr=10.0)
     assert mp.total_debt_cr is None and mp.cfo_cr is None, "Missing financial fields must default to None!"
-    print("[PASS] Missing financial values stay None (never silent 0.0)")
+
+    empty_rep = IPOReportData(
+        snapshot=Snapshot(company_name_gu="ટેસ્ટ", company_name_en="Test Co"),
+        financials=FinancialsSection(periods=[FinancialPeriod(label="FY26")]),
+        moat_risks=MoatRisksSection(liabilities=[LiabilityBar(label="Tax", amount_cr=5.0)]),
+    )
+    empty_obj = compute_all_metrics(empty_rep)
+    pm0 = empty_obj.computed["period_metrics"][0]
+    if pm0["deb_days"] is not None or pm0["inv_days"] is not None or pm0["pay_days"] is not None or pm0["ccc_days"] is not None:
+        failures.append(f"Expected None CCC days on missing data, got {pm0}")
+    if empty_obj.accounting_checks.get("ok") is not False or empty_obj.accounting_checks.get("status") != "unchecked":
+        failures.append(f"Expected unchecked/False AC on empty data, got {empty_obj.accounting_checks}")
+    # Also ensure HTML renderer handles all-None CCC & unchecked AC without crashing
+    from app.report_renderer import render_report_html
+    html_empty = render_report_html(empty_obj)
+    if "CCC: NA" not in html_empty and "અપ્રાપ્ય" not in html_empty:
+        failures.append("Expected NA working capital message in rendered empty report")
+    print("[PASS] Missing financial values stay None, net_worth_cr=None safe, CCC=NA, empty AC=unchecked/False")
 
     if failures:
         print("\n[FAILED] Golden test failures:")

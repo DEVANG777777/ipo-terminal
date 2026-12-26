@@ -69,8 +69,50 @@ def _classify_heading(title: str) -> str | None:
     return None
 
 
+def _calibrate_printed_toc_offset(raw_pages: list[str], entries: list[tuple[int, str]]) -> int:
+    """Calibrates printed-page -> 0-indexed PDF-page offset by matching major section headings
+    inside the actual body (after cover/TOC pages), taking the median delta.
+    Fixes the bug where cover/roman pages shift printed TOC numbers by ~6-15 pages!
+    """
+    n = len(raw_pages)
+    if not entries or n < 15:
+        return 0
+    heading_pats = {
+        "risk_factors": r"^\s*(?:section\s+[ivx]+\s*[-–:]?\s*)?risk\s+factors\b",
+        "objects": r"objects\s+of\s+the\s+(?:offer|issue)",
+        "basis_for_price": r"basis\s+for\s+(?:the\s+)?(?:offer|issue)\s+price",
+        "industry": r"^\s*industry\s+overview\b",
+        "business": r"^\s*our\s+business\b",
+        "financials": r"restated\s+(?:consolidated\s+|standalone\s+)?(?:summary\s+)?statement\s+of\s+(?:assets|profit)",
+        "indebtedness": r"financial\s+indebtedness",
+        "litigation": r"outstanding\s+litigation",
+    }
+    deltas: list[int] = []
+    for printed_pg, key in entries:
+        pat = heading_pats.get(key)
+        if not pat:
+            continue
+        rx = re.compile(pat, re.I | re.M)
+        # Search realistic window around printed_pg (cover/roman offset is normally 0..+25 pages)
+        lo = max(8, printed_pg - 5)
+        hi = min(n, printed_pg + 30)
+        for idx in range(lo, hi):
+            head = raw_pages[idx][:900]
+            if "table of contents" in head.lower() or "........" in head:
+                continue
+            if rx.search(head):
+                d = (idx + 1) - printed_pg  # PDF 1-indexed page minus printed page
+                if 0 <= d <= 25:
+                    deltas.append(d)
+                break
+    if not deltas:
+        return 0
+    deltas.sort()
+    return deltas[len(deltas) // 2]
+
+
 def _parse_toc_from_doc(doc: pymupdf.Document, raw_pages: list[str]) -> dict[str, tuple[int, int]]:
-    """Extracts 0-indexed (start_page, end_page) section map from PDF bookmarks and printed TOC."""
+    """Extracts 0-indexed (start_page, end_page) section map from PDF bookmarks and calibrated printed TOC."""
     n = len(raw_pages)
     found: list[tuple[int, str]] = []
 
@@ -85,23 +127,44 @@ def _parse_toc_from_doc(doc: pymupdf.Document, raw_pages: list[str]) -> dict[str
     except Exception:
         pass
 
-    # 2. Fallback: scan printed Table of Contents pages (first 12 pages)
+    # 2. Fallback: scan printed Table of Contents pages (first 12 pages) WITH heading offset calibration!
     if len(found) < 4:
         toc_blob = ""
         for idx in range(min(12, n)):
             txt = raw_pages[idx]
             if re.search(r"table\s+of\s+contents|\bcontents\b", txt, flags=re.I):
                 toc_blob += "\n" + txt
-        # Estimate printed-page -> PDF-page offset by finding "SECTION I" or first major heading
-        offset = 0
-        for line in toc_blob.splitlines():
-            clean = re.sub(r"\.{2,}", " ", line).strip()
-            m = re.search(r"^(.{6,65}?)\s+(\d{1,3})$", clean)
+        # Collapse wrapped TOC entries (e.g. Anjali puts "RISK FACTORS\n...\n22" across lines!)
+        toc_norm = re.sub(r"\.{2,}", " \t ", toc_blob)
+        toc_norm = re.sub(r"\s*\n+\s*\t\s*", " \t ", toc_norm)
+        toc_norm = re.sub(r"\t\s*\n+\s*(?=\d{1,3}\b)", " ", toc_norm)
+        toc_norm = re.sub(r"\n\s*([–\-:])\s*\n", r" \1 ", toc_norm)
+        toc_norm = re.sub(r"\s*\t\s*", " ", toc_norm)
+        # Also join "TITLE" line followed immediately by a lone page number line
+        toc_lines = [ln.strip() for ln in toc_norm.splitlines() if ln.strip()]
+        merged_lines: list[str] = []
+        i = 0
+        while i < len(toc_lines):
+            ln = toc_lines[i]
+            if i + 1 < len(toc_lines) and re.fullmatch(r"\d{1,3}", toc_lines[i + 1]) and not re.search(r"\d{1,3}$", ln):
+                merged_lines.append(f"{ln} {toc_lines[i + 1]}")
+                i += 2
+            else:
+                merged_lines.append(ln)
+                i += 1
+        printed_entries: list[tuple[int, str]] = []
+        for clean in merged_lines:
+            clean = re.sub(r"\s+", " ", clean).strip()
+            m = re.search(r"^(.{5,85}?)\s+(\d{1,3})$", clean)
             if not m:
                 continue
             key = _classify_heading(m.group(1))
             printed_pg = int(m.group(2))
-            if key and 1 <= printed_pg <= n and not any(k == key for _, k in found):
+            if key and 1 <= printed_pg <= n and not any(k == key for _, k in printed_entries):
+                printed_entries.append((printed_pg, key))
+        offset = _calibrate_printed_toc_offset(raw_pages, printed_entries)
+        for printed_pg, key in printed_entries:
+            if not any(k == key for _, k in found):
                 found.append((min(n - 1, max(0, printed_pg + offset - 1)), key))
 
     found.sort(key=lambda x: x[0])

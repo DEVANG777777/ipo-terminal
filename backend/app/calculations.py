@@ -200,11 +200,11 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         eps_pre = _safe_div(pat, pre_shares_cr) if (pat is not None and pre_shares_cr) else None
         nav_pre = _safe_div(nw, pre_shares_cr) if (nw is not None and pre_shares_cr) else None
 
-        deb_days = (_safe_div(rec, rev) or 0.0) * p.days if (rec is not None and rev and rev > 0) else 0.0
-        inv_days = (_safe_div(inv, cogs) or 0.0) * p.days if (inv is not None and cogs and cogs > 0) else 0.0
-        pay_days = (_safe_div(pay, cogs) or 0.0) * p.days if (pay is not None and cogs and cogs > 0) else 0.0
-        ccc = deb_days + inv_days - pay_days
-        lc_pct = (_safe_div(lc, pay) * 100.0) if (lc is not None and pay and pay > 0) else 0.0
+        deb_days = (_safe_div(rec, rev) * p.days) if (rec is not None and rev is not None and rev > 0) else None
+        inv_days = (_safe_div(inv, cogs) * p.days) if (inv is not None and cogs is not None and cogs > 0) else None
+        pay_days = (_safe_div(pay, cogs) * p.days) if (pay is not None and cogs is not None and cogs > 0) else None
+        ccc = (deb_days + inv_days - pay_days) if (deb_days is not None and inv_days is not None and pay_days is not None) else None
+        lc_pct = (_safe_div(lc, pay) * 100.0) if (lc is not None and pay is not None and pay > 0) else None
 
         period_metrics.append({
             "label": p.label,
@@ -332,7 +332,7 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
     }
 
     # 5. Contingent Liabilities % of Latest Net Worth
-    latest_nw = latest_p.net_worth_cr if (latest_p and latest_p.net_worth_cr > 0) else None
+    latest_nw = latest_p.net_worth_cr if (latest_p and (latest_p.net_worth_cr or 0) > 0) else None
     for lb in report.moat_risks.liabilities:
         if lb.pct_of_nw is None and latest_nw:
             lb.pct_of_nw = round(lb.amount_cr / latest_nw * 100.0, 2)

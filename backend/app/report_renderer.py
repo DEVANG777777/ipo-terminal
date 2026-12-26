@@ -276,7 +276,14 @@ def _svg_ccc(report: IPOReportData) -> str:
     pms = list(reversed(report.computed.get("period_metrics", [])))
     if not pms:
         return '<div class="svg-empty">વર્કિંગ કેપિટલ ડેટા ઉપલબ્ધ નથી</div>'
-    max_d = max([max(pm["deb_days"], pm["inv_days"], pm["pay_days"], abs(pm["ccc_days"]), 10.0) for pm in pms]) * 1.15
+    vals = [
+        v for pm in pms
+        for v in (pm.get("deb_days"), pm.get("inv_days"), pm.get("pay_days"), abs(pm["ccc_days"]) if pm.get("ccc_days") is not None else None)
+        if v is not None
+    ]
+    if not vals:
+        return '<div class="svg-empty">વર્કિંગ કેપિટલ (Debtor / Inventory / Payable Days) ડેટા અપ્રાપ્ય — NA</div>'
+    max_d = max(vals + [10.0]) * 1.15
     max_d = max(50.0, math.ceil(max_d / 25.0) * 25.0)
     scale = 480.0 / max_d
     h = 46 + len(pms) * 31
@@ -291,22 +298,31 @@ def _svg_ccc(report: IPOReportData) -> str:
     ]
     for i, pm in enumerate(pms):
         y = 18 + i * 31
-        dw = max(1.0, pm["deb_days"] * scale)
-        iw = max(1.0, pm["inv_days"] * scale)
-        pw = max(1.0, pm["pay_days"] * scale)
-        cw = max(1.0, max(0.0, pm["ccc_days"]) * scale)
-        is_high = pm["ccc_days"] > 75
-        deb_col = "#DC2626" if pm["deb_days"] > 120 else "#0A0F1C"
-        ccc_col = "#D97706" if is_high else ("#059669" if pm["ccc_days"] < 40 else "#1D4ED8")
-        parts.append(
-            f'<text x="8" y="{y+16}" font-size="8.6" font-weight="800" fill="{deb_col}">{_e(pm["label"])}</text>'
-            f'<rect x="95" y="{y}" width="{dw:.1f}" height="6" fill="{deb_col}"/>'
-            f'<rect x="95" y="{y+7}" width="{iw:.1f}" height="6" fill="#60A5FA"/>'
-            f'<rect x="95" y="{y+14}" width="{pw:.1f}" height="6" fill="#94A3B8"/>'
-            f'<rect x="95" y="{y+21}" width="{cw:.1f}" height="6" fill="{ccc_col}"/>'
-            f'<text x="{95+dw+5:.1f}" y="{y+6}" font-size="7.2" fill="{deb_col}" font-weight="700">Deb {pm["deb_days"]:.1f}d</text>'
-            f'<text x="{95+cw+5:.1f}" y="{y+27}" font-size="7.4" fill="{ccc_col}" font-weight="800">CCC: {pm["ccc_days"]:.1f}d</text>'
-        )
+        deb_v = pm.get("deb_days")
+        inv_v = pm.get("inv_days")
+        pay_v = pm.get("pay_days")
+        ccc_v = pm.get("ccc_days")
+        deb_col = "#DC2626" if (deb_v is not None and deb_v > 120) else "#0A0F1C"
+        ccc_col = "#64748B" if ccc_v is None else ("#D97706" if ccc_v > 75 else ("#059669" if ccc_v < 40 else "#1D4ED8"))
+        parts.append(f'<text x="8" y="{y+16}" font-size="8.6" font-weight="800" fill="{deb_col}">{_e(pm["label"])}</text>')
+        if deb_v is not None:
+            dw = max(1.0, deb_v * scale)
+            parts.append(f'<rect x="95" y="{y}" width="{dw:.1f}" height="6" fill="{deb_col}"/>')
+            parts.append(f'<text x="{95+dw+5:.1f}" y="{y+6}" font-size="7.2" fill="{deb_col}" font-weight="700">Deb {deb_v:.1f}d</text>')
+        else:
+            parts.append(f'<text x="100" y="{y+6}" font-size="7.2" fill="#64748B" font-weight="700">Deb NA</text>')
+        if inv_v is not None:
+            iw = max(1.0, inv_v * scale)
+            parts.append(f'<rect x="95" y="{y+7}" width="{iw:.1f}" height="6" fill="#60A5FA"/>')
+        if pay_v is not None:
+            pw = max(1.0, pay_v * scale)
+            parts.append(f'<rect x="95" y="{y+14}" width="{pw:.1f}" height="6" fill="#94A3B8"/>')
+        if ccc_v is not None:
+            cw = max(1.0, max(0.0, ccc_v) * scale)
+            parts.append(f'<rect x="95" y="{y+21}" width="{cw:.1f}" height="6" fill="{ccc_col}"/>')
+            parts.append(f'<text x="{95+cw+5:.1f}" y="{y+27}" font-size="7.4" fill="{ccc_col}" font-weight="800">CCC: {ccc_v:.1f}d</text>')
+        else:
+            parts.append(f'<text x="100" y="{y+27}" font-size="7.4" fill="#64748B" font-weight="800">CCC: NA</text>')
     parts.append(
         f'<g font-size="7.8" font-weight="700">'
         f'<rect x="115" y="{h-11}" width="9" height="6" fill="#0A0F1C"/><text x="128" y="{h-5}" fill="#0A0F1C">Debtor Days</text>'
@@ -638,14 +654,18 @@ def render_report_html(report: IPOReportData) -> str:
     cagr_ebitda_pill = f'<span class="pill p-green">{cagr["ebitda_pct"]:.2f}%</span>' if cagr.get("ebitda_pct") is not None else "—"
     cagr_pat_pill = f'<span class="pill p-amber">{cagr["pat_pct"]:.2f}%</span>' if cagr.get("pat_pct") is not None else "—"
 
+    has_excise = any((p.excise_duty_cr or 0) != 0 for p in periods)
+    has_assoc = any((p.share_of_associates_cr or 0) != 0 for p in periods)
     pnl_rows = "".join([
         p_row("<strong>Revenue from Operations</strong>", [_fmt_cr_short(p.revenue_cr) for p in periods], "total-row", cagr_rev_pill),
+        (p_row("Excise Duty &amp; Fees", [_fmt_cr_short(p.excise_duty_cr) if p.excise_duty_cr is not None else "—" for p in periods]) if has_excise else ""),
         p_row("Other Income", [_fmt_cr_short(p.other_income_cr) for p in periods]),
         p_row("COGS / Direct Expenses", [_fmt_cr_short(p.cogs_cr) for p in periods]),
         p_row("Employee / Other Expenses", [f"{_fmt_cr_short(p.employee_cr)} / {_fmt_cr_short(p.other_exp_cr)}" for p in periods]),
         p_row("<strong>EBITDA (excl. OI)</strong>", [f"{_fmt_cr_short(p.ebitda_cr)} ({_fmt_pct(pm['ebitda_margin'])})" for p, pm in zip(periods, pms)], "total-row", cagr_ebitda_pill),
         p_row("D&amp;A / Finance Costs", [f"{_fmt_cr_short(p.da_cr)} / {_fmt_cr_short(p.finance_cost_cr)}" for p in periods]),
         p_row("PBT / Tax", [f"{_fmt_cr_short(p.pbt_cr)} / {_fmt_cr_short(p.tax_cr)}" for p in periods]),
+        (p_row("Share of Associates / JV", [_fmt_cr_short(p.share_of_associates_cr) if p.share_of_associates_cr is not None else "—" for p in periods]) if has_assoc else ""),
         p_row("<strong>PAT (ચોખ્ખો નફો)</strong>", [f"{_fmt_cr_short(p.pat_cr)} ({_fmt_pct(pm['pat_margin_ti'])})" for p, pm in zip(periods, pms)], "highlight-row", cagr_pat_pill),
     ])
 

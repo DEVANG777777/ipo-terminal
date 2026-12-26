@@ -96,7 +96,9 @@ def _call_gemini_json(api_key: str, model: str, prompt: str, tag: str, timeout_s
 
 
 def _to_float(v: Any, default: float | None = 0.0) -> float | None:
-    """Safely parses Indian/accounting numbers: '(12.3)' -> -12.3, 'Rs. 120' -> 120.0, '−5.4' -> -5.4, 'NA' -> default."""
+    """Safely parses Indian/accounting numbers: '(12.3)' -> -12.3, '(28.90)%' -> -28.9,
+    '(₹12.3) Cr' -> -12.3, '-₹12.5' -> -12.5, 'Rs. 120' -> 120.0, '−5.4' -> -5.4, 'NA' -> default.
+    """
     if v is None or v == "":
         return default
     if isinstance(v, bool):
@@ -106,12 +108,17 @@ def _to_float(v: Any, default: float | None = 0.0) -> float | None:
     s = str(v).strip()
     if not s or s.upper() in ("NA", "N/A", "TBD", "NIL", "NULL", "-", "—", "–"):
         return default
-    # Normalize Unicode minus signs & check accounting parentheses e.g. "(12.3)" or "(₹12.30)"
+    # Normalize Unicode minus signs
     s = s.replace("\u2212", "-").replace("\u2013", "-").replace("\u2014", "-")
-    is_neg = bool(re.match(r"^\(.*\)$", s))
-    # Strip currency prefixes/words BEFORE extracting number so "Rs. 120" never becomes ".120" -> 0.12!
-    s = re.sub(r"(?i)\b(?:rs\.?|inr|usd|cr\.?|crores?|lakhs?|lacs?|mn|millions?|bn|billions?)\b", " ", s)
+    # Strip currency prefixes/words/symbols/percent BEFORE parenthesis & sign checks
+    # Use letter lookarounds (not \b) so "Rs." and "Cr." match cleanly before spaces/parens!
+    s = re.sub(r"(?i)(?<![a-z])(?:rs\.?|inr|usd|cr\.?|crores?|lakhs?|lacs?|mn|millions?|bn|billions?)(?![a-z])", " ", s)
     s = s.replace("₹", " ").replace("$", " ").replace("%", " ").replace(",", "")
+    s = re.sub(r"\s+", " ", s).strip()
+    # Accounting parentheses: "(28.90)", "( 12.3 )", "(28.90)%", "(₹12.3) Cr" -> all now "(28.90)"!
+    is_neg = bool(re.match(r"^\(\s*\d", s) and ")" in s) or bool(re.match(r"^\(\s*\.\d", s) and ")" in s)
+    # Collapse "- 12.5" (from "-₹12.5"!) -> "-12.5"
+    s = re.sub(r"([+-])\s+(?=[\d.])", r"\1", s)
     m = re.search(r"[-+]?\d+(?:\.\d+)?|[-+]?\.\d+", s)
     if not m:
         return default
@@ -197,7 +204,7 @@ def _sanitize_for_pydantic(data: dict[str, Any]) -> dict[str, Any]:
         p["label"] = str(p.get("label") or "FY")
         p["days"] = int(_to_float(p.get("days"), 365) or 365)
         p["is_stub"] = bool(p.get("is_stub", False))
-        for k in ("revenue_cr", "other_income_cr", "cogs_cr", "employee_cr", "other_exp_cr", "ebitda_cr", "da_cr", "finance_cost_cr", "pbt_cr", "tax_cr", "pat_cr", "net_worth_cr", "total_debt_cr", "total_liabilities_cr", "cash_and_bank_cr", "total_assets_cr", "inventories_cr", "receivables_cr", "payables_cr", "lc_acceptances_cr", "cfo_cr", "capex_cr"):
+        for k in ("revenue_cr", "other_income_cr", "cogs_cr", "employee_cr", "other_exp_cr", "excise_duty_cr", "ebitda_cr", "da_cr", "finance_cost_cr", "share_of_associates_cr", "pbt_cr", "tax_cr", "pat_cr", "net_worth_cr", "total_debt_cr", "total_liabilities_cr", "cash_and_bank_cr", "total_assets_cr", "inventories_cr", "receivables_cr", "payables_cr", "lc_acceptances_cr", "cfo_cr", "capex_cr"):
             # IMPORTANT: Keep missing financial values as None (-> "NA"), NEVER coerce missing debt/CFO to fake 0.0!
             p[k] = _to_float(p.get(k), None)
         p["page_ref"] = str(p.get("page_ref") or "")
@@ -355,6 +362,11 @@ PROMPT_FORENSIC_DEEP = """તમે SEBI IPO Forensic Investigator છો (Step 
 PROMPT_B = """તમે સિનિયર ફોરેન્સિક ચાર્ટર્ડ એકાઉન્ટન્ટ છો. આ {doc_type} ના **Restated Financials + Balance Sheet + Cash Flow + KPIs + Listed Peers + Debt Schedule** પાનાં (`[EXTRACTED TABLES]` Markdown કોષ્ટક સહિત!) વાંચીને **ફક્ત માન્ય JSON** આપો.
 નિયમો (અત્યંત સખત!):
 - બધા આંકડા **₹ કરોડ (Cr)** માં કન્વર્ટ કરો (`₹ Mn ÷ 10`, `₹ Lakh ÷ 100`). **એક પણ લાઈન આઈટમ (`total_liabilities_cr` સહિત!) છોડશો નહીં અને જો કોઈ આંકડો PDF માં ન મળે તો `null` મૂકો (`0.0` ફક્ત ત્યારે જ મૂકો જ્યારે PDF માં ખરેખર શૂન્ય/ડૅશ હોય!).**
+- `cogs_cr` = Cost of materials + Purchases of stock-in-trade + **Changes in inventories** (બધા 3 ઉમેરો, ચિહ્ન સાથે!).
+- `ebitda_cr` = **Operating EBITDA (Other Income વગર!)** = `PBT − Other Income + Finance Cost + D&A`.
+- જો કંપનીમાં **Excise duty and fees** હોય (દા.ત. breweries/liquor), તો **`excise_duty_cr`** માં મૂકો.
+- જો **Share of profit/(loss) in Associates / JV** હોય, તો **`share_of_associates_cr`** માં મૂકો (profit = positive, loss = negative).
+- `total_debt_cr` = **Non-current Borrowings + Current Borrowings** (બંનેનો સરવાળો!).
 - કૌંસમાં `(12.3)` = **`-12.3`** (નેગેટિવ)!
 - દરેક `periods` row માં **`page_ref`** (`"p.97"`) અને દરેક `red_flags` માં **`source_page`** (`"p.129"`) લખો!
 - `periods` સૌથી નવો સમયગાળો **પ્રથમ** રાખો (Q1 Stub `is_stub=true, days=91`; H1 Stub `is_stub=true, days=183`; પૂર્ણ FY `is_stub=false, days=365`).
@@ -368,7 +380,7 @@ JSON Schema:
 {{
   "financials": {{
     "basis_note": "Consolidated / Standalone • RHP",
-    "periods": [{{"label": "FY26", "days": 365, "is_stub": false, "revenue_cr": null, "other_income_cr": null, "cogs_cr": null, "employee_cr": null, "other_exp_cr": null, "ebitda_cr": null, "da_cr": null, "finance_cost_cr": null, "pbt_cr": null, "tax_cr": null, "pat_cr": null, "net_worth_cr": null, "total_debt_cr": null, "total_liabilities_cr": null, "cash_and_bank_cr": null, "total_assets_cr": null, "inventories_cr": null, "receivables_cr": null, "payables_cr": null, "lc_acceptances_cr": null, "cfo_cr": null, "capex_cr": null, "roe_reported_pct": null, "roce_reported_pct": null, "fixed_asset_turnover": null, "current_ratio": null, "dscr": null, "page_ref": "p.XX"}}],
+    "periods": [{{"label": "FY26", "days": 365, "is_stub": false, "revenue_cr": null, "other_income_cr": null, "cogs_cr": null, "employee_cr": null, "other_exp_cr": null, "excise_duty_cr": null, "ebitda_cr": null, "da_cr": null, "finance_cost_cr": null, "share_of_associates_cr": null, "pbt_cr": null, "tax_cr": null, "pat_cr": null, "net_worth_cr": null, "total_debt_cr": null, "total_liabilities_cr": null, "cash_and_bank_cr": null, "total_assets_cr": null, "inventories_cr": null, "receivables_cr": null, "payables_cr": null, "lc_acceptances_cr": null, "cfo_cr": null, "capex_cr": null, "roe_reported_pct": null, "roce_reported_pct": null, "fixed_asset_turnover": null, "current_ratio": null, "dscr": null, "page_ref": "p.XX"}}],
     "footnote": "...", "nov_debt_note": "...",
     "red_flags": [{{"badge": "RED FLAG 1", "title": "...", "body": "...", "tone": "red", "source_page": "p.XX"}}]
   }},

@@ -14,12 +14,10 @@
     "price_band_high": 425.0,
     "issue_size_cr": 3672.8,
     "gmp_text": "₹103 (+24.2%) | Est. ₹528",
-    "source_filename": "carlsberg_india_ltd_mainboard_rhp_1797079580.pdf",
-    "source_pdf_rel": "backend/data/uploads/13080665-1654-43de-ad0c-eded39a8c268_carlsberg_india_ltd_mainboard_rhp_1797079580.pdf",
-    "html_rel": "backend/data/reports/13080665-1654-43de-ad0c-eded39a8c268_carlsberg_india_limited.html",
-    "pdf_rel": "backend/data/reports/13080665-1654-43de-ad0c-eded39a8c268_carlsberg_india_limited.pdf",
+    "source_pdf_path": "data/uploads/13080665-1654-43de-ad0c-eded39a8c268_carlsberg_india_ltd_mainboard_rhp_1797079580.pdf",
+    "html_path": "data/reports/13080665-1654-43de-ad0c-eded39a8c268_carlsberg_india_limited.html",
+    "pdf_path": "data/reports/13080665-1654-43de-ad0c-eded39a8c268_carlsberg_india_limited.pdf",
     "model_used": "gemini-3.5-flash-lite",
-    "is_demo": false,
     "report_data": {
       "snapshot": {
         "company_name_gu": "કાર્લ્સબર્ગ ઇન્ડિયા લિમિટેડ",
@@ -212,7 +210,8 @@
             "amount_cr": 0.0,
             "share_pct": 100.0,
             "detail": "કંપનીને આઇપીઓમાંથી કોઈ રકમ મળશે નહીં; તમામ રકમ પ્રમોટર સેલિંગ શેરહોલ્ડરને મળશે.",
-            "color": "#0A0F1C"
+            "color": "#0A0F1C",
+            "source_page": ""
           }
         ],
         "shareholding": {
@@ -240,19 +239,22 @@
             "cogs_cr": 1322.17,
             "employee_cr": 199.71,
             "other_exp_cr": 590.26,
-            "ebitda_cr": 457.66,
+            "ebitda_cr": 409.68,
             "da_cr": 44.84,
             "finance_cost_cr": 2.19,
+            "share_of_associates_cr": 1.05,
+            "excise_duty_cr": 2974.64,
             "pbt_cr": 410.62,
             "tax_cr": 104.24,
             "pat_cr": 306.39,
             "net_worth_cr": 2504.34,
             "total_debt_cr": 14.13,
-            "cash_and_bank_cr": 10.39,
-            "total_assets_cr": 5500.0,
-            "inventories_cr": 1168.88,
-            "receivables_cr": 1708.73,
-            "payables_cr": 498.8,
+            "total_liabilities_cr": 1099.3,
+            "cash_and_bank_cr": 1765.85,
+            "total_assets_cr": 3603.64,
+            "inventories_cr": 417.89,
+            "receivables_cr": 449.07,
+            "payables_cr": 667.35,
             "lc_acceptances_cr": 0.0,
             "cfo_cr": 621.53,
             "capex_cr": 47.52,
@@ -260,7 +262,8 @@
             "roce_reported_pct": 54.0,
             "fixed_asset_turnover": 2.2,
             "current_ratio": 1.45,
-            "dscr": 62.55
+            "dscr": 62.55,
+            "page_ref": "p.91-93"
           },
           {
             "label": "FY26",
@@ -268,22 +271,25 @@
             "is_stub": false,
             "revenue_cr": 8708.79,
             "other_income_cr": 106.17,
-            "cogs_cr": 1945.85,
+            "cogs_cr": 1944.65,
             "employee_cr": 334.08,
             "other_exp_cr": 907.67,
-            "ebitda_cr": 813.25,
+            "ebitda_cr": 705.56,
             "da_cr": 77.7,
             "finance_cost_cr": 9.87,
+            "share_of_associates_cr": 1.52,
+            "excise_duty_cr": 4816.83,
             "pbt_cr": 717.42,
             "tax_cr": 182.91,
             "pat_cr": 534.51,
             "net_worth_cr": 2225.82,
-            "total_debt_cr": 18.11,
-            "cash_and_bank_cr": 101.12,
-            "total_assets_cr": 5200.0,
-            "inventories_cr": 613.21,
-            "receivables_cr": 1484.2,
-            "payables_cr": 1857.17,
+            "total_debt_cr": 18.12,
+            "total_liabilities_cr": 1124.73,
+            "cash_and_bank_cr": 1168.33,
+            "total_assets_cr": 3350.55,
+            "inventories_cr": 538.23,
+            "receivables_cr": 623.21,
+            "payables_cr": 718.02,
             "lc_acceptances_cr": 0.0,
             "cfo_cr": 301.15,
             "capex_cr": 106.07,
@@ -291,7 +297,8 @@
             "roce_reported_pct": 61.7,
             "fixed_asset_turnover": 2.5,
             "current_ratio": 1.4,
-            "dscr": 14.2
+            "dscr": 14.2,
+            "page_ref": "p.91-93"
           },
           {
             "label": "FY25",
@@ -302,19 +309,22 @@
             "cogs_cr": 1736.68,
             "employee_cr": 302.67,
             "other_exp_cr": 829.46,
-            "ebitda_cr": 682.55,
+            "ebitda_cr": 569.45,
             "da_cr": 73.52,
             "finance_cost_cr": 15.66,
+            "share_of_associates_cr": 1.45,
+            "excise_duty_cr": 5468.24,
             "pbt_cr": 593.37,
             "tax_cr": 155.43,
             "pat_cr": 437.94,
             "net_worth_cr": 2274.17,
-            "total_debt_cr": 42.45,
-            "cash_and_bank_cr": 70.63,
-            "total_assets_cr": 4900.0,
-            "inventories_cr": 48.69,
-            "receivables_cr": 496.87,
-            "payables_cr": 995.28,
+            "total_debt_cr": 42.46,
+            "total_liabilities_cr": 958.32,
+            "cash_and_bank_cr": 1580.8,
+            "total_assets_cr": 3232.49,
+            "inventories_cr": 463.06,
+            "receivables_cr": 482.6,
+            "payables_cr": 535.6,
             "lc_acceptances_cr": 0.0,
             "cfo_cr": 482.06,
             "capex_cr": 79.97,
@@ -322,7 +332,8 @@
             "roce_reported_pct": 79.42,
             "fixed_asset_turnover": 2.7,
             "current_ratio": 1.38,
-            "dscr": 44.68
+            "dscr": 44.68,
+            "page_ref": "p.91-93"
           },
           {
             "label": "FY24",
@@ -333,19 +344,22 @@
             "cogs_cr": 1564.43,
             "employee_cr": 278.26,
             "other_exp_cr": 699.01,
-            "ebitda_cr": 501.89,
+            "ebitda_cr": 420.24,
             "da_cr": 75.18,
             "finance_cost_cr": 13.47,
+            "share_of_associates_cr": 1.6,
+            "excise_duty_cr": 4980.55,
             "pbt_cr": 413.24,
             "tax_cr": 92.22,
             "pat_cr": 321.03,
             "net_worth_cr": 1836.11,
-            "total_debt_cr": 36.76,
-            "cash_and_bank_cr": 152.36,
-            "total_assets_cr": 4300.0,
-            "inventories_cr": 1144.13,
-            "receivables_cr": 2179.28,
-            "payables_cr": 188.65,
+            "total_debt_cr": 36.77,
+            "total_liabilities_cr": 805.9,
+            "cash_and_bank_cr": 1098.92,
+            "total_assets_cr": 2642.01,
+            "inventories_cr": 468.39,
+            "receivables_cr": 425.3,
+            "payables_cr": 431.46,
             "lc_acceptances_cr": 0.0,
             "cfo_cr": 167.05,
             "capex_cr": 52.16,
@@ -353,7 +367,8 @@
             "roce_reported_pct": 46.9,
             "fixed_asset_turnover": 2.4,
             "current_ratio": 1.35,
-            "dscr": 50.79
+            "dscr": 50.79,
+            "page_ref": "p.91-93"
           }
         ],
         "footnote": "All figures converted from ₹ Millions to ₹ Crores (÷10). Restated financial statements include adjustments for prior period GST and name change impacts.",
@@ -363,21 +378,28 @@
             "badge": "RED FLAG 1",
             "title": "CFO vs PAT Discrepancy",
             "body": "કંપનીના ઓપરેટિંગ કેશ ફ્લો (CFO) અને PAT વચ્ચે કામગીરી દરમિયાન વર્કિંગ કેપિટલ ફેરફારો અને બેંક બેલેન્સની હિલચાલને કારણે નોંધપાત્ર તફાવત જોવા મળ્યો છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "badge": "RED FLAG 2",
             "title": "Private થી Public માં રૂપાંતર અને અસ્થાયી વ્યવસાયિક વિક્ષેપ",
             "body": "કંપનીનું પ્રાઇવેટ લિમિટેડમાંથી પબ્લિક લિમિટેડમાં નામ બદલવાને કારણે લાયસન્સ રિન્યુઅલ અને લેબલ રજીસ્ટ્રેશનમાં વિલંબ થયો છે, જે ઓપરેશન અને ઇન્વેન્ટરી લિક્વિડેશનને અસર કરી શકે છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "badge": "RED FLAG 3",
             "title": "અગાઉના સમયગાળાની ટેક્સ અને જીએસટી જવાબદારીઓ",
             "body": "કંપની દ્વારા ભૂતકાળમાં મેળવેલી ફ્રી-ઓફ-કોસ્ટ સર્વિસીઝ પર રિવર્સ ચાર્જ મિકેનિઝમ હેઠળ જીએસટી અને વ્યાજની જોગવાઈ માટે ભૂતકાળના નાણાકીય વર્ષોના ઓપનિંગ રિટેઇન્ડ અર્નિંગ્સમાં પુનરાવર્તન (Restatement) કરવું પડ્યું છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           }
-        ]
+        ],
+        "page_refs": {
+          "bs": "p.91-92 / p.279",
+          "pnl": "p.93 / p.280"
+        }
       },
       "kpis": {
         "sector_kpis": [
@@ -579,31 +601,36 @@
             "code": "M1",
             "title": "બ્રાન્ડ પોર્ટફોલિયો અને લાયસન્સ (Brand Portfolio & Licensing)",
             "body": "કંપની 'Carlsberg', 'Tuborg' અને 'Holsten' જેવા વૈશ્વિક અને લોકપ્રિય બ્રાન્ડ્સના ઉપયોગ માટે અધિકૃત સબ-લાઇસન્સ ધરાવે છે, જે ભારતીય આલ્કોબેવ مارકેટમાં મજબૂત પકડ પૂરી પાડે છે.",
-            "tone": "blue"
+            "tone": "blue",
+            "source_page": ""
           },
           {
             "code": "M2",
             "title": "વ્યાપક ડિસ્ટ્રિબ્યુશન નેટવર્ક (Widespread Distribution Network)",
             "body": "સમીક્ષા હેઠળની તારીખ સુધી કંપની 17 રાજ્યો અને 4 યુનિયન ટેરિટરીઝમાં સીધી હાજરી અને ડિસ્ટ્રિબ્યુશન નેટવર્ક ધરાવે છે, સાથે જ રોયલ્ટી-આધારિત મોડેલ દ્વારા વધારાના બજારોમાં હાજરી ધરાવે છે.",
-            "tone": "green"
+            "tone": "green",
+            "source_page": ""
           },
           {
             "code": "M3",
             "title": "મજબૂત નાણાકીય સ્થિતિ અને નેટ વર્થ (Strong Financial Position & Net Worth)",
             "body": "FY2026 ના અંતે કંપનીનું નેટ વર્થ ₹21,493.13 કરોડ અને 30 સપ્ટેમ્બર, 2026 ના રોજ વધીને ₹24,587.00 કરોડ પહોંચ્યું છે, જે મજબૂત નાણાકીય સ્થિરતા દર્શાવે છે.",
-            "tone": "blue"
+            "tone": "blue",
+            "source_page": ""
           },
           {
             "code": "M4",
             "title": "ઉચ્ચ એડજસ્ટેડ કેશ કન્વર્ઝન (High Adjusted Cash Conversion)",
             "body": "કંપનીએ FY2026 માં 69.82% અને 30 સપ્ટેમ્બર, 2026 ના રોજ પૂરા થયેલા છ મહિનામાં 166.82% નું ઊંચું એડજસ્ટેડ કેશ કન્વર્ઝન દર્શાવ્યું છે, જે કાર્યકારી નફામાંથી રોકડ પેદા કરવાની ઉત્તમ ક્ષમતા દર્શાવે છે.",
-            "tone": "green"
+            "tone": "green",
+            "source_page": ""
           },
           {
             "code": "M5",
             "title": "ઉત્પાદન સુવિધાઓ અને સ્કેલ (Manufacturing Infrastructure & Scale)",
             "body": "કંપની દેશભરમાં બ્રુઅરીઝનું વિશાળ નેટવર્ક ધરાવે છે, જે મોટા પાયે ગુણવત્તાયુક્ત ઉત્પાદન અને સમયસર બજારમાં પુરવઠો સુનિશ્ચિત કરે છે.",
-            "tone": "blue"
+            "tone": "blue",
+            "source_page": ""
           }
         ],
         "risks": [
@@ -611,43 +638,50 @@
             "code": "R1",
             "title": "રાજ્ય આબકારી અને નિયમનકારી વિભાગોની આડઅસર (State Excise & Regulatory Risks)",
             "body": "પશ્ચિમ બંગાળના સ્પેશિયલ એક્સાઇઝ કમિશનર દ્વારા હોલોગ્રામ વેસ્ટેજ રેગ્યુલેટરી ફી પેટે ₹1,300.57 મિલિયન (₹130.06 કરોડ) ની માંગણી કરવામાં આવી છે, જે કંપનીની નાણાકીય સ્થિતિ પર અસર કરી શકે છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "code": "R2",
             "title": "કંપનીના નામ બદલવાની પ્રક્રિયામાં વિલંબ અને જોખમો (Name Change Disruption Risks)",
             "body": "કોર્પોરેટ નામ બદલાવાના કારણે બ્રુઅરીઝના લાયસન્સ અપડેટ થવામાં વિલંબ થયો છે, જેના લીધે હિમાચલ પ્રદેશ, કર્ણાટક અને મહારાષ્ટ્રમાં કામકાજ અસ્થાયી રૂપે અટકવું પડ્યું હતું અને ₹32.54 મિલિયનનું પ્રોવિઝન તેમજ ₹107.07 મિલિયનનો વધારાનો ખર્ચ થયો છે.",
-            "tone": "amber"
+            "tone": "amber",
+            "source_page": ""
           },
           {
             "code": "R3",
             "title": "પ્રદૂષણ નિયંત્રણ બોર્ડના આદેશો અને પ્લાન્ટ બંધ થવાનું જોખમ (Pollution Control Directives)",
             "body": "આલવર અને ધરૂહેરા બ્રુઅરીઝ સંબંધિત CPCB અને RSPCB/HSPCB ની તપાસ તથા નોટિસોને કારણે ઉત્પાદન કામગીરી અસ્થાયી રૂપે અટકાવવામાં આવી હતી. આવા નિયમનકારી પગલાં ભવિષ્યમાં કામગીરી અને રાજસ્વને નુકસાન પહોંચાડી શકે છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "code": "R4",
             "title": "કંપની ધારાની કલમ 73 હેઠળ ડિપોઝિટ્સ અંગેના મુદ્દા (Section 73 Deposit Defaults)",
             "body": "નાણાકીય વર્ષ 2017-18 થી 2019-20 દરમિયાન 365 દિવસથી વધુ સમય માટે બાકી રહેલી કેટલીક રકમોને 'ડિપોઝિટ' ગણીને MCA ના આદેશ મુજબ કમ્પાઉન્ડિંગ કરવાની કાર્યવાહી ચાલુ છે, જે દિલ્હી હાઈકોર્ટેમાં પડકારવામાં આવી છે.",
-            "tone": "amber"
+            "tone": "amber",
+            "source_page": ""
           },
           {
             "code": "R5",
             "title": "ઓડિટર્સના ભાર મૂકવાના મુદ્દા અને ભૂતકાળની ભૂલો (Emphasis of Matters & Prior Period Errors)",
             "body": "સ્ટાફ અને આઈટી સેવાઓ સંબંધિત રિવર્સ ચાર્જ મિકેનિઝમ હેઠળ GST અને વ્યાજની ચૂકવણી સમયસર ન થવાને કારણે ભૂતકાળના નાણાકીય નિવેદનોમાં સુધારા (Prior Period Errors) કરવા પડ્યા છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "code": "R6",
             "title": "વિશાળ આડકતરી અને પ્રત્યક્ષ કર દાયકાઓ (Large Tax Contingent Liabilities)",
             "body": "સમીક્ષા હેઠળ સ્ટેટ એક્સાઇઝ, સેલ્સ ટેક્સ, સર્વિસ ટેક્સ અને ઇન્કમ ટેક્સ સહિત કુલ ₹3,520.68 મિલિયન (₹352.07 કરોડ) ની માતબર રકમની આડકતરી અને પ્રત્યક્ષ કર વિવાદિત આક્ષેપો/દાયકાઓ (Contingent Liabilities) પેન્ડિંગ છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "code": "R7",
             "title": "રિટેલર જૂથો પર નિર્ભરતા અને સામાજિક ધારણાઓ (Retailer Concentration & Public Perception)",
             "body": "અમુક રાજ્યોમાં બિયર વેચાણ માટે અનૌપચારિક રિટેલર જૂથો પર નિર્ભરતા છે, જેઓ સોદાબાજીની શક્તિનો ઉપયોગ કરીને માર્જિન પર દબાણ લાવી શકે છે. ઉપરાંત, આલ્કોબેવ સેક્ટર પ્રત્યેની બદલાતી સામાજિક અને રાજકીય ધારણાઓ વેચાણને અસર કરી શકે છે.",
-            "tone": "slate"
+            "tone": "slate",
+            "source_page": ""
           }
         ],
         "liabilities": [
@@ -1664,6 +1698,39 @@
         ],
         "disclaimer_extra": "લાઈવ પીયર MCap/P/E/P/B Screener.in (5 કંપનીઓ) પરથી અપડેટ કરેલ છે."
       },
+      "analysis_mode": "fast",
+      "accounting_checks": {
+        "ok": true,
+        "status": "ok",
+        "checked_count": 16,
+        "passed": [
+          "PBT−Tax=PAT (4/4)",
+          "EBITDA Tie-Out (4/4)",
+          "EBITDA→PBT (4/4)",
+          "Balance Sheet (4/4)"
+        ],
+        "warnings": [],
+        "errors": [],
+        "missing_fields": 0,
+        "badges": [
+          {
+            "label": "✓ PBT−Tax=PAT (4/4)",
+            "tone": "green"
+          },
+          {
+            "label": "✓ EBITDA Tie-Out (4/4)",
+            "tone": "green"
+          },
+          {
+            "label": "✓ EBITDA→PBT (4/4)",
+            "tone": "green"
+          },
+          {
+            "label": "✓ Balance Sheet (4/4)",
+            "tone": "green"
+          }
+        ]
+      },
       "computed": {
         "ipo": {
           "cap_price": 425.0,
@@ -1682,25 +1749,25 @@
             "days": 183,
             "total_income_cr": 5543.37,
             "gross_margin": 75.94506282225286,
-            "ebitda_margin": 8.326450115165034,
+            "ebitda_margin": 7.453524632217827,
             "pat_margin_ti": 5.527143235973784,
             "pat_margin_rev": 5.57431510463098,
             "eff_tax_pct": 25.38600165603234,
-            "net_debt_cr": 3.74,
+            "net_debt_cr": -1751.72,
             "de_ratio": 0.005642205131891037,
-            "icr": 188.50228310502285,
+            "icr": 166.5936073059361,
             "fcf_cr": 574.01,
             "cfo_pat_pct": 202.8558373315056,
             "roe_pct": 12.46,
             "roce_pct": 54.0,
-            "asset_turnover": 1.9932517635370095,
+            "asset_turnover": 3.0421697781836015,
             "eps_pre": 5.3181074973182945,
             "eps_pre_ann": 10.607154297929931,
             "nav_pre": 43.468616240197456,
-            "deb_days": 56.89072421158345,
-            "inv_days": 161.78331076941697,
-            "pay_days": 69.03832336235128,
-            "ccc_days": 149.63571161864917,
+            "deb_days": 14.951406905535562,
+            "inv_days": 57.83966509601639,
+            "pay_days": 92.36713130686672,
+            "ccc_days": -19.57605930531477,
             "lc_pct": 0.0
           },
           {
@@ -1708,26 +1775,26 @@
             "is_stub": false,
             "days": 365,
             "total_income_cr": 8814.96,
-            "gross_margin": 77.65648270310801,
-            "ebitda_margin": 9.338266280390272,
+            "gross_margin": 77.6702618848313,
+            "ebitda_margin": 8.101699547239052,
             "pat_margin_ti": 6.063669035367148,
             "pat_margin_rev": 6.137592019097945,
             "eff_tax_pct": 25.495525633520117,
-            "net_debt_cr": -83.01,
-            "de_ratio": 0.008136327286123764,
-            "icr": 74.52380952380952,
+            "net_debt_cr": -1150.21,
+            "de_ratio": 0.008140820012399925,
+            "icr": 63.61296859169199,
             "fcf_cr": 195.08,
             "cfo_pat_pct": 56.34132195842921,
             "roe_pct": 24.87,
             "roce_pct": 61.7,
-            "asset_turnover": 1.6747673076923077,
+            "asset_turnover": 2.5992120696602052,
             "eps_pre": 9.277658012309807,
             "eps_pre_ann": 9.277658012309807,
             "nav_pre": 38.63425708959499,
-            "deb_days": 62.20531210420735,
-            "inv_days": 115.02513040573528,
-            "pay_days": 348.3655214944626,
-            "ccc_days": -171.13507898451996,
+            "deb_days": 26.11977668539487,
+            "inv_days": 101.02278044892397,
+            "pay_days": 134.76836448718277,
+            "ccc_days": -7.62580735286393,
             "lc_pct": 0.0
           },
           {
@@ -1736,25 +1803,25 @@
             "days": 365,
             "total_income_cr": 9018.15,
             "gross_margin": 80.5009824285634,
-            "ebitda_margin": 7.663504182338741,
+            "ebitda_margin": 6.393645090664123,
             "pat_margin_ti": 4.856206649922656,
             "pat_margin_rev": 4.917083029248301,
             "eff_tax_pct": 26.194448657667223,
-            "net_debt_cr": -28.18,
-            "de_ratio": 0.018666150727518174,
-            "icr": 38.89080459770115,
+            "net_debt_cr": -1538.34,
+            "de_ratio": 0.01867054793617012,
+            "icr": 31.66858237547893,
             "fcf_cr": 402.09,
             "cfo_pat_pct": 110.07443942092524,
             "roe_pct": 19.37,
             "roce_pct": 79.42,
-            "asset_turnover": 1.8176530612244899,
+            "asset_turnover": 2.755306280916569,
             "eps_pre": 7.601462180148093,
             "eps_pre_ann": 7.601462180148093,
             "nav_pre": 39.473483231098754,
-            "deb_days": 20.362381406837702,
-            "inv_days": 10.23323237441555,
-            "pay_days": 209.17912338484925,
-            "ccc_days": -178.58350960359599,
+            "deb_days": 19.77757817324426,
+            "inv_days": 97.32184397816522,
+            "pay_days": 112.56765782988231,
+            "ccc_days": 4.531764321527177,
             "lc_pct": 0.0
           },
           {
@@ -1763,32 +1830,32 @@
             "days": 365,
             "total_income_cr": 8022.54,
             "gross_margin": 80.30302839537727,
-            "ebitda_margin": 6.319051078440137,
+            "ebitda_margin": 5.2910359345746745,
             "pat_margin_ti": 4.001600490617684,
             "pat_margin_rev": 4.041931434600484,
             "eff_tax_pct": 22.316329493756655,
-            "net_debt_cr": -115.6,
-            "de_ratio": 0.02002058700186808,
-            "icr": 31.67854491462509,
+            "net_debt_cr": -1062.15,
+            "de_ratio": 0.02002603329865858,
+            "icr": 25.616926503340757,
             "fcf_cr": 114.89,
             "cfo_pat_pct": 52.03563529888173,
             "roe_pct": 17.61,
             "roce_pct": 46.9,
-            "asset_turnover": 1.8470906976744186,
+            "asset_turnover": 3.006230105109367,
             "eps_pre": 5.57221857718624,
             "eps_pre_ann": 5.57221857718624,
             "nav_pre": 31.869938173246823,
-            "deb_days": 100.14960044016424,
-            "inv_days": 266.9390448917497,
-            "pay_days": 44.01427356928722,
-            "ccc_days": 323.0743717626267,
+            "deb_days": 19.54481529092262,
+            "inv_days": 109.28092020735987,
+            "pay_days": 100.66471494410104,
+            "ccc_days": 28.161020554181448,
             "lc_pct": 0.0
           }
         ],
         "cagr": {
           "label": "2Y CAGR (FY24–FY26)",
           "rev_pct": 4.712992429402152,
-          "ebitda_pct": 27.293950467644024,
+          "ebitda_pct": 29.574124135708058,
           "pat_pct": 29.03428152550358,
           "cum_cfo_cr": 1571.79,
           "cum_pat_cr": 1599.87,
@@ -1810,14 +1877,14 @@
           "post_nav": 43.48,
           "post_debt_cr": 14.13,
           "post_de": 0.01,
-          "post_ev_cr": 24489.9,
+          "post_ev_cr": 22734.44,
           "pe_fy_post": 45.810480627116426,
           "pe_fy_pre": 45.80897457484425,
-          "ev_ebitda_fy": 30.11361819858592,
+          "ev_ebitda_fy": 32.22183797267419,
           "mcap_sales_fy": 2.811660402880308,
           "pe_stub_post": 40.06861413535529,
           "pe_stub_pre": 40.067296851045334,
-          "ev_ebitda_stub": 26.828863803301967,
+          "ev_ebitda_stub": 27.8226007334826,
           "mcap_sales_stub": 2.233550809963414,
           "pb_pre": 9.777168834902609,
           "pb_post": 9.774368897546642
@@ -1867,12 +1934,10 @@
     "price_band_high": 539.0,
     "issue_size_cr": 1100.0,
     "gmp_text": "₹264.50 (+49.1%) | Est. ₹803.50",
-    "source_filename": "anjali_labtech_ltd_mainboard_rhp_1797311144.pdf",
-    "source_pdf_rel": "backend/data/uploads/51edad98-33c3-425e-8bfa-c1141598fa4c_anjali_labtech_ltd_mainboard_rhp_1797311144.pdf",
-    "html_rel": "backend/data/reports/51edad98-33c3-425e-8bfa-c1141598fa4c_anjali_labtech_limited.html",
-    "pdf_rel": "backend/data/reports/51edad98-33c3-425e-8bfa-c1141598fa4c_anjali_labtech_limited.pdf",
+    "source_pdf_path": "data/uploads/51edad98-33c3-425e-8bfa-c1141598fa4c_anjali_labtech_ltd_mainboard_rhp_1797311144.pdf",
+    "html_path": "data/reports/51edad98-33c3-425e-8bfa-c1141598fa4c_anjali_labtech_limited.html",
+    "pdf_path": "data/reports/51edad98-33c3-425e-8bfa-c1141598fa4c_anjali_labtech_limited.pdf",
     "model_used": "gemini-3.5-flash-lite",
-    "is_demo": false,
     "report_data": {
       "snapshot": {
         "company_name_gu": "અંજલિ લેબટેક લિમિટેડ",
@@ -3256,12 +3321,10 @@
     "price_band_high": 819.0,
     "issue_size_cr": 306.72,
     "gmp_text": "₹22 (+2.7%) | Est. ₹841",
-    "source_filename": "appl_containers_ltd_mainboard_rhp_1796964734.pdf",
-    "source_pdf_rel": "backend/data/uploads/f4a15262-858d-4c7e-9943-b8d624290654_appl_containers_ltd_mainboard_rhp_1796964734.pdf",
-    "html_rel": "backend/data/reports/f4a15262-858d-4c7e-9943-b8d624290654_appl_containers_limited.html",
-    "pdf_rel": "backend/data/reports/f4a15262-858d-4c7e-9943-b8d624290654_appl_containers_limited.pdf",
+    "source_pdf_path": "data/uploads/f4a15262-858d-4c7e-9943-b8d624290654_appl_containers_ltd_mainboard_rhp_1796964734.pdf",
+    "html_path": "data/reports/f4a15262-858d-4c7e-9943-b8d624290654_appl_containers_limited.html",
+    "pdf_path": "data/reports/f4a15262-858d-4c7e-9943-b8d624290654_appl_containers_limited.pdf",
     "model_used": "gemini-3.5-flash-lite",
-    "is_demo": false,
     "report_data": {
       "snapshot": {
         "company_name_gu": "એપીપીએલ કન્ટેનર્સ લિમિટેડ",
@@ -4362,12 +4425,10 @@
     "price_band_high": 57.0,
     "issue_size_cr": 150.48,
     "gmp_text": "₹0 (0.0%) | Est. ₹57",
-    "source_filename": "shriram_food_industry_ltd_mainboard_rhp_1797900805.pdf",
-    "source_pdf_rel": "backend/data/uploads/9090ae05-2d68-4f7f-9d28-5014f60fd6ef_shriram_food_industry_ltd_mainboard_rhp_1797900805.pdf",
-    "html_rel": "backend/data/reports/9090ae05-2d68-4f7f-9d28-5014f60fd6ef_shriram_food_industry_limited.html",
-    "pdf_rel": "backend/data/reports/9090ae05-2d68-4f7f-9d28-5014f60fd6ef_shriram_food_industry_limited.pdf",
+    "source_pdf_path": "data/uploads/9090ae05-2d68-4f7f-9d28-5014f60fd6ef_shriram_food_industry_ltd_mainboard_rhp_1797900805.pdf",
+    "html_path": "data/reports/9090ae05-2d68-4f7f-9d28-5014f60fd6ef_shriram_food_industry_limited.html",
+    "pdf_path": "data/reports/9090ae05-2d68-4f7f-9d28-5014f60fd6ef_shriram_food_industry_limited.pdf",
     "model_used": "gemini-3.5-flash-lite",
-    "is_demo": false,
     "report_data": {
       "snapshot": {
         "company_name_gu": "શ્રીરામ ફૂડ ઇન્ડસ્ટ્રી લિમિટેડ",
@@ -4561,14 +4622,16 @@
             "amount_cr": 70.0,
             "share_pct": 70.0,
             "detail": "કંપનીની હાલની બેંક લોન અને વર્કિંગ કેપિટલ સુવિધાઓની આંશિક ચુકવણી.",
-            "color": "#0A0F1C"
+            "color": "#0A0F1C",
+            "source_page": ""
           },
           {
             "title": "સામાન્ય કોર્પોરેટ હેતુઓ (GCP)",
             "amount_cr": 30.0,
             "share_pct": 30.0,
             "detail": "વ્યવસાયની કાર્યશીલ મૂડી અને વ્યૂહાત્મક વિકાસ હેતુઓ માટે.",
-            "color": "#1D4ED8"
+            "color": "#1D4ED8",
+            "source_page": ""
           }
         ],
         "shareholding": {
@@ -4595,17 +4658,20 @@
             "is_stub": false,
             "revenue_cr": 1346.15,
             "other_income_cr": 29.47,
-            "cogs_cr": 1070.36,
+            "cogs_cr": 1222.67,
             "employee_cr": 7.68,
             "other_exp_cr": 88.08,
-            "ebitda_cr": 57.18,
+            "ebitda_cr": 27.71,
             "da_cr": 3.05,
             "finance_cost_cr": 12.02,
+            "share_of_associates_cr": -0.02,
+            "excise_duty_cr": null,
             "pbt_cr": 42.1,
             "tax_cr": 9.74,
             "pat_cr": 32.35,
             "net_worth_cr": 177.45,
-            "total_debt_cr": 243.87,
+            "total_debt_cr": 162.83,
+            "total_liabilities_cr": 459.8,
             "cash_and_bank_cr": 13.75,
             "total_assets_cr": 637.25,
             "inventories_cr": 36.18,
@@ -4618,7 +4684,8 @@
             "roce_reported_pct": 15.11,
             "fixed_asset_turnover": 7.74,
             "current_ratio": 1.25,
-            "dscr": null
+            "dscr": null,
+            "page_ref": "p.82-84"
           },
           {
             "label": "FY25",
@@ -4626,17 +4693,20 @@
             "is_stub": false,
             "revenue_cr": 1359.45,
             "other_income_cr": 11.26,
-            "cogs_cr": 1130.48,
+            "cogs_cr": 1130.78,
             "employee_cr": 4.18,
             "other_exp_cr": 162.21,
-            "ebitda_cr": 73.55,
+            "ebitda_cr": 62.29,
             "da_cr": 2.81,
             "finance_cost_cr": 13.38,
+            "share_of_associates_cr": null,
+            "excise_duty_cr": null,
             "pbt_cr": 57.36,
             "tax_cr": 14.6,
             "pat_cr": 42.76,
             "net_worth_cr": 145.69,
-            "total_debt_cr": 222.22,
+            "total_debt_cr": 222.36,
+            "total_liabilities_cr": 265.19,
             "cash_and_bank_cr": 28.52,
             "total_assets_cr": 410.88,
             "inventories_cr": 99.77,
@@ -4649,7 +4719,8 @@
             "roce_reported_pct": 28.14,
             "fixed_asset_turnover": 9.35,
             "current_ratio": 1.32,
-            "dscr": null
+            "dscr": null,
+            "page_ref": "p.82-84"
           },
           {
             "label": "FY24",
@@ -4657,17 +4728,20 @@
             "is_stub": false,
             "revenue_cr": 666.05,
             "other_income_cr": 8.02,
-            "cogs_cr": 565.49,
+            "cogs_cr": 565.29,
             "employee_cr": 3.18,
             "other_exp_cr": 77.77,
-            "ebitda_cr": 27.82,
+            "ebitda_cr": 19.8,
             "da_cr": 2.8,
             "finance_cost_cr": 4.59,
+            "share_of_associates_cr": null,
+            "excise_duty_cr": null,
             "pbt_cr": 20.43,
             "tax_cr": 5.96,
             "pat_cr": 14.48,
             "net_worth_cr": 102.96,
-            "total_debt_cr": 229.94,
+            "total_debt_cr": 24.03,
+            "total_liabilities_cr": 58.6,
             "cash_and_bank_cr": 2.2,
             "total_assets_cr": 161.55,
             "inventories_cr": 54.11,
@@ -4680,7 +4754,8 @@
             "roce_reported_pct": 17.0,
             "fixed_asset_turnover": 5.82,
             "current_ratio": 1.06,
-            "dscr": null
+            "dscr": null,
+            "page_ref": "p.82-84"
           }
         ],
         "footnote": "Financial figures for FY26 are consolidated, whereas FY25 and FY24 are on a standalone basis.",
@@ -4690,21 +4765,28 @@
             "badge": "RED FLAG 1",
             "title": "CFO અને PAT વચ્ચે તફાવત",
             "body": "FY25 માં ચોખ્ખો નફો ₹42.76 કરોડ હોવા છતાં, ઓપરેટિંગ કેશ ફ્લો (CFO) નેગેટિવ ₹(155.34) કરોડ રહ્યો છે, જે મુખ્યત્વે ટ્રેડ રિસીવેબલ્સ અને વર્કિંગ કેપિટલ બ્લોક થવાને કારણે છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "badge": "RED FLAG 2",
             "title": "ચીન ખાતે નિકાસ રદ્દ થવાથી અસર",
             "body": "માર્ચ 2026 માં ચીનના કસ્ટમ્સ (GACC) દ્વારા કંપનીનું નિકાસ રજિસ્ટ્રેશન સસ્પેન્ડ કરવામાં આવ્યું છે, જેના કારણે FY26 માં ₹223.36 કરોડની નિકાસ સામે Q1-FY27 માં સેલ્સ રિટર્નને કારણે ₹(4.96) કરોડની આવક નોંધાઈ છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "badge": "RED FLAG 3",
             "title": "અન્ય આવક અને સરકારી ગ્રાન્ટ પર નિર્ભરતા",
             "body": "FY26 ની અન્ય આવકમાં મહારાષ્ટ્ર સરકારની નિકાસ પ્રોત્સાહન નીતિ હેઠળ મળેલ ₹9.89 કરોડની સરકારી ગ્રાન્ટ અને ફોરેક્સ ગેઈનનો મોટો સમાવેશ થાય છે, જે ઓપરેટિંગ પ્રોફિટને વધારે છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           }
-        ]
+        ],
+        "page_refs": {
+          "bs": "p.82-83",
+          "pnl": "p.84-85"
+        }
       },
       "kpis": {
         "sector_kpis": [
@@ -4914,31 +4996,36 @@
             "code": "M1",
             "title": "વ્યૂહાત્મક રીતે સ્થિત અત્યાધુનિક મેન્યુફેક્ચરિંગ સુવિધાઓ",
             "body": "નાગપુર (૩.૪૭ લાખ ચોરસ ફૂટ) અને કચ્છ (૧૬.૨૬ એકર, કંડલા/મુન્દ્રા બંદર નજીક) ખાતે કુલ ૧,૮૦,૦૦૦ MT (કચ્છ) અને ૧,૬૩,200 MT (નાગપુર) વાર્ષિક પ્રોસેસિંગ ક્ષમતા ધરાવતા પ્લાન્ટ્સ, જે આંતરરાષ્ટ્રીય બજારોમાં નિકાસ લોજિસ્ટિક્સને અત્યંત સુલભ અને સસ્તી બનાવે છે.",
-            "tone": "blue"
+            "tone": "blue",
+            "source_page": ""
           },
           {
             "code": "M2",
             "title": "મજબૂત આંતરરાષ્ટ્રીય નિકાસ ફૂટપ્રિન્ટ અને ગ્રાહક આધાર",
             "body": "સિંગાપુર, બેનિન, ગિની અને દુબઈ જેવા વૈશ્વિક બજારોમાં દાયકાઓનો અનુભવ. નાણાકીય વર્ષ ૨૦૨૬માં કંપનીએ ₹૧,૩૪,૬૧૪.૭૩ લાખનું જંગી ઓપરેશનલ રિવન્યુ નોંધાવ્યું છે, જે વૈશ્વિક સ્વીકૃતિ દર્શાવે છે.",
-            "tone": "blue"
+            "tone": "blue",
+            "source_page": ""
           },
           {
             "code": "M3",
             "title": "ગ્લોબલ ક્વોલિટી સર્ટિફિકેશન અને ઓટોમેટેડ ઇન્ફ્રાસ્ટ્રક્ચર",
             "body": "બühler (યુકે/ચાઇના) અને કિનેટિક મશીનરીથી સજ્જ Sortex કલર સોર્ટિંગ સિસ્ટમ. FSSAI, APEDA, HACCP અને US FDA મંજૂરીઓ સાથે સંપૂર્ણ સજ્જ ઇન-હાઉસ લેબોરેટરી ઉચ્ચ ગુણવત્તા અને ટ્રેસેબિલિટી સુનિશ્ચિત કરે છે.",
-            "tone": "green"
+            "tone": "green",
+            "source_page": ""
           },
           {
             "code": "M4",
             "title": "ગ્રીન એનર્જી અને કોસ્ટ ઓપ્ટિમાઇઝેશન પહેલ",
             "body": "નાગપુર સુવિધા ખાતે ૨૦૨૧થી કાર્યરત ૯૯૯ કિલોવોટ (KW) રૂફટોપ સોલાર ઇન્સ્ટોલેશન, જે ઊર્જા ખર્ચ ઘટાડીને ઓપરેશનલ માર્જિનને વધુ મજબૂત કરે છે અને કાર્બન ફૂટપ્રિન્ટ ઘટાડે છે.",
-            "tone": "black"
+            "tone": "black",
+            "source_page": ""
           },
           {
             "code": "M5",
             "title": "અનુભવી પ્રમોટર લીડરશિપ અને મેનેજમેન્ટ ટીમ",
             "body": "ચેરમેન અને મેનેજિંગ ડિરેક્ટર અનુપ રામાવતાર ગોયલ (૨ દાયકાથી વધુ અનુભવ) અને CEO અમાન અનુપ ગોયલના નેતૃત્વ હેઠળ કંપની સતત વૃદ્ધિ, ટેકનોલોજી અપગ્રેડેશન અને બજાર વિસ્તરણ પર ધ્યાન કેન્દ્રિત કરી રહી છે.",
-            "tone": "blue"
+            "tone": "blue",
+            "source_page": ""
           }
         ],
         "risks": [
@@ -4946,43 +5033,50 @@
             "code": "R1",
             "title": "ચીન દ્વારા GACC રજીસ્ટ્રેશન સસ્પેન્શન અને નિકાસ પર અસર",
             "body": "માર્ચ ૨૦૨૬માં ચીનના GACC દ્વારા નોન-બાસમતી તૂટેલા ચોખાની consignment ન સ્વીકારવાને કારણે કંપનીનું નિકાસ રજીસ્ટ્રેશન સસ્પેન્ડ થયું છે. નાણાકીય વર્ષ ૨૦૨૬માં ચીન ખાતેથી ₹૨૨,૩૩૫.૭૯ લાખ (૧૬.૫૯% હિસ્સો) રિવન્યુ પ્રાપ્ત થયું હતું, જ્યારે જૂન ૨૦૨૬ના ત્રિમાસિકમાં સેલ્સ રિટર્નને કારણે ₹(૪૯૫.૯૨) લાખનું નેગેટિવ રિવન્યુ નોંધાયું છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "code": "R2",
             "title": "ગ્રાહક અને સપ્લાયર કોન્સન્ટ્રેશન રિસ્ક",
             "body": "૩૦ જૂન, ૨૦૨૬ના રોજ ટોચના ૧૦ ગ્રાહકો કંપનીના ઓપરેશનલ રિવન્યુનો ૭૬.૮૭% હિસ્સો ધરાવે છે, જ્યારે ટોચના ૫ ગ્રાહકો ૫૪.૯૬% અને એક માત્ર સૌથી મોટા ગ્રાહકનો હિસ્સો ૧૩.૯૯% છે. ખરીદી કે વેચાણના મોટા હિસ્સા માટે મર્યાદિત પક્ષો પર નિર્ભરતા વ્યવસાય પર ગંભીર જોખમ ઊભું કરે છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "code": "R3",
             "title": "અહેજ્ડ વિદેશી મુદ્રા જોખમ (Unhedged Foreign Exchange Risk)",
             "body": "નાણાકીય વર્ષ ૨૦૨૬માં કુલ વિદેશી મુદ્રા જોખમને આધીન રિવન્યુ ₹૧,૧૬,૬૫૫.૬૮ લાખ હતું, જેમાંથી માત્ર ૯.૮૨% રકમ જ ફોરવર્ડ કોન્ટ્રાક્ટ દ્વારા હેજ કરવામાં આવી હતી (૯૦.૧૮% રકમ અહેજ્ડ રહી). આટલું મોટું અનહેજ્ડ એક્સપોઝર ચલણના દરની અસ્થિરતા સામે કંપનીના નફાકારકતાને જોખમમાં મૂકે છે.",
-            "tone": "amber"
+            "tone": "amber",
+            "source_page": ""
           },
           {
             "code": "R4",
             "title": "સરકારી વેપાર નીતિઓ અને નિકાસ પ્રતિબંધોની અસ્થિરતા",
             "body": "ચોખાના નિકાસ પર ભારત સરકારના બદલાતા નિયમો (જેવા કે જુલાઈ ૨૦૨૩નો સફેદ ચોખાનો નિકાસ પ્રતિબંધ અને ઓગસ્ટ ૨૦૨૩ની ૨૦% ડ્યુટી) અગાઉ કંપનીના નાણાકીય પ્રદર્શનને અસર કરી ચૂક્યા છે. ભાવિ નીતિગત ફેરફારો કંપનીના બિઝનેસ અને કેશ ફ્લો પર સીધી અસર કરી શકે છે.",
-            "tone": "amber"
+            "tone": "amber",
+            "source_page": ""
           },
           {
             "code": "R5",
             "title": "સિક્યોર્ડ લોન અને ફાઇનાન્શિયલ કોવેનન્ટ્સ (₹૩૨,૫૮૦.૦૮ લાખ)",
             "body": "૩૧ ઓક્ટોબર, ૨૦૨૬ સુધી બેંકો અને નાણાકીય સંસ્થાઓ પાસેથી ₹૩૨,૫૮૦.૦૮ લાખની સુરક્ષિત લોન લેવામાં આવી છે, જેના પર મૂવબલ અને ઇમૂવબલ મિલકતોનો ચાર્જ છે. લોનની શરતોનું ઉલ્લંઘન થતાં લોન રીકૉલ કે એસેટ જપ્તીનું જોખમ રહેલું છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "code": "R6",
             "title": "CARO રિપોર્ટ અને આંતરિક નિયંત્રણ (Internal Control) ની ખામીઓ",
             "body": "નાણાકીય વર્ષ ૨૦૨૬ અને ૨૦૨૫ માટે સ્ટેટસરી ઓડિટર્સ દ્વારા બેંકોને સબમિટ કરેલા ત્રિમાસિક રિટર્ન અને બુક્સ ઓફ એકાઉન્ટ્સ વચ્ચે અસંગતતાઓ નોંધવામાં આવી છે. આ ઉપરાંત RCM (Risk Control Matrix) અને રિસ્ક એસેસમેન્ટ ફ્રેમવર્કને વધુ મજબૂત કરવાની જરૂરિયાત જણાવવામાં આવી છે.",
-            "tone": "amber"
+            "tone": "amber",
+            "source_page": ""
           },
           {
             "code": "R7",
             "title": "બ્રાન્ડ ટ્રેડમાર્ક લાયસન્સ પર નિર્ભરતા (માલિકી કંપની પાસે નથી)",
             "body": "કંપની પાસે પોતાના કોઈ નોંધાયેલા ટ્રેડમાર્ક નથી. ગ્રેતા ઇન્વેસ્ટમેન્ટ્સ પ્રાઇવેટ લિમિટેડ દ્વારા દાખલ કરાયેલ અરજીઓ પર આધારિત ૬ મે, ૨૦૨૫ના રોજ થયેલ ટ્રેડમાર્ક લાયસન્સ એગ્રીમેન્ટ પર કંપની નિર્ભર છે. લાયસન્સ રદ થવા કે વિવાદની સ્થિતિમાં બ્રાન્ડ અને બિઝનેસને મોટું નુકસાન થઈ શકે છે.",
-            "tone": "slate"
+            "tone": "slate",
+            "source_page": ""
           }
         ],
         "liabilities": [
@@ -5235,6 +5329,39 @@
         ],
         "disclaimer_extra": "લાઈવ પીયર MCap/P/E/P/B Screener.in (5 કંપનીઓ) પરથી અપડેટ કરેલ છે."
       },
+      "analysis_mode": "fast",
+      "accounting_checks": {
+        "ok": true,
+        "status": "ok",
+        "checked_count": 12,
+        "passed": [
+          "PBT−Tax=PAT (3/3)",
+          "EBITDA Tie-Out (3/3)",
+          "EBITDA→PBT (3/3)",
+          "Balance Sheet (3/3)"
+        ],
+        "warnings": [],
+        "errors": [],
+        "missing_fields": 0,
+        "badges": [
+          {
+            "label": "✓ PBT−Tax=PAT (3/3)",
+            "tone": "green"
+          },
+          {
+            "label": "✓ EBITDA Tie-Out (3/3)",
+            "tone": "green"
+          },
+          {
+            "label": "✓ EBITDA→PBT (3/3)",
+            "tone": "green"
+          },
+          {
+            "label": "✓ Balance Sheet (3/3)",
+            "tone": "green"
+          }
+        ]
+      },
       "computed": {
         "ipo": {
           "cap_price": 57.0,
@@ -5252,14 +5379,14 @@
             "is_stub": false,
             "days": 365,
             "total_income_cr": 1375.62,
-            "gross_margin": 20.48731567804481,
-            "ebitda_margin": 4.247669279055083,
+            "gross_margin": 9.172826208074882,
+            "ebitda_margin": 2.058463024180069,
             "pat_margin_ti": 2.351666884750149,
             "pat_margin_rev": 2.4031497232849235,
             "eff_tax_pct": 23.135391923990497,
-            "net_debt_cr": 230.12,
-            "de_ratio": 1.3743026204564668,
-            "icr": 4.503327787021631,
+            "net_debt_cr": 149.08,
+            "de_ratio": 0.9176105945336716,
+            "icr": 2.0515806988352745,
             "fcf_cr": 59.53,
             "cfo_pat_pct": 274.1267387944359,
             "roe_pct": 20.02,
@@ -5269,9 +5396,9 @@
             "eps_pre_ann": 3.8511904761904763,
             "nav_pre": 21.124999999999996,
             "deb_days": 123.93433124094638,
-            "inv_days": 12.337624724391793,
-            "pay_days": 74.4997477484211,
-            "ccc_days": 61.77220821691708,
+            "inv_days": 10.800706650199972,
+            "pay_days": 65.21919242313952,
+            "ccc_days": 69.51584546800684,
             "lc_pct": 0.512656199935918
           },
           {
@@ -5279,14 +5406,14 @@
             "is_stub": false,
             "days": 365,
             "total_income_cr": 1370.71,
-            "gross_margin": 16.84284085475744,
-            "ebitda_margin": 5.410276214645628,
+            "gross_margin": 16.820773106771124,
+            "ebitda_margin": 4.5820000735591595,
             "pat_margin_ti": 3.1195511815044754,
             "pat_margin_rev": 3.1453896796498584,
             "eff_tax_pct": 25.45327754532775,
-            "net_debt_cr": 193.7,
-            "de_ratio": 1.525293431258151,
-            "icr": 5.286995515695066,
+            "net_debt_cr": 193.84,
+            "de_ratio": 1.5262543757292883,
+            "icr": 4.445440956651718,
             "fcf_cr": -155.54,
             "cfo_pat_pct": -363.2834424695978,
             "roe_pct": 34.39,
@@ -5296,9 +5423,9 @@
             "eps_pre_ann": 5.09047619047619,
             "nav_pre": 17.34404761904762,
             "deb_days": 56.07164662179557,
-            "inv_days": 32.21290956054065,
-            "pay_days": 40.23627131837804,
-            "ccc_days": 48.04828486395818,
+            "inv_days": 32.20436335980474,
+            "pay_days": 40.22559649091777,
+            "ccc_days": 48.05041349068254,
             "lc_pct": 0.0
           },
           {
@@ -5306,14 +5433,14 @@
             "is_stub": false,
             "days": 365,
             "total_income_cr": 674.07,
-            "gross_margin": 15.097965618196824,
-            "ebitda_margin": 4.176863598828917,
+            "gross_margin": 15.127993393889346,
+            "ebitda_margin": 2.9727497935590423,
             "pat_margin_ti": 2.1481448514249264,
             "pat_margin_rev": 2.1740109601381277,
             "eff_tax_pct": 29.172785119921684,
-            "net_debt_cr": 227.74,
-            "de_ratio": 2.2332944832944834,
-            "icr": 5.450980392156863,
+            "net_debt_cr": 21.83,
+            "de_ratio": 0.2333916083916084,
+            "icr": 3.7037037037037037,
             "fcf_cr": 61.2,
             "cfo_pat_pct": 423.41160220994476,
             "roe_pct": 15.08,
@@ -5323,16 +5450,16 @@
             "eps_pre_ann": 1.7238095238095237,
             "nav_pre": 12.257142857142856,
             "deb_days": 17.10877561744614,
-            "inv_days": 34.92572812958673,
-            "pay_days": 56.85193372119754,
-            "ccc_days": -4.817429974164668,
+            "inv_days": 34.938084876788906,
+            "pay_days": 56.87204797537547,
+            "ccc_days": -4.825187481140425,
             "lc_pct": 0.0
           }
         ],
         "cagr": {
           "label": "2Y CAGR (FY24–FY26)",
           "rev_pct": 42.16520363380036,
-          "ebitda_pct": 43.36512334226119,
+          "ebitda_pct": 18.30025145767653,
           "pat_pct": 49.46959630973276,
           "cum_cfo_cr": -5.35,
           "cum_pat_cr": 89.59,
@@ -5386,12 +5513,12 @@
           "stub_label": null,
           "post_nw_cr": 298.29,
           "post_nav": 28.35,
-          "post_debt_cr": 230.04,
-          "post_de": 0.77,
-          "post_ev_cr": 815.93,
+          "post_debt_cr": 149.0,
+          "post_de": 0.5,
+          "post_ev_cr": 734.89,
           "pe_fy_post": 18.53601236476043,
           "pe_fy_pre": 14.800618238021638,
-          "ev_ebitda_fy": 14.269499825113677,
+          "ev_ebitda_fy": 26.52075063154096,
           "mcap_sales_fy": 0.44544812985179955,
           "pe_stub_post": null,
           "pe_stub_pre": null,
@@ -5445,12 +5572,10 @@
     "price_band_high": 153.0,
     "issue_size_cr": 293.02,
     "gmp_text": "₹6.50 (+4.2%) | Est. ₹159.50",
-    "source_filename": "ujin_pharma_ltd_mainboard_rhp_1797005728.pdf",
-    "source_pdf_rel": "backend/data/uploads/d07376dc-a811-4321-b973-8b9299c1af9a_ujin_pharma_ltd_mainboard_rhp_1797005728.pdf",
-    "html_rel": "backend/data/reports/d07376dc-a811-4321-b973-8b9299c1af9a_ujin_pharma_limited.html",
-    "pdf_rel": "backend/data/reports/d07376dc-a811-4321-b973-8b9299c1af9a_ujin_pharma_limited.pdf",
+    "source_pdf_path": "data/uploads/d07376dc-a811-4321-b973-8b9299c1af9a_ujin_pharma_ltd_mainboard_rhp_1797005728.pdf",
+    "html_path": "data/reports/d07376dc-a811-4321-b973-8b9299c1af9a_ujin_pharma_limited.html",
+    "pdf_path": "data/reports/d07376dc-a811-4321-b973-8b9299c1af9a_ujin_pharma_limited.pdf",
     "model_used": "gemini-3.5-flash-lite",
-    "is_demo": false,
     "report_data": {
       "snapshot": {
         "company_name_gu": "ઉજિન ફાર્મા લિમિટેડ",
@@ -5652,28 +5777,32 @@
             "amount_cr": 61.72,
             "share_pct": 52.0,
             "detail": "લાંબા ગાળાની વર્કિંગ કેપિટલ જરૂરિયાતો અને મશીનરીની ખરીદી માટે.",
-            "color": "#0A0F1C"
+            "color": "#0A0F1C",
+            "source_page": ""
           },
           {
             "title": "દેવાઓની ચુકવણી/પ્રી-પેમેન્ટ",
             "amount_cr": 32.0,
             "share_pct": 27.0,
             "detail": "કંપનીના હાલના ધિરાણ અને લોનની આંશિક અથવા સંપૂર્ણ ચુકવણી.",
-            "color": "#1E293B"
+            "color": "#1E293B",
+            "source_page": ""
           },
           {
             "title": "અલ્ત્રા ફાર્મામાં રોકાણ (સહાયક કંપની બનાવવા)",
             "amount_cr": 21.64,
             "share_pct": 18.0,
             "detail": "અલ્ત્રા ફાર્મા-કેમની લાંબા ગાળાની વર્કિંગ કેપિટલ જરૂરિયાતો માટે.",
-            "color": "#334155"
+            "color": "#334155",
+            "source_page": ""
           },
           {
             "title": "સામાન્ય કોર્પોરેટ હેતુઓ",
             "amount_cr": 3.24,
             "share_pct": 3.0,
             "detail": "સામાન્ય વ્યવસાયિક કામગીરી અને કોર્પોરેટ જરૂરિયાતો માટે.",
-            "color": "#64748B"
+            "color": "#64748B",
+            "source_page": ""
           }
         ],
         "shareholding": {
@@ -5700,17 +5829,20 @@
             "is_stub": true,
             "revenue_cr": 1181.78,
             "other_income_cr": 6.33,
-            "cogs_cr": 1076.02,
+            "cogs_cr": 1131.49,
             "employee_cr": 1.7,
             "other_exp_cr": 9.41,
             "ebitda_cr": 39.18,
             "da_cr": 0.33,
             "finance_cost_cr": 9.44,
+            "share_of_associates_cr": 0.36,
+            "excise_duty_cr": null,
             "pbt_cr": 35.74,
             "tax_cr": 8.99,
             "pat_cr": 27.11,
             "net_worth_cr": 204.55,
             "total_debt_cr": 299.36,
+            "total_liabilities_cr": 821.41,
             "cash_and_bank_cr": 118.99,
             "total_assets_cr": 1025.96,
             "inventories_cr": 146.86,
@@ -5723,7 +5855,8 @@
             "roce_reported_pct": 8.98,
             "fixed_asset_turnover": null,
             "current_ratio": null,
-            "dscr": null
+            "dscr": null,
+            "page_ref": "p.129-131"
           },
           {
             "label": "FY26",
@@ -5731,17 +5864,20 @@
             "is_stub": false,
             "revenue_cr": 2194.33,
             "other_income_cr": 16.93,
-            "cogs_cr": 2074.56,
+            "cogs_cr": 2074.58,
             "employee_cr": 4.85,
             "other_exp_cr": 41.99,
             "ebitda_cr": 72.92,
             "da_cr": 1.24,
             "finance_cost_cr": 32.2,
+            "share_of_associates_cr": 3.12,
+            "excise_duty_cr": null,
             "pbt_cr": 56.41,
             "tax_cr": 14.36,
             "pat_cr": 45.16,
             "net_worth_cr": 177.46,
             "total_debt_cr": 288.78,
+            "total_liabilities_cr": 675.95,
             "cash_and_bank_cr": 116.17,
             "total_assets_cr": 853.41,
             "inventories_cr": 205.88,
@@ -5754,7 +5890,8 @@
             "roce_reported_pct": 19.05,
             "fixed_asset_turnover": null,
             "current_ratio": null,
-            "dscr": null
+            "dscr": null,
+            "page_ref": "p.129-131"
           },
           {
             "label": "FY25",
@@ -5762,17 +5899,20 @@
             "is_stub": false,
             "revenue_cr": 1628.83,
             "other_income_cr": 7.24,
-            "cogs_cr": 1566.97,
+            "cogs_cr": 1567.96,
             "employee_cr": 2.28,
             "other_exp_cr": 23.13,
             "ebitda_cr": 35.45,
             "da_cr": 0.17,
             "finance_cost_cr": 24.45,
+            "share_of_associates_cr": 0.17,
+            "excise_duty_cr": null,
             "pbt_cr": 18.06,
             "tax_cr": 3.93,
             "pat_cr": 14.29,
             "net_worth_cr": 132.29,
             "total_debt_cr": 207.68,
+            "total_liabilities_cr": 484.0,
             "cash_and_bank_cr": 87.66,
             "total_assets_cr": 616.29,
             "inventories_cr": 52.68,
@@ -5785,7 +5925,8 @@
             "roce_reported_pct": 12.54,
             "fixed_asset_turnover": null,
             "current_ratio": null,
-            "dscr": null
+            "dscr": null,
+            "page_ref": "p.129-131"
           },
           {
             "label": "FY24",
@@ -5793,17 +5934,20 @@
             "is_stub": false,
             "revenue_cr": 1490.9,
             "other_income_cr": 6.43,
-            "cogs_cr": 1430.87,
+            "cogs_cr": 1430.73,
             "employee_cr": 1.72,
             "other_exp_cr": 28.84,
             "ebitda_cr": 29.62,
             "da_cr": 0.11,
             "finance_cost_cr": 16.2,
+            "share_of_associates_cr": 0.0,
+            "excise_duty_cr": null,
             "pbt_cr": 19.73,
             "tax_cr": 3.72,
             "pat_cr": 16.01,
             "net_worth_cr": 108.58,
             "total_debt_cr": 147.22,
+            "total_liabilities_cr": 374.92,
             "cash_and_bank_cr": 71.62,
             "total_assets_cr": 483.5,
             "inventories_cr": 73.65,
@@ -5816,7 +5960,8 @@
             "roce_reported_pct": 14.05,
             "fixed_asset_turnover": null,
             "current_ratio": null,
-            "dscr": null
+            "dscr": null,
+            "page_ref": "p.129-131"
           }
         ],
         "footnote": "All figures originally reported in ₹ millions have been converted to ₹ crores by dividing by 10 as per SEBI DRHP guidelines.",
@@ -5826,21 +5971,28 @@
             "badge": "RED FLAG 1",
             "title": "CFO vs PAT Divergence",
             "body": "કંપનીએ નાણાકીય વર્ષ ૨૦૨૬માં ₹45.16 કરોડનો ચોખ્ખો નફો (PAT) નોંધાવ્યો છે છતાં ઓપરેટિંગ કેશ ફ્લો (CFO) નેગેટિવ ₹25.15 કરોડ રહ્યો છે, જે વર્કિંગ કેપિટલ બ્લોકેજ દર્શાવે છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "badge": "RED FLAG 2",
             "title": "Working Capital & Receivables Expansion",
             "body": "વ્યાપારિક દેવાદારો (Trade Receivables) અને ઇન્વેન્ટરીમાં અચાનક ભારે વધારો થવાથી કંપનીની લિક્વિડિટી ઉપર મોટું દબાણ ઊભું થયું છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "badge": "RED FLAG 3",
             "title": "High Dependency on Short-Term Debt",
             "body": "કંપનીનું મોટું દેવું શોર્ટ-ટર્મ વર્કિંગ કેપિટલ અને ઓવરડ્રાફ્ટ ફેસિલિટીઝ પર નિર્ભર છે, જે વ્યાજદરમાં વધારા સામે સંવેદનશીલ છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           }
-        ]
+        ],
+        "page_refs": {
+          "bs": "p.129-130",
+          "pnl": "p.131"
+        }
       },
       "kpis": {
         "sector_kpis": [
@@ -6060,31 +6212,36 @@
             "code": "M1",
             "title": "વ્યાપક કેમિકલ ડિસ્ટ્રિબ્યુશન નેટવર્ક",
             "body": "કંપની ફાર્મા, એગ્રોકેમિકલ્સ અને સ્પેશિયાલ્ટી કેમિકલ્સ જેવા બહુવિધ અંતિમ-ઉપયોગ ઉદ્યોગોમાં કેમિકલ ઉત્પાદનોના સોર્સિંગ અને વિતરણમાં મજબૂત પકડ ધરાવે છે.",
-            "tone": "blue"
+            "tone": "blue",
+            "source_page": ""
           },
           {
             "code": "M2",
             "title": "મૂલ્યવર્ધિત કેમિકલ પ્રોસેસિંગ ક્ષમતા",
             "body": "સબસિડિયરી SSOPL દ્વારા સોલવન્ટ રિસાયક્લિંગ, રિકવરી અને પ્રિન્ટિંગ કેમિકલ્સના ઉત્પાદન જેવી વેલ્યુ-એડેડ પ્રવૃત્તિઓમાં વૈવિધ્યીકરણ.",
-            "tone": "green"
+            "tone": "green",
+            "source_page": ""
           },
           {
             "code": "M3",
             "title": "મજબૂત બેંક ક્રેડિટ અને ટ્રેડ ફાઇનાન્સ સુવિધાઓ",
             "body": "કંપની પાસે પૂરતા પ્રમાણમાં કાર્યશીલ મૂડી (Working Capital) અને બિન-ધિરાણ બેંક સુવિધાઓ (Letter of Credit) ઉપલબ્ધ છે.",
-            "tone": "black"
+            "tone": "black",
+            "source_page": ""
           },
           {
             "code": "M4",
             "title": "અનુભવી પ્રમોટર્સ અને મેનેજમેન્ટ ટીમ",
             "body": "પ્રમોટર્સ જિનેશ રતિકલાલ શેઠ અને ઉમંગ કેતન મહેતાના નેતૃત્વ હેઠળ કેમિકલ ઉદ્યોગમાં ઊંડી કુશળતા અને અનુભવ.",
-            "tone": "blue"
+            "tone": "blue",
+            "source_page": ""
           },
           {
             "code": "M5",
             "title": "આંતરરાષ્ટ્રીય સપ્લાયર સંબંધો",
             "body": "ચીન, યુરોપ અને અન્ય વૈશ્વિક બજારોમાંથી કાચો માલ મેળવવા માટે સ્થાપિત અને મજબૂત વૈશ્વિક સપ્લાયર નેટવર્ક.",
-            "tone": "green"
+            "tone": "green",
+            "source_page": ""
           }
         ],
         "risks": [
@@ -6092,43 +6249,50 @@
             "code": "R1",
             "title": "આયાત અને વૈશ્વિક સપ્લાય પર નિર્ભરતા (Risk Factor 2)",
             "body": "કંપની મોટાભાગે કેમિકલ ઇન્ટરમીડિયેટ્સની આયાત માટે ચીન અને અન્ય દેશો પર નિર્ભર છે; આયાત ખર્ચમાં વધારો અથવા વૈશ્વિક સપ્લાય શ્રૃંખલામાં અવરોધ માર્જિનને પ્રતિકૂળ અસર કરી શકે છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "code": "R2",
             "title": "ઊંચી આંકડાકીય આંતરદ્રષ્ટિ: લેટર્સ ઓફ ક્રેડિટ (LC) જોખમ",
             "body": "30 જૂન, 2026 સુધીમાં ₹1,986.61 કરોડ (અથવા મિલિયન) ના બિનઆરોગ્યપ્રદ/અસ્વીકૃત લેટર્સ ઓફ ક્રેડિટ (LC) છે, જે નેટ વર્થના 97.12% જેટલા છે; જો આ લિક્વિડેટ થાય તો નાણાકીય ભાર વધશે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "code": "R3",
             "title": "ઓછું ઓપરેટિંગ પ્રોફિટ માર્જિન (Risk Factor 29)",
             "body": "કંપનીનું પ્રોફિટ આફ્ટર ટેક્સ (PAT) કુલ આવકના માત્ર 2.04% (Fiscal 2026) અને 2.28% (Q1 FY27) જેટલું ઓછું છે, જે ડિસ્ટ્રિબ્યુશન બિઝનેસના નીચા માર્જિનને દર્શાવે છે.",
-            "tone": "amber"
+            "tone": "amber",
+            "source_page": ""
           },
           {
             "code": "R4",
             "title": "ઇનડાયરેક્ટ સેલ્સ પર ભારે અવરોધ (Risk Factor 12)",
             "body": "કંપનીનું 65.34% (Q1 FY27) અને 68.55% (Fiscal 2026) વેચાણ થર્ડ-પાર્ટી ટ્રેડર્સ અને ડિસ્ટ્રિબ્યુટર્સ દ્વારા થાય છે, જે ગ્રાહક સંબંધો ગુમાવવાનું જોખમ ઊભું કરે છે.",
-            "tone": "amber"
+            "tone": "amber",
+            "source_page": ""
           },
           {
             "code": "R5",
             "title": "દેવા અને ધિરાણમાં તીવ્ર વધારો (Risk Factor 17)",
             "body": "કંપનીનું કુલ દેવું ₹1,472.18 મિલિયન (માર્ચ 31, 2024) થી વધીને ₹2,993.55 મિલિયન (જૂન 30, 2026) થઈ ગયું છે, જે બે ગણો વધારો દર્શાવે છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "code": "R6",
             "title": "કાયદાકીય અને ટેક્સ વિવાદો (Risk Factor 8)",
             "body": "જૂન 30, 2026 સુધીમાં કુલ ₹2,101.63 મિલિયનના કન્ટેન્જન્ટ લાયબિલિટીઝ છે, જેમાં વિવાદિત ઇનકમ ટેક્સ અને GST માંગણીઓ (જેમ કે A.Y. 2018-19 માટે ₹66.08 મિલિયન) સામેલ છે.",
-            "tone": "red"
+            "tone": "red",
+            "source_page": ""
           },
           {
             "code": "R7",
             "title": "વરસોથી સ્ટેટસ્યુટરી ઓડિટર્સમાં વારંવાર ફેરફાર (Risk Factor 20)",
             "body": "છેલ્લા કેટલાક વર્ષોમાં કંપનીના સ્ટેટસ્યુટરી ઓડિટર્સ વારંવાર બદલાયા છે (દા.ત., Dharmesh B. Mehta, G.P. Kabadi, Dedhia & Associates, J.S. Bhalja), જે ઓડિટ સાતત્ય પર સવાલ ઊભો કરી શકે છે.",
-            "tone": "slate"
+            "tone": "slate",
+            "source_page": ""
           }
         ],
         "liabilities": [
@@ -6416,6 +6580,39 @@
         ],
         "disclaimer_extra": "લાઈવ પીયર MCap/P/E/P/B Screener.in (4 કંપનીઓ) પરથી અપડેટ કરેલ છે."
       },
+      "analysis_mode": "fast",
+      "accounting_checks": {
+        "ok": true,
+        "status": "ok",
+        "checked_count": 16,
+        "passed": [
+          "PBT−Tax=PAT (4/4)",
+          "EBITDA Tie-Out (4/4)",
+          "EBITDA→PBT (4/4)",
+          "Balance Sheet (4/4)"
+        ],
+        "warnings": [],
+        "errors": [],
+        "missing_fields": 0,
+        "badges": [
+          {
+            "label": "✓ PBT−Tax=PAT (4/4)",
+            "tone": "green"
+          },
+          {
+            "label": "✓ EBITDA Tie-Out (4/4)",
+            "tone": "green"
+          },
+          {
+            "label": "✓ EBITDA→PBT (4/4)",
+            "tone": "green"
+          },
+          {
+            "label": "✓ Balance Sheet (4/4)",
+            "tone": "green"
+          }
+        ]
+      },
       "computed": {
         "ipo": {
           "cap_price": 153.0,
@@ -6433,7 +6630,7 @@
             "is_stub": true,
             "days": 91,
             "total_income_cr": 1188.11,
-            "gross_margin": 8.949212205317401,
+            "gross_margin": 4.255445175921065,
             "ebitda_margin": 3.315337880146897,
             "pat_margin_ti": 2.2817752564998193,
             "pat_margin_rev": 2.293997190678468,
@@ -6450,9 +6647,9 @@
             "eps_pre_ann": 14.19554988092847,
             "nav_pre": 26.703655352480418,
             "deb_days": 44.47740696237879,
-            "inv_days": 12.42008512852921,
-            "pay_days": 41.56998940540139,
-            "ccc_days": 15.327502685506609,
+            "inv_days": 11.811204694694608,
+            "pay_days": 39.53206833467375,
+            "ccc_days": 16.756543322399644,
             "lc_pct": 44.28123855637384
           },
           {
@@ -6460,7 +6657,7 @@
             "is_stub": false,
             "days": 365,
             "total_income_cr": 2211.26,
-            "gross_margin": 5.458158071028514,
+            "gross_margin": 5.457246631090127,
             "ebitda_margin": 3.323110015357763,
             "pat_margin_ti": 2.042274540307336,
             "pat_margin_rev": 2.0580313808770785,
@@ -6477,9 +6674,9 @@
             "eps_pre_ann": 5.895561357702349,
             "nav_pre": 23.16710182767624,
             "deb_days": 61.944192532572586,
-            "inv_days": 36.22271710627796,
-            "pay_days": 61.9452799629801,
-            "ccc_days": 36.22162967587044,
+            "inv_days": 36.22236790097273,
+            "pay_days": 61.94468277916494,
+            "ccc_days": 36.22187765438037,
             "lc_pct": 0.0
           },
           {
@@ -6487,7 +6684,7 @@
             "is_stub": false,
             "days": 365,
             "total_income_cr": 1636.07,
-            "gross_margin": 3.797818065728155,
+            "gross_margin": 3.7370382421738233,
             "ebitda_margin": 2.176408833334357,
             "pat_margin_ti": 0.8734345107483176,
             "pat_margin_rev": 0.8773168470620015,
@@ -6504,9 +6701,9 @@
             "eps_pre_ann": 1.8655352480417753,
             "nav_pre": 17.27023498694517,
             "deb_days": 82.2848302155535,
-            "inv_days": 12.270943285448986,
-            "pay_days": 63.04814387001665,
-            "ccc_days": 31.507629630985825,
+            "inv_days": 12.263195489680859,
+            "pay_days": 63.00833567182836,
+            "ccc_days": 31.53969003340599,
             "lc_pct": 0.0
           },
           {
@@ -6514,7 +6711,7 @@
             "is_stub": false,
             "days": 365,
             "total_income_cr": 1497.33,
-            "gross_margin": 4.026426990408491,
+            "gross_margin": 4.035817291568856,
             "ebitda_margin": 1.986719431216044,
             "pat_margin_ti": 1.069236574435829,
             "pat_margin_rev": 1.0738480112683615,
@@ -6531,9 +6728,9 @@
             "eps_pre_ann": 2.0900783289817233,
             "nav_pre": 14.174934725848564,
             "deb_days": 74.61335434972163,
-            "inv_days": 18.787346160028516,
-            "pay_days": 57.216588509088886,
-            "ccc_days": 36.184112000661266,
+            "inv_days": 18.789184542156804,
+            "pay_days": 57.22218727502743,
+            "ccc_days": 36.180351616851006,
             "lc_pct": 0.0
           }
         ],
@@ -6653,12 +6850,10 @@
     "price_band_high": 106.0,
     "issue_size_cr": 435.0,
     "gmp_text": "~₹5.47 (+5.2%)",
-    "source_filename": "oswal_cables_ltd_mainboard_rhp_1797900332.pdf",
-    "source_pdf_rel": "",
-    "html_rel": "backend/data/reports/demo-oswal-cables-2026_oswal_cables.html",
-    "pdf_rel": "backend/data/reports/demo-oswal-cables-2026_oswal_cables.pdf",
+    "source_pdf_path": null,
+    "html_path": "data/reports/demo-oswal-cables-2026_oswal_cables.html",
+    "pdf_path": "data/reports/demo-oswal-cables-2026_oswal_cables.pdf",
     "model_used": "Verified Blueprint Demo",
-    "is_demo": true,
     "report_data": {
       "snapshot": {
         "company_name_gu": "ઓસ્વાલ કેબલ્સ લિમિટેડ",

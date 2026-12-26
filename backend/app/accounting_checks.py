@@ -1,8 +1,8 @@
 """Deterministic Accounting Cross-Check Engine.
 Verifies extracted Restated Financial Statements mathematically:
-  1. PBT − Tax ≈ PAT (tolerance: max(₹0.75 Cr, 3% of |PBT|))
-  2. Revenue − COGS − Employee − Other Exp ≈ EBITDA (tolerance: max(₹1.0 Cr, 4% of Revenue))
-  3. EBITDA − D&A − Finance Cost + Other Income ≈ PBT (tolerance: max(₹1.0 Cr, 4% of Revenue))
+  1. PBT − Tax + Share of Associates ≈ PAT (tolerance: max(₹0.75 Cr, 4% of |PBT|))
+  2. Revenue − Excise Duty − COGS − Employee − Other Exp ≈ EBITDA (tolerance: max(₹1.0 Cr, 4.5% of Revenue))
+  3. EBITDA − D&A − Finance Cost + Other Income ≈ PBT (excl. Associates/JV) (tolerance: max(₹1.0 Cr, 4.5% of Revenue))
   4. Balance Sheet: Total Assets ≈ Net Worth + Total Liabilities (when reported)
      OR sanity check that Total Assets >= Net Worth + Debt − Cash when liabilities not separated.
   5. Unit/Scale Guard: flags absurd EBITDA margin (>85%) or absurdly low P/E (<4.5x on large growth IPO).
@@ -49,6 +49,8 @@ def run_accounting_checks(data: dict[str, Any]) -> dict[str, Any]:
         ebitda = _num(p.get("ebitda_cr"))
         da = _num(p.get("da_cr"))
         fc = _num(p.get("finance_cost_cr"))
+        excise = _num(p.get("excise_duty_cr")) or 0.0
+        assoc = _num(p.get("share_of_associates_cr")) or 0.0
         pbt = _num(p.get("pbt_cr"))
         tax = _num(p.get("tax_cr"))
         pat = _num(p.get("pat_cr"))
@@ -62,35 +64,39 @@ def run_accounting_checks(data: dict[str, Any]) -> dict[str, Any]:
             if fld is None:
                 missing_count += 1
 
-        # Check 1: PBT - Tax ≈ PAT
+        # Check 1: PBT - Tax + Share of Associates ≈ PAT
         if pbt is not None and tax is not None and pat is not None:
             pbt_checked += 1
-            expected_pat = pbt - tax
+            expected_pat = pbt - tax + assoc
             diff = abs(expected_pat - pat)
             tol = max(0.75, abs(pbt) * 0.04)
             if diff <= tol:
                 pbt_ok += 1
             else:
-                errors.append(f"{lbl}: PBT({pbt:.2f}) − Tax({tax:.2f}) = {expected_pat:.2f} ≠ PAT({pat:.2f}) [તફાવત ₹{diff:.2f} Cr]")
+                assoc_s = f" + Assoc({assoc:.2f})" if assoc else ""
+                errors.append(f"{lbl}: PBT({pbt:.2f}) − Tax({tax:.2f}){assoc_s} = {expected_pat:.2f} ≠ PAT({pat:.2f}) [તફાવત ₹{diff:.2f} Cr]")
 
-        # Check 2: Revenue - COGS - Employee - Other Exp ≈ EBITDA (excl. OI)
+        # Check 2: Revenue - Excise Duty - COGS - Employee - Other Exp ≈ EBITDA (excl. OI)
         if None not in (rev, cogs, emp, oth, ebitda) and rev > 0:
             ebitda_checked += 1
-            exp_eb = rev - cogs - emp - oth
+            exp_eb = rev - excise - cogs - emp - oth
             diff = abs(exp_eb - ebitda)
             tol = max(1.0, rev * 0.045)
             if diff <= tol:
                 ebitda_ok += 1
             else:
-                warnings.append(f"{lbl}: Rev−OpEx = {exp_eb:.2f} vs EBITDA {ebitda:.2f} [તફાવત ₹{diff:.2f} Cr]")
+                exc_s = f" − Excise({excise:.2f})" if excise else ""
+                warnings.append(f"{lbl}: Rev{exc_s}−OpEx = {exp_eb:.2f} vs EBITDA {ebitda:.2f} [તફાવત ₹{diff:.2f} Cr]")
 
-        # Check 3: EBITDA - D&A - Finance Cost + OI ≈ PBT
+        # Check 3: EBITDA - D&A - Finance Cost + OI ≈ PBT (pre-associate/exceptional)
         if None not in (ebitda, da, fc, pbt) and (rev or 0) > 0:
             bridge_checked += 1
             exp_pbt = ebitda - da - fc + (oi or 0.0)
             diff = abs(exp_pbt - pbt)
+            # Allow associate profit in PBT when company reports equity-method profit before PBT (e.g. Carlsberg)
+            diff_with_assoc = abs(exp_pbt + assoc - pbt)
             tol = max(1.0, (rev or 0) * 0.045)
-            if diff <= tol:
+            if min(diff, diff_with_assoc) <= tol:
                 bridge_ok += 1
             else:
                 warnings.append(f"{lbl}: EBITDA−D&A−Int+OI = {exp_pbt:.2f} vs PBT {pbt:.2f} [તફાવત ₹{diff:.2f} Cr]")
@@ -161,8 +167,22 @@ def run_accounting_checks(data: dict[str, Any]) -> dict[str, Any]:
     if sh_sum > 103.0 or (0 < sh_sum < 95.0):
         warnings.append(f"Pre-IPO શેરહોલ્ડિંગ સરવાળો {sh_sum:.1f}% (≈100% હોવો જોઈએ)")
 
+    total_checked = pbt_checked + ebitda_checked + bridge_checked + bs_checked
+    if total_checked == 0:
+        warnings.append("કોઈ નાણાકીય આંકડા ચકાસાયા નથી (NA — missing financials)")
+        badges.insert(0, {"label": "⚠ ચકાસણી: NA (આંકડા ઉપલબ્ધ નથી)", "tone": "amber"})
+        status = "unchecked"
+    elif errors:
+        status = "error"
+    elif warnings:
+        status = "warning"
+    else:
+        status = "ok"
+
     return {
-        "ok": len(errors) == 0,
+        "ok": total_checked > 0 and len(errors) == 0,
+        "status": status,
+        "checked_count": total_checked,
         "passed": passed,
         "warnings": warnings,
         "errors": errors,
