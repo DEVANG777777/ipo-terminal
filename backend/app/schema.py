@@ -90,6 +90,7 @@ class ObjectItem(BaseModel):
     share_pct: Optional[float] = None
     detail: str = ""
     color: str = "#0A0F1C"
+    source_page: str = ""
 
 
 class ShareholdingRow(BaseModel):
@@ -126,32 +127,34 @@ class FinancialPeriod(BaseModel):
     label: str  # e.g. "H1 FY27", "FY26", "FY25", "FY24"
     days: int = 365  # 183 for H1 stub, 365 for full FY
     is_stub: bool = False
-    revenue_cr: float = 0.0
-    other_income_cr: float = 0.0
-    cogs_cr: float = 0.0
-    employee_cr: float = 0.0
-    other_exp_cr: float = 0.0
-    ebitda_cr: float = 0.0  # excluding Other Income
-    da_cr: float = 0.0
-    finance_cost_cr: float = 0.0
-    pbt_cr: float = 0.0
-    tax_cr: float = 0.0
-    pat_cr: float = 0.0
-    net_worth_cr: float = 0.0
-    total_debt_cr: float = 0.0  # fund-based borrowings
-    cash_and_bank_cr: float = 0.0  # cash + other bank bal / margin FDs
-    total_assets_cr: float = 0.0
-    inventories_cr: float = 0.0
-    receivables_cr: float = 0.0
-    payables_cr: float = 0.0
-    lc_acceptances_cr: float = 0.0
-    cfo_cr: float = 0.0
-    capex_cr: float = 0.0  # positive number representing PPE/CWIP outflow
+    revenue_cr: Optional[float] = None
+    other_income_cr: Optional[float] = None
+    cogs_cr: Optional[float] = None
+    employee_cr: Optional[float] = None
+    other_exp_cr: Optional[float] = None
+    ebitda_cr: Optional[float] = None  # excluding Other Income
+    da_cr: Optional[float] = None
+    finance_cost_cr: Optional[float] = None
+    pbt_cr: Optional[float] = None
+    tax_cr: Optional[float] = None
+    pat_cr: Optional[float] = None
+    net_worth_cr: Optional[float] = None
+    total_debt_cr: Optional[float] = None  # fund-based borrowings
+    total_liabilities_cr: Optional[float] = None  # non-current + current liabilities (for A = E + L cross-check)
+    cash_and_bank_cr: Optional[float] = None  # cash + other bank bal / margin FDs
+    total_assets_cr: Optional[float] = None
+    inventories_cr: Optional[float] = None
+    receivables_cr: Optional[float] = None
+    payables_cr: Optional[float] = None
+    lc_acceptances_cr: Optional[float] = None
+    cfo_cr: Optional[float] = None
+    capex_cr: Optional[float] = None  # positive number representing PPE/CWIP outflow
     roe_reported_pct: Optional[float] = None
     roce_reported_pct: Optional[float] = None
     fixed_asset_turnover: Optional[float] = None
     current_ratio: Optional[float] = None
     dscr: Optional[float] = None
+    page_ref: str = ""
 
 
 class ForensicCard(BaseModel):
@@ -159,6 +162,7 @@ class ForensicCard(BaseModel):
     title: str
     body: str
     tone: str = "red"  # red | amber | blue | green
+    source_page: str = ""
 
 
 class FinancialsSection(BaseModel):
@@ -167,6 +171,7 @@ class FinancialsSection(BaseModel):
     footnote: str = ""
     nov_debt_note: str = ""
     red_flags: List[ForensicCard] = Field(default_factory=list)
+    page_refs: dict = Field(default_factory=dict)  # e.g. {"pnl": "p.97", "bs": "p.98", "cf": "p.99"}
 
 
 class SectorKpiCard(BaseModel):
@@ -262,6 +267,7 @@ class TextItem(BaseModel):
     title: str
     body: str
     tone: str = "blue"  # blue | black | green | red | amber | slate
+    source_page: str = ""
 
 
 class LiabilityBar(BaseModel):
@@ -376,4 +382,6 @@ class IPOReportData(BaseModel):
     anchor: AnchorSection = Field(default_factory=AnchorSection)
     brlm: BrlmSection = Field(default_factory=BrlmSection)
     verdict: VerdictSection = Field(default_factory=VerdictSection)
+    analysis_mode: str = "fast"  # fast | deep
+    accounting_checks: dict = Field(default_factory=dict)  # Deterministic A=E+L, PBT-Tax=PAT checks
     computed: dict = Field(default_factory=dict)  # Filled deterministically by calculations.py

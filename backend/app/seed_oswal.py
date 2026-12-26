@@ -304,7 +304,62 @@ def get_oswal_seed_data() -> dict:
     }
 
 
+def ensure_all_seed_reports() -> None:
+    """Seeds all sanitized reports from backend/data/seed_reports.json on fresh clones (ZERO API keys)."""
+    import json
+    seed_file = PROJECT_ROOT / "backend" / "data" / "seed_reports.json"
+    if not seed_file.exists():
+        return
+    try:
+        items = json.loads(seed_file.read_text(encoding="utf-8"))
+    except Exception:
+        return
+    for item in items:
+        rid = item.get("id")
+        if not rid or get_report(rid):
+            continue
+        html_abs = str(PROJECT_ROOT / item["html_rel"]) if item.get("html_rel") else None
+        pdf_abs = str(PROJECT_ROOT / item["pdf_rel"]) if item.get("pdf_rel") else None
+        src_abs = str(PROJECT_ROOT / item["source_pdf_rel"]) if item.get("source_pdf_rel") else ""
+        if html_abs and not Path(html_abs).exists():
+            html_abs = None
+        if pdf_abs and not Path(pdf_abs).exists():
+            pdf_abs = None
+        if src_abs and not Path(src_abs).exists():
+            src_abs = ""
+        try:
+            create_report_job(
+                company_name=item.get("company_name") or "IPO",
+                slug=item.get("slug") or "ipo",
+                category=item.get("category") or "Mainboard",
+                document_type=item.get("document_type") or "RHP",
+                source_filename=item.get("source_filename") or "",
+                source_pdf_path=src_abs,
+                model_used=item.get("model_used") or "Seeded Report",
+                report_id=rid,
+                is_demo=bool(item.get("is_demo")),
+            )
+            update_report(
+                rid,
+                status="completed",
+                progress=100,
+                stage_message=item.get("stage_message") or "વેરિફાઈડ રિપોર્ટ તૈયાર છે!",
+                verdict_label=item.get("verdict_label"),
+                verdict_badge=item.get("verdict_badge"),
+                price_band_low=item.get("price_band_low"),
+                price_band_high=item.get("price_band_high"),
+                issue_size_cr=item.get("issue_size_cr"),
+                gmp_text=item.get("gmp_text"),
+                html_path=html_abs,
+                pdf_path=pdf_abs,
+                report_json=json.dumps(item.get("report_data") or {}, ensure_ascii=False),
+            )
+        except Exception:
+            continue
+
+
 def ensure_demo_seeded() -> None:
+    ensure_all_seed_reports()
     if get_report(DEMO_ID):
         return
     report_obj = IPOReportData.model_validate(get_oswal_seed_data())

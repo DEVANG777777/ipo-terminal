@@ -117,6 +117,7 @@ async def api_analyze_drhp(
     file: UploadFile = File(...),
     category: str = Form("Mainboard"),
     document_type: str = Form("DRHP"),
+    analysis_mode: str = Form("fast"),
     company_name: str = Form(""),
     model: str = Form(""),
     price_band_low: Optional[str] = Form(None),
@@ -162,6 +163,7 @@ async def api_analyze_drhp(
     overrides = {
         "category": category if category in ("Mainboard", "SME") else "Mainboard",
         "document_type": document_type if document_type in ("DRHP", "RHP") else "DRHP",
+        "analysis_mode": analysis_mode if analysis_mode in ("fast", "deep") else "fast",
         "company_name": company_name.strip(),
         "price_band_low": _to_float(price_band_low),
         "price_band_high": _to_float(price_band_high),

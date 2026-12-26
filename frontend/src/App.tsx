@@ -46,7 +46,8 @@ export default function App() {
   const [upCompany, setUpCompany] = useState('')
   const [upCategory, setUpCategory] = useState<'Mainboard' | 'SME'>('Mainboard')
   const [upDocType, setUpDocType] = useState<'DRHP' | 'RHP'>('DRHP')
-  const [upModel, setUpModel] = useState('gemini-helium')
+  const [upMode, setUpMode] = useState<'fast' | 'deep'>('fast')
+  const [upModel, setUpModel] = useState('gemini-3.5-flash-lite')
   const [upLow, setUpLow] = useState('')
   const [upHigh, setUpHigh] = useState('')
   const [upLot, setUpLot] = useState('')
@@ -178,6 +179,7 @@ export default function App() {
       fd.append('file', file)
       fd.append('category', upCategory)
       fd.append('document_type', upDocType)
+      fd.append('analysis_mode', upMode)
       fd.append('company_name', upCompany)
       fd.append('model', upModel)
       if (upLow) fd.append('price_band_low', upLow)
@@ -608,6 +610,13 @@ export default function App() {
                       <select value={upDocType} onChange={(e) => setUpDocType(e.target.value as 'DRHP' | 'RHP')}>
                         <option value="DRHP">DRHP (Draft Red Herring Prospectus)</option>
                         <option value="RHP">RHP (Red Herring Prospectus)</option>
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label>વિશ્લેષણ મોડ (Fast vs Deep Forensic)</label>
+                      <select value={upMode} onChange={(e) => setUpMode(e.target.value as 'fast' | 'deep')}>
+                        <option value="fast">⚡ Fast Mode (~45–60s • Tables + Cross-Check • ઓછો Quota)</option>
+                        <option value="deep">🔬 Deep Mode (~90–180s • Full TOC + Zero Cut + 2-Step Forensic)</option>
                       </select>
                     </div>
                     <div className="field">

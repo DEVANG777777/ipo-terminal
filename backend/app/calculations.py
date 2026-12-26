@@ -149,46 +149,68 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         cagr_ebitda = _cagr(oldest_fy.ebitda_cr, newest_fy.ebitda_cr, n_years)
         cagr_pat = _cagr(oldest_fy.pat_cr, newest_fy.pat_cr, n_years)
 
-    cum_cfo = sum(p.cfo_cr for p in periods)
-    cum_pat = sum(p.pat_cr for p in periods)
-    cum_cfo_pat_pct = (_safe_div(cum_cfo, cum_pat) or 0.0) * 100.0 if cum_pat else None
+    cum_cfo_vals = [p.cfo_cr for p in periods if p.cfo_cr is not None]
+    cum_pat_vals = [p.pat_cr for p in periods if p.pat_cr is not None]
+    cum_cfo = sum(cum_cfo_vals) if cum_cfo_vals else None
+    cum_pat = sum(cum_pat_vals) if cum_pat_vals else None
+    cum_cfo_pat_pct = (_safe_div(cum_cfo, cum_pat) * 100.0) if (cum_cfo is not None and cum_pat) else None
 
     for p in periods:
-        tot_inc = p.revenue_cr + p.other_income_cr
-        gross_margin = (_safe_div(p.revenue_cr - p.cogs_cr, p.revenue_cr) * 100.0) if p.revenue_cr else None
-        ebitda_margin = (_safe_div(p.ebitda_cr, p.revenue_cr) * 100.0) if p.revenue_cr else None
-        pat_margin_ti = (_safe_div(p.pat_cr, tot_inc) * 100.0) if tot_inc else None
-        pat_margin_rev = (_safe_div(p.pat_cr, p.revenue_cr) * 100.0) if p.revenue_cr else None
-        eff_tax = (_safe_div(p.tax_cr, p.pbt_cr) * 100.0) if p.pbt_cr > 0 else None
-        net_debt = round(p.total_debt_cr - p.cash_and_bank_cr, 2)
-        de = _safe_div(p.total_debt_cr, p.net_worth_cr) if p.net_worth_cr > 0 else None
-        ebit = p.ebitda_cr - p.da_cr
-        icr = _safe_div(ebit, p.finance_cost_cr) if p.finance_cost_cr > 0 else None
-        fcf = round(p.cfo_cr - abs(p.capex_cr), 2)
-        cfo_pat = (_safe_div(p.cfo_cr, p.pat_cr) * 100.0) if p.pat_cr > 0 else None
+        rev = p.revenue_cr
+        oi = p.other_income_cr
+        cogs = p.cogs_cr
+        ebitda = p.ebitda_cr
+        da = p.da_cr
+        fc = p.finance_cost_cr
+        pbt = p.pbt_cr
+        tax = p.tax_cr
+        pat = p.pat_cr
+        nw = p.net_worth_cr
+        debt = p.total_debt_cr
+        cash = p.cash_and_bank_cr
+        assets = p.total_assets_cr
+        rec = p.receivables_cr
+        inv = p.inventories_cr
+        pay = p.payables_cr
+        lc = p.lc_acceptances_cr
+        cfo = p.cfo_cr
+        capex = p.capex_cr
+
+        tot_inc = (rev + (oi or 0.0)) if rev is not None else None
+        gross_margin = (_safe_div(rev - cogs, rev) * 100.0) if (rev and cogs is not None) else None
+        ebitda_margin = (_safe_div(ebitda, rev) * 100.0) if (rev and ebitda is not None) else None
+        pat_margin_ti = (_safe_div(pat, tot_inc) * 100.0) if (tot_inc and pat is not None) else None
+        pat_margin_rev = (_safe_div(pat, rev) * 100.0) if (rev and pat is not None) else None
+        eff_tax = (_safe_div(tax, pbt) * 100.0) if (pbt is not None and pbt > 0 and tax is not None) else None
+        net_debt = round(debt - (cash or 0.0), 2) if debt is not None else None
+        de = _safe_div(debt, nw) if (debt is not None and nw is not None and nw > 0) else None
+        ebit = (ebitda - (da or 0.0)) if ebitda is not None else None
+        icr = _safe_div(ebit, fc) if (ebit is not None and fc is not None and fc > 0) else None
+        fcf = round(cfo - abs(capex or 0.0), 2) if cfo is not None else None
+        cfo_pat = (_safe_div(cfo, pat) * 100.0) if (cfo is not None and pat is not None and pat > 0) else None
         roe = p.roe_reported_pct if p.roe_reported_pct is not None else (
-            (_safe_div(p.pat_cr, p.net_worth_cr) * 100.0) if p.net_worth_cr > 0 else None
+            (_safe_div(pat, nw) * 100.0) if (pat is not None and nw is not None and nw > 0) else None
         )
-        cap_emp = p.net_worth_cr + p.total_debt_cr - p.cash_and_bank_cr
+        cap_emp = (nw + debt - (cash or 0.0)) if (nw is not None and debt is not None) else None
         roce = p.roce_reported_pct if p.roce_reported_pct is not None else (
-            (_safe_div(ebit, cap_emp) * 100.0) if cap_emp > 0 else None
+            (_safe_div(ebit, cap_emp) * 100.0) if (ebit is not None and cap_emp is not None and cap_emp > 0) else None
         )
         ann_mult = (365.0 / p.days) if (p.is_stub and p.days > 0) else 1.0
-        asset_turn = _safe_div(p.revenue_cr * ann_mult, p.total_assets_cr) if p.total_assets_cr > 0 else None
-        eps_pre = _safe_div(p.pat_cr, pre_shares_cr) if pre_shares_cr else None
-        nav_pre = _safe_div(p.net_worth_cr, pre_shares_cr) if pre_shares_cr else None
+        asset_turn = _safe_div(rev * ann_mult, assets) if (rev is not None and assets is not None and assets > 0) else None
+        eps_pre = _safe_div(pat, pre_shares_cr) if (pat is not None and pre_shares_cr) else None
+        nav_pre = _safe_div(nw, pre_shares_cr) if (nw is not None and pre_shares_cr) else None
 
-        deb_days = (_safe_div(p.receivables_cr, p.revenue_cr) or 0.0) * p.days if p.revenue_cr > 0 else 0.0
-        inv_days = (_safe_div(p.inventories_cr, p.cogs_cr) or 0.0) * p.days if p.cogs_cr > 0 else 0.0
-        pay_days = (_safe_div(p.payables_cr, p.cogs_cr) or 0.0) * p.days if p.cogs_cr > 0 else 0.0
+        deb_days = (_safe_div(rec, rev) or 0.0) * p.days if (rec is not None and rev and rev > 0) else 0.0
+        inv_days = (_safe_div(inv, cogs) or 0.0) * p.days if (inv is not None and cogs and cogs > 0) else 0.0
+        pay_days = (_safe_div(pay, cogs) or 0.0) * p.days if (pay is not None and cogs and cogs > 0) else 0.0
         ccc = deb_days + inv_days - pay_days
-        lc_pct = (_safe_div(p.lc_acceptances_cr, p.payables_cr) * 100.0) if p.payables_cr > 0 else 0.0
+        lc_pct = (_safe_div(lc, pay) * 100.0) if (lc is not None and pay and pay > 0) else 0.0
 
         period_metrics.append({
             "label": p.label,
             "is_stub": p.is_stub,
             "days": p.days,
-            "total_income_cr": round(tot_inc, 2),
+            "total_income_cr": round(tot_inc, 2) if tot_inc is not None else None,
             "gross_margin": gross_margin,
             "ebitda_margin": ebitda_margin,
             "pat_margin_ti": pat_margin_ti,
@@ -218,8 +240,8 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         "rev_pct": cagr_rev,
         "ebitda_pct": cagr_ebitda,
         "pat_pct": cagr_pat,
-        "cum_cfo_cr": round(cum_cfo, 2),
-        "cum_pat_cr": round(cum_pat, 2),
+        "cum_cfo_cr": round(cum_cfo, 2) if cum_cfo is not None else None,
+        "cum_pat_cr": round(cum_pat, 2) if cum_pat is not None else None,
         "cum_cfo_pat_pct": cum_cfo_pat_pct,
     }
 
@@ -228,9 +250,9 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
     total_repay_cr = 0.0
     total_pretax_save = 0.0
     repay_rows = []
-    latest_fy_pat = full_fys[0].pat_cr if full_fys else None
+    latest_fy_pat = full_fys[0].pat_cr if (full_fys and full_fys[0].pat_cr is not None) else None
     stub_period = periods[0] if (periods and periods[0].is_stub) else None
-    ann_stub_pat = (stub_period.pat_cr * (365.0 / stub_period.days)) if (stub_period and stub_period.days > 0) else None
+    ann_stub_pat = (stub_period.pat_cr * (365.0 / stub_period.days)) if (stub_period and stub_period.pat_cr is not None and stub_period.days > 0) else None
 
     for dr in report.verdict.debt_repayments:
         pretax = dr.amount_cr * dr.interest_rate_pct / 100.0
@@ -263,30 +285,30 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
     # 4. Post-IPO Valuation Multiples (@ Cap Price)
     latest_p = periods[0] if periods else None
     fy_p = full_fys[0] if full_fys else latest_p
-    post_nw_cr = (latest_p.net_worth_cr + fresh_cr) if latest_p else None
+    post_nw_cr = (latest_p.net_worth_cr + fresh_cr) if (latest_p and latest_p.net_worth_cr is not None) else None
     post_nav = _safe_div(post_nw_cr, post_shares_cr) if (post_nw_cr and post_shares_cr) else None
-    post_debt_cr = max(0.0, latest_p.total_debt_cr - total_repay_cr) if latest_p else None
+    post_debt_cr = max(0.0, latest_p.total_debt_cr - total_repay_cr) if (latest_p and latest_p.total_debt_cr is not None) else None
     post_de = _safe_div(post_debt_cr, post_nw_cr) if (post_debt_cr is not None and post_nw_cr and post_nw_cr > 0) else None
-    post_net_debt_cr = (post_debt_cr - latest_p.cash_and_bank_cr) if (post_debt_cr is not None and latest_p) else None
+    post_net_debt_cr = (post_debt_cr - (latest_p.cash_and_bank_cr or 0.0)) if (post_debt_cr is not None and latest_p) else None
     post_ev_cr = (post_mcap_cr + post_net_debt_cr) if (post_mcap_cr is not None and post_net_debt_cr is not None) else None
 
-    pe_fy_post = _safe_div(post_mcap_cr, fy_p.pat_cr) if (post_mcap_cr and fy_p and fy_p.pat_cr > 0) else None
-    pe_fy_pre = _safe_div(cap_price, _safe_div(fy_p.pat_cr, pre_shares_cr)) if (cap_price and fy_p and fy_p.pat_cr > 0 and pre_shares_cr) else None
-    ev_ebitda_fy = _safe_div(post_ev_cr, fy_p.ebitda_cr) if (post_ev_cr and fy_p and fy_p.ebitda_cr > 0) else None
-    mcap_sales_fy = _safe_div(post_mcap_cr, fy_p.revenue_cr) if (post_mcap_cr and fy_p and fy_p.revenue_cr > 0) else None
+    pe_fy_post = _safe_div(post_mcap_cr, fy_p.pat_cr) if (post_mcap_cr and fy_p and fy_p.pat_cr is not None and fy_p.pat_cr > 0) else None
+    pe_fy_pre = _safe_div(cap_price, _safe_div(fy_p.pat_cr, pre_shares_cr)) if (cap_price and fy_p and fy_p.pat_cr is not None and fy_p.pat_cr > 0 and pre_shares_cr) else None
+    ev_ebitda_fy = _safe_div(post_ev_cr, fy_p.ebitda_cr) if (post_ev_cr and fy_p and fy_p.ebitda_cr is not None and fy_p.ebitda_cr > 0) else None
+    mcap_sales_fy = _safe_div(post_mcap_cr, fy_p.revenue_cr) if (post_mcap_cr and fy_p and fy_p.revenue_cr is not None and fy_p.revenue_cr > 0) else None
 
     ann_stub_rev = ann_stub_ebitda = pe_stub_post = pe_stub_pre = ev_ebitda_stub = mcap_sales_stub = None
     if stub_period and stub_period.days > 0:
         mult = 365.0 / stub_period.days
-        ann_stub_rev = stub_period.revenue_cr * mult
-        ann_stub_ebitda = stub_period.ebitda_cr * mult
+        ann_stub_rev = (stub_period.revenue_cr * mult) if stub_period.revenue_cr is not None else None
+        ann_stub_ebitda = (stub_period.ebitda_cr * mult) if stub_period.ebitda_cr is not None else None
         pe_stub_post = _safe_div(post_mcap_cr, ann_stub_pat) if (post_mcap_cr and ann_stub_pat and ann_stub_pat > 0) else None
         pre_eps_ann = _safe_div(ann_stub_pat, pre_shares_cr) if (ann_stub_pat and pre_shares_cr) else None
         pe_stub_pre = _safe_div(cap_price, pre_eps_ann) if (cap_price and pre_eps_ann and pre_eps_ann > 0) else None
         ev_ebitda_stub = _safe_div(post_ev_cr, ann_stub_ebitda) if (post_ev_cr and ann_stub_ebitda and ann_stub_ebitda > 0) else None
         mcap_sales_stub = _safe_div(post_mcap_cr, ann_stub_rev) if (post_mcap_cr and ann_stub_rev and ann_stub_rev > 0) else None
 
-    pb_pre = _safe_div(cap_price, _safe_div(latest_p.net_worth_cr, pre_shares_cr)) if (cap_price and latest_p and pre_shares_cr and latest_p.net_worth_cr > 0) else None
+    pb_pre = _safe_div(cap_price, _safe_div(latest_p.net_worth_cr, pre_shares_cr)) if (cap_price and latest_p and pre_shares_cr and latest_p.net_worth_cr is not None and latest_p.net_worth_cr > 0) else None
     pb_post = _safe_div(cap_price, post_nav) if (cap_price and post_nav and post_nav > 0) else None
 
     calc["valuation"] = {
@@ -486,4 +508,7 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
                 sc.tone = "red"
 
     report.computed = calc
+    # 10. Deterministic Accounting Cross-Checks (PBT-Tax=PAT, EBITDA tie-out, BS sanity, Unit check)
+    from .accounting_checks import run_accounting_checks
+    report.accounting_checks = run_accounting_checks(report.model_dump())
     return report
