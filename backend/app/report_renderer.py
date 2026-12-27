@@ -1212,7 +1212,7 @@ def render_report_html(report: IPOReportData) -> str:
           <tr><td><strong>Pre-IPO શેર</strong></td><td class="r">{f"{s.pre_ipo_shares_cr:.2f} Cr" if s.pre_ipo_shares_cr else "NA"}</td></tr>
           <tr><td><strong>Fresh Issue / OFS</strong></td><td class="r">{_fmt_cr(s.fresh_issue_cr,1)} / {_fmt_cr(s.ofs_amount_cr,1)}</td></tr>
           <tr><td><strong>Post-IPO શેર</strong></td><td class="r">{f"{ipo['post_shares_cr']:.2f} Cr" if ipo.get("post_shares_cr") else "NA"}</td></tr>
-          <tr><td><strong>Promoter + PG</strong></td><td class="r">{sh.promoter_pre_pct+sh.pg_pre_pct:.1f}% → {f"{(sh.promoter_post_pct or 0)+(sh.pg_post_pct or 0):.1f}%" if sh.promoter_post_pct is not None else "TBD"}</td></tr>
+          <tr><td><strong>Promoter + PG</strong></td><td class="r">{f"{sh.promoter_pre_pct+sh.pg_pre_pct:.1f}%" if (sh.promoter_pre_pct + sh.pg_pre_pct + sh.public_pre_pct) > 0 else "TBD"} → {f"{(sh.promoter_post_pct or 0)+(sh.pg_post_pct or 0):.1f}%" if sh.promoter_post_pct is not None else "TBD"}</td></tr>
           <tr><td><strong>Pre-IPO ડીલ</strong></td><td class="r">{_e(s.pre_ipo_secondary_note or "NA")}</td></tr>
           <tr><td><strong>ક્રેડિટ રેટિંગ</strong></td><td class="r"><span class="pill p-blue">{_e(s.credit_rating)}</span></td></tr>
         </tbody></table>
@@ -1268,7 +1268,7 @@ def render_report_html(report: IPOReportData) -> str:
     </div>
     <div class="card"><div class="sub-hdr"><span>👥 પ્રમોટર્સ &amp; શેરહોલ્ડિંગ</span></div>
       <div style="font-size:8.4px;color:var(--muted);margin-bottom:6px;">{prom_bullets}</div>
-      <div style="font-size:8.2px;font-weight:700;margin-bottom:2px;">Pre-IPO (Promoter+PG: {sh.promoter_pre_pct+sh.pg_pre_pct:.1f}% | Public: {sh.public_pre_pct:.1f}%)</div>
+      <div style="font-size:8.2px;font-weight:700;margin-bottom:2px;">Pre-IPO (Promoter+PG: {f"{sh.promoter_pre_pct+sh.pg_pre_pct:.1f}%" if (sh.promoter_pre_pct + sh.pg_pre_pct + sh.public_pre_pct) > 0 else "TBD"} | Public: {f"{sh.public_pre_pct:.1f}%" if (sh.promoter_pre_pct + sh.pg_pre_pct + sh.public_pre_pct) > 0 else "TBD"})</div>
       <div class="bar-track" style="height:10px;margin-bottom:5px;">
         <div class="bar-fill" style="width:{sh.promoter_pre_pct}%;background:#0A0F1C;"></div>
         <div class="bar-fill" style="width:{sh.pg_pre_pct}%;background:#1D4ED8;"></div>

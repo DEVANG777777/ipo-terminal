@@ -363,6 +363,25 @@ def main() -> None:
 
     print("[PASS] Round-5 regression suite (Final/nominal GMP, ambiguous OFS=NA, empty shareholding=NA)")
 
+    # 6c. Round-6 regression tests (OFS in ₹ Cr without share count, missing public_pre_pct w/ promoter<99.5% -> NA)
+    ofs_amt_only = IPOReportData(
+        snapshot=Snapshot(company_name_gu="ટેસ્ટ", company_name_en="OfsAmt Co", pre_ipo_shares_cr=10.0, price_band_high=100.0, ofs_amount_cr=200.0),
+        business=BusinessSection(shareholding=ShareholdingRow(promoter_pre_pct=100.0, pg_pre_pct=0.0, public_pre_pct=0.0)),
+    )
+    oa_sh = compute_all_metrics(ofs_amt_only).business.shareholding
+    if oa_sh.promoter_post_pct != 80.0 or oa_sh.public_post_pct != 20.0:
+        failures.append(f"Round-6 OFS ₹ Cr only failed: prom={oa_sh.promoter_post_pct} pub={oa_sh.public_post_pct}")
+
+    missing_pub = IPOReportData(
+        snapshot=Snapshot(company_name_gu="ટેસ્ટ", company_name_en="MissPub Co", pre_ipo_shares_cr=10.0, ofs_shares_cr=2.0),
+        business=BusinessSection(shareholding=ShareholdingRow(promoter_pre_pct=50.0, pg_pre_pct=0.0, public_pre_pct=0.0)),
+    )
+    mp_sh = compute_all_metrics(missing_pub).business.shareholding
+    if mp_sh.promoter_post_pct is not None or mp_sh.public_post_pct is not None:
+        failures.append(f"Round-6 missing public_pre guessed seller: prom={mp_sh.promoter_post_pct} pub={mp_sh.public_post_pct}")
+
+    print("[PASS] Round-6 regression suite (OFS ₹ Cr -> 80%/20%, promoter<99.5% missing public -> NA)")
+
     # 7. ALWAYS-RUN Real PDF & Available Sample Checks (works even when the 5 large RHPs are removed!)
     import pymupdf
     import tempfile

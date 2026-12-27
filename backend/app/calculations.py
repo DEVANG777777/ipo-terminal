@@ -170,13 +170,14 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         sh.pg_post_pct = None if sh.pg_post_pct == 0 else sh.pg_post_pct
         sh.public_post_pct = None if sh.public_post_pct == 0 else sh.public_post_pct
     elif (sh.promoter_post_pct is None or sh.pg_post_pct is None) and pre_shares_cr and post_shares_cr:
-        ofs_sh = max(0.0, snap.ofs_shares_cr or 0.0)
-        public_pre = max(0.0, sh.public_pre_pct or 0.0)
-        if ofs_sh > 0 and public_pre > 0:
-            # Seller is ambiguous when public/PE/VC shareholders also exist and post-IPO % wasn't extracted -> keep NA!
+        # Derive OFS share count from ₹ amount / cap_price when ofs_shares_cr wasn't explicitly extracted!
+        ofs_sh = max(0.0, snap.ofs_shares_cr or (_safe_div(ofs_amt_cr, cap_price) if (ofs_amt_cr and cap_price and cap_price > 0) else 0.0))
+        prom_pg_pre = (sh.promoter_pre_pct or 0.0) + (sh.pg_pre_pct or 0.0)
+        if ofs_sh > 0 and prom_pg_pre < 99.5:
+            # Seller is ambiguous whenever non-promoter shareholders exist OR public % wasn't extracted -> keep NA!
             pass
         else:
-            # Exact math: either pure Fresh Issue (ofs_sh == 0) OR 100% Promoter+PG pre-IPO (so seller must be Promoter/PG!)
+            # Exact math: either pure Fresh Issue (ofs_sh == 0) OR ~100% Promoter+PG pre-IPO (seller must be Promoter/PG!)
             prom_sh = pre_shares_cr * (sh.promoter_pre_pct or 0.0) / 100.0
             pg_sh = pre_shares_cr * (sh.pg_pre_pct or 0.0) / 100.0
             ofs_from_pg = min(pg_sh, ofs_sh)

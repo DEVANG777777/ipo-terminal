@@ -270,6 +270,7 @@ class ManualInputValidationTests(unittest.TestCase):
 
         with patch("app.main.get_report", return_value=fake_report), \
              patch("app.main.get_setting", return_value=""), \
+             patch("app.main.os.getenv", return_value=""), \
              patch("app.gemini_pipeline.enrich_missing_from_internet", side_effect=lambda d, *_: d), \
              patch("app.main.render_html_to_pdf", return_value=Path("x.pdf")), \
              patch("app.main.update_report", side_effect=_fake_update), \
