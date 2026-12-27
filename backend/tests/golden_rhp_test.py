@@ -340,6 +340,89 @@ def main() -> None:
 
     print("[PASS] Round-4 regression suite (GMP listing price/premium %, stale gmp_value clear)")
 
+    # 7. ALWAYS-RUN Real PDF & Available Sample Checks (works even when the 5 large RHPs are removed!)
+    import pymupdf
+    import tempfile
+
+    # 7a. Oswal Cables verified demo report + real 10-page generated PDF smoke check
+    oswal_rep = get_report(DEMO_ID)
+    if not oswal_rep or not oswal_rep.get("report_data"):
+        failures.append("Oswal demo report missing from DB")
+    else:
+        oswal_obj = compute_all_metrics(IPOReportData.model_validate(oswal_rep["report_data"]))
+        o_ac = run_accounting_checks(oswal_obj.model_dump())
+        if not o_ac["ok"] or o_ac["status"] not in ("ok", "warning"):
+            failures.append(f"Oswal demo AC failed: {o_ac}")
+        o_ipo = oswal_obj.computed.get("ipo", {})
+        if o_ipo.get("est_listing_price") is None or o_ipo.get("gmp_premium_pct") is None:
+            failures.append(f"Oswal demo missing GMP est_listing_price/premium: {o_ipo}")
+        o_pdf = oswal_rep.get("pdf_path")
+        if o_pdf and Path(o_pdf).exists():
+            d_o = pymupdf.open(o_pdf)
+            o_pages = len(d_o)
+            o_chars = sum(len(pg.get_text("text") or "") for pg in d_o)
+            d_o.close()
+            if o_pages != 10 or o_chars < 5000:
+                failures.append(f"Oswal demo PDF unexpected: pages={o_pages} chars={o_chars}")
+            else:
+                print(f"[PASS] Oswal demo verified: PDF {o_pages} pages ({o_chars:,} chars) | AC={o_ac['status']} | Est Listing=₹{o_ipo['est_listing_price']}")
+        else:
+            failures.append(f"Oswal demo PDF missing on disk: {o_pdf}")
+
+    # 7b. Synthetic 3-page RHP PDF with bordered table -> ALWAYS exercises extract_deterministic_facts() + extract_drhp_packets_v2()!
+    with tempfile.TemporaryDirectory(prefix="ipo_synth_rhp_") as tmpdir:
+        synth_pdf = Path(tmpdir) / "sample_rhp.pdf"
+        doc = pymupdf.open()
+        # Page 1: Cover sheet
+        p1 = doc.new_page(width=595, height=842)
+        p1.insert_text((50, 60), "RED HERRING PROSPECTUS\nACME WIDGETS LIMITED\nCIN: U29100GJ2020PLC123456\nISIN: INE123A01018\n"
+                                 "Book Built Offer | NSE & BSE\nFace Value of Rs. 10 each\n"
+                                 "Not more than 50% of the Offer shall be available for allocation to Qualified Institutional Buyers (QIB Portion).\n"
+                                 "Not less than 15% of the Offer shall be available for allocation to Non-Institutional Bidders (NIB Portion).\n"
+                                 "Not less than 35% of the Offer shall be available for allocation to Retail Individual Bidders (RIB Portion).\n"
+                                 "Pre-Offer Equity Shares: 100,000,000 Equity Shares of face value Rs. 10 each\n"
+                                 "Fresh Issue Up to 2,00,00,000 Equity Shares of face value Rs. 10 each\n"
+                                 "Credit Rating: CARE BBB+; Stable\nMonitoring Agency: CARE Ratings Limited\n", fontsize=10)
+        # Page 2: Restated Balance Sheet & P&L with real vector grid lines so find_tables() detects it!
+        p2 = doc.new_page(width=595, height=842)
+        p2.insert_text((45, 45), "RESTATED SUMMARY STATEMENT OF PROFIT AND LOSS (Rs. in lakhs)", fontsize=11)
+        rows = [
+            ["Particulars", "Fiscal 2026", "Fiscal 2025", "Fiscal 2024"],
+            ["Revenue from Operations", "12,500.00", "10,000.00", "8,000.00"],
+            ["Cost of Materials Consumed", "8,000.00", "6,500.00", "5,200.00"],
+            ["Employee Benefits Expense", "1,000.00", "800.00", "650.00"],
+            ["Other Expenses", "1,200.00", "950.00", "750.00"],
+            ["EBITDA", "2,300.00", "1,750.00", "1,400.00"],
+            ["Profit Before Tax", "1,800.00", "1,300.00", "1,000.00"],
+            ["Total Tax Expense", "450.00", "325.00", "250.00"],
+            ["Profit After Tax", "1,350.00", "975.00", "750.00"],
+        ]
+        x_cols = [45, 255, 355, 455, 550]
+        y0, rh = 70, 26
+        for r_idx, row in enumerate(rows):
+            y = y0 + r_idx * rh
+            for c_idx, cell in enumerate(row):
+                rect = pymupdf.Rect(x_cols[c_idx], y, x_cols[c_idx + 1], y + rh)
+                p2.draw_rect(rect, color=(0, 0, 0), width=0.6)
+                p2.insert_text((x_cols[c_idx] + 6, y + 17), cell, fontsize=9)
+        p2.insert_text((45, 340), "Restated Statement of Assets and Liabilities (Rs. in lakhs)\nTotal Assets: 15,000.00 | Total Equity: 8,000.00 | Borrowings: 2,500.00\n", fontsize=10)
+        # Page 3: Listed peers & risk text
+        p3 = doc.new_page(width=595, height=842)
+        p3.insert_text((45, 60), "BASIS FOR OFFER PRICE — COMPARISON WITH LISTED INDUSTRY PEERS\nPeer Alpha Limited | P/E: 25.4x\nRISK FACTORS\nContingent Liabilities: Rs. 250.00 lakhs\nRelated Party Transactions as per Ind AS 24.\n", fontsize=10)
+        doc.save(str(synth_pdf))
+        doc.close()
+
+        s_facts = extract_deterministic_facts(str(synth_pdf))
+        if s_facts.get("document_type") != "RHP" or s_facts.get("financial_unit") != "lakhs" or s_facts.get("financial_unit_divisor") != 100.0:
+            failures.append(f"Synthetic RHP regex facts mismatch: {s_facts}")
+        if s_facts.get("qib_pct") != 50.0 or s_facts.get("isin") != "INE123A01018":
+            failures.append(f"Synthetic RHP QIB/ISIN mismatch: {s_facts}")
+        s_pk = extract_drhp_packets_v2(str(synth_pdf), mode="fast")
+        if "[EXTRACTED TABLES" not in s_pk.packet_fin or s_pk.table_pages_parsed < 1:
+            failures.append(f"Synthetic RHP find_tables() failed: parsed={s_pk.table_pages_parsed}")
+        else:
+            print(f"[PASS] Synthetic RHP PDF extraction: unit={s_facts.get('financial_unit')}, doc={s_facts.get('document_type')}, tables={s_pk.table_pages_parsed}")
+
     if failures:
         print("\n[FAILED] Golden test failures:")
         for fl in failures:

@@ -10,7 +10,7 @@
   - `PBT − Tax + Associates ≈ PAT`, `Rev − Excise − OpEx ≈ EBITDA`, `EBITDA − D&A − Int + OI ≈ PBT`, `Balance Sheet (Assets = Equity + Liabilities)`, અને **10x Unit Mismatch** ઓટો-ચેક + ખોટું હોય તો ઓટો રી-રીડ! (જો એક પણ આંકડો ચકાસવા લાયક ન હોય તો `ok: false / status: unchecked` બતાવે છે — ખોટું `"OK"` નહીં!)
 - **Missing = `NA` (`None`):** કોઈ નાણાકીય લાઈન ન મળે તો `0.0` (ખોટું "Debt-Free") બતાવવાને બદલે **`NA`** બતાવે છે.
 - **Security Hardened:** `serve_spa` Path Traversal block, wildcard CORS હટાવ્યું, server restart પછી stuck jobs ઓટો-રિકવર, અને **API Key વગરનું** safe `seed_reports.json` (નવી clone માં Oswal Cables demo તરત જ UI માં દેખાશે!).
-- **Golden Regression Tests:** `cd backend && python tests/golden_rhp_test.py` (parser, security, Round-3 logic, અને local RHP ઉપલબ્ધ હોય ત્યારે automated ચકાસણી).
+- **Automated Tests:** `cd backend && python tests/golden_rhp_test.py` (Oswal 10-page PDF + synthetic RHP `find_tables()`/`lakhs`/quota extraction + Round-3/4 regressions) અને `python tests/test_parsers_and_api.py` (Groww / IPOWatch / IPOMaster / Transique / Screener offline parser fixtures + broken HTML + 13 manual input validation API tests).
 - **ઓટોમેટિક લાઈવ ઇન્ટરનેટ એનરિચમેન્ટ (100% Free Public Sources):**
   - **Groww** (`Price Band`, `Lot Size`, `Issue Size`, `Timeline`, `Subscription Rates`, `Listing Price`)
   - **IPOMaster & safe IPOWatch** (`GMP`, `Est. Listing Price`)
