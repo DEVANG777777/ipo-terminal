@@ -203,6 +203,25 @@ export default function App() {
       setView('settings')
       return
     }
+    const lowNum = upLow.trim() ? Number(upLow) : null
+    const highNum = upHigh.trim() ? Number(upHigh) : null
+    const lotNum = upLot.trim() ? Number(upLot) : null
+    if (lowNum !== null && (Number.isNaN(lowNum) || lowNum <= 0)) {
+      notify('red', 'Price Band Low શૂન્યથી મોટી માન્ય સંખ્યા હોવી જોઈએ.')
+      return
+    }
+    if (highNum !== null && (Number.isNaN(highNum) || highNum <= 0)) {
+      notify('red', 'Price Band High શૂન્યથી મોટી માન્ય સંખ્યા હોવી જોઈએ.')
+      return
+    }
+    if (lowNum !== null && highNum !== null && lowNum > highNum) {
+      notify('red', 'Price Band Low એ Price Band High કરતાં ઓછો અથવા બરાબર હોવો જોઈએ.')
+      return
+    }
+    if (lotNum !== null && (!Number.isInteger(lotNum) || lotNum <= 0)) {
+      notify('red', 'Lot Size શૂન્યથી મોટો પૂર્ણાંક (whole number) હોવો જોઈએ.')
+      return
+    }
     setSubmitting(true)
     try {
       const fd = new FormData()
@@ -720,9 +739,9 @@ export default function App() {
                       વૈકલ્પિક મેન્યુઅલ વિગતો (ખાલી રાખો તો ઓટોમેટિક લાઈવ શોધશે)
                     </div>
                     <div className="form-grid" style={{ marginBottom: 0 }}>
-                      <div className="field"><label>Price Band Low (₹)</label><input type="number" step="0.01" placeholder="દા.ત. 100" value={upLow} onChange={(e) => setUpLow(e.target.value)} /></div>
-                      <div className="field"><label>Price Band High / Cap (₹)</label><input type="number" step="0.01" placeholder="દા.ત. 106" value={upHigh} onChange={(e) => setUpHigh(e.target.value)} /></div>
-                      <div className="field"><label>Lot Size (શેર)</label><input type="number" placeholder="દા.ત. 141" value={upLot} onChange={(e) => setUpLot(e.target.value)} /></div>
+                      <div className="field"><label>Price Band Low (₹)</label><input type="number" min="0.01" step="0.01" placeholder="દા.ત. 100" value={upLow} onChange={(e) => setUpLow(e.target.value)} /></div>
+                      <div className="field"><label>Price Band High / Cap (₹)</label><input type="number" min="0.01" step="0.01" placeholder="દા.ત. 106" value={upHigh} onChange={(e) => setUpHigh(e.target.value)} /></div>
+                      <div className="field"><label>Lot Size (શેર)</label><input type="number" min="1" step="1" placeholder="દા.ત. 141" value={upLot} onChange={(e) => setUpLot(e.target.value)} /></div>
                       <div className="field"><label>GMP નોંધ (બિનસત્તાવાર)</label><input placeholder="દા.ત. ~₹15 (+12%)" value={upGmp} onChange={(e) => setUpGmp(e.target.value)} /></div>
                       <div className="field"><label>એલોટમેન્ટ તારીખ (30/90d લોક-ઈન માટે)</label><input type="date" value={upAllot} onChange={(e) => setUpAllot(e.target.value)} /></div>
                     </div>

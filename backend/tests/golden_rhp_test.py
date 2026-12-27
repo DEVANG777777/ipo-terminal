@@ -301,6 +301,45 @@ def main() -> None:
 
     print("[PASS] Round-3 regression suite (Bugs 1-6, 8-10)")
 
+    # 6. Round-4 regression tests (GMP premium math, manual gmp_text clears stale gmp_value, Page 1 render)
+    from app.calculations import _parse_gmp_value
+    for raw_g, exp_g in [
+        ("~₹15 (+12%)", 15.0),
+        ("₹5.47 (+5.2%)", 5.47),
+        ("-₹8", -8.0),
+        ("₹-5.5", -5.5),
+        ("Rs. 20", 20.0),
+        ("NA (બિનસત્તાવાર)", None),
+        ("28 Dec 2026", None),
+    ]:
+        got_g = _parse_gmp_value(raw_g)
+        if got_g != exp_g:
+            failures.append(f"Round-4 GMP parse({raw_g!r}) = {got_g!r} != {exp_g!r}")
+
+    gmp_rep = IPOReportData(
+        snapshot=Snapshot(company_name_gu="ટેસ્ટ", company_name_en="Gmp Co", price_band_high=100.0, gmp_text="~₹15 (+12%)"),
+    )
+    gmp_obj = compute_all_metrics(gmp_rep)
+    g_ipo = gmp_obj.computed["ipo"]
+    if g_ipo["est_listing_price"] != 115.0 or g_ipo["gmp_premium_pct"] != 15.0:
+        failures.append(f"Round-4 GMP math failed: {g_ipo}")
+    gmp_html = render_report_html(gmp_obj)
+    if "અંદાજિત લિસ્ટિંગ: ₹115 (+15.0%)" not in gmp_html:
+        failures.append("Round-4 GMP estimated listing not rendered on Page 1")
+
+    gmp_neg = compute_all_metrics(IPOReportData(
+        snapshot=Snapshot(company_name_gu="ટેસ્ટ", company_name_en="GmpNeg Co", price_band_high=100.0, gmp_text="-₹8"),
+    )).computed["ipo"]
+    if gmp_neg["est_listing_price"] != 92.0 or gmp_neg["gmp_premium_pct"] != -8.0:
+        failures.append(f"Round-4 negative GMP math failed: {gmp_neg}")
+
+    mock_gmp = {"snapshot": {"gmp_text": "₹5", "gmp_value": 5.0}}
+    _apply_overrides(mock_gmp, {"gmp_text": "₹25"})
+    if mock_gmp["snapshot"]["gmp_value"] is not None or mock_gmp["snapshot"]["gmp_text"] != "₹25":
+        failures.append(f"Round-4 stale gmp_value not cleared: {mock_gmp['snapshot']}")
+
+    print("[PASS] Round-4 regression suite (GMP listing price/premium %, stale gmp_value clear)")
+
     if failures:
         print("\n[FAILED] Golden test failures:")
         for fl in failures:

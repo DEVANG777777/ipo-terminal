@@ -492,6 +492,8 @@ def _apply_overrides(data: dict[str, Any], overrides: dict[str, Any], det_facts:
             snap[k] = val
     if overrides.get("gmp_text"):
         snap["gmp_text"] = overrides["gmp_text"]
+        # Clear any old auto-parsed gmp_value so calculations.py re-parses the manual gmp_text accurately
+        snap["gmp_value"] = None
     # Never let the UI dropdown's default "DRHP" / "Mainboard" overwrite a deterministically detected "RHP" / "SME"!
     if overrides.get("category") and not det_facts.get("category"):
         snap["category"] = overrides["category"]
@@ -980,6 +982,18 @@ def run_analysis_job(
         else:
             report_obj.verdict.disclaimer_extra = f"લાઈવ પીયર MCap/P/E/P/B Screener.in ({len(live_screener)} કંપનીઓ) પરથી અપડેટ કરેલ છે."
 
+        # Re-run QA on the ACTUAL final report (after B-Fin-Fix, Forensic-Deep & Verdict synthesis!)
+        qa_final = audit_report_quality(report_obj.model_dump())
+        gap_labels = {
+            "retry_A_biz": "Business",
+            "retry_A2_ind": "Industry",
+            "retry_B_fin": "Financials",
+            "retry_C_risk": "Moats/Risks",
+            "retry_D_brlm": "BRLM",
+        }
+        missing_readable = [gap_labels.get(g, g) for g in qa_final.get("gaps", [])]
+        gap_note = f" | ખૂટતું: {', '.join(missing_readable)}" if missing_readable else ""
+
         # STEP 4: Render EXACT 10-page Blue/White/Black HTML + Chrome PDF
         slug = _slugify(report_obj.snapshot.company_name_en)
         html_path = REPORTS_DIR / f"{report_id}_{slug}.html"
@@ -995,7 +1009,7 @@ def run_analysis_job(
             _log(f"[{report_id}] PDF export err: {pdf_err}")
 
         elapsed = time.time() - job_start
-        _log(f"[{report_id}] ⚡ DEEP 10-PG COMPLETE in {elapsed:.1f}s! QA={qa_final['score']}/100 Moats={len(report_obj.moat_risks.moats)} Risks={len(report_obj.moat_risks.risks)} BRLM={len(report_obj.brlm.ipos)} LivePeers={len(live_screener)}")
+        _log(f"[{report_id}] ⚡ DEEP 10-PG COMPLETE in {elapsed:.1f}s! FinalQA={qa_final['score']}/100 gaps={qa_final['gaps']} Moats={len(report_obj.moat_risks.moats)} Risks={len(report_obj.moat_risks.risks)} BRLM={len(report_obj.brlm.ipos)} LivePeers={len(live_screener)}")
         update_report(
             report_id,
             company_name=report_obj.snapshot.company_name_en,
@@ -1004,7 +1018,7 @@ def run_analysis_job(
             document_type=report_obj.snapshot.document_type,
             status="completed",
             progress=100,
-            stage_message=f"⚡ {analysis_mode.upper()} • QA {qa_final['score']}/100 • {elapsed:.0f}s | Tables:{pk.table_pages_parsed} | {len(report_obj.moat_risks.moats)}M/{len(report_obj.moat_risks.risks)}R/{len(report_obj.brlm.ipos)} BRLM",
+            stage_message=f"⚡ {analysis_mode.upper()} • QA {qa_final['score']}/100 • {elapsed:.0f}s | Tables:{pk.table_pages_parsed} | {len(report_obj.moat_risks.moats)}M/{len(report_obj.moat_risks.risks)}R/{len(report_obj.brlm.ipos)} BRLM{gap_note}",
             verdict_label=report_obj.verdict.verdict_headline,
             verdict_badge=report_obj.verdict.verdict_pill,
             price_band_low=report_obj.snapshot.price_band_low,

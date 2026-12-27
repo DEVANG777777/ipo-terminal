@@ -21,6 +21,33 @@ def _cagr(start: float | None, end: float | None, years: int) -> float | None:
     return ((end / start) ** (1.0 / years) - 1.0) * 100.0
 
 
+def _parse_gmp_value(text: str | None) -> float | None:
+    """Extracts numeric ₹ GMP value from strings like '~₹15 (+12%)', '-₹8', '₹-5.5', 'Rs. 20', '15'."""
+    import re as _re
+    if not text:
+        return None
+    s = str(text).strip()
+    if not s or any(tok in s.upper() for tok in ("NA", "N/A", "TBD", "NIL", "NONE")):
+        return None
+    # Strip percentage annotations like "(+12%)" or "-5.2%" so we never mistake % for ₹ GMP
+    s = _re.sub(r"\([^)]*%[^)]*\)", " ", s)
+    s = _re.sub(r"[+-]?\s*\d+(?:\.\d+)?\s*%", " ", s)
+    # Ignore obvious dates/years masquerading as GMP
+    if _re.search(r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|20\d{2})\b", s, _re.I):
+        return None
+    s = s.replace("\u2212", "-").replace("\u2013", "-").replace("\u2014", "-")
+    s = _re.sub(r"(?i)(?<![a-z])(?:rs\.?|inr)(?![a-z])", " ", s)
+    s = s.replace("₹", " ").replace("~", " ").replace(",", "")
+    s = _re.sub(r"([+-])\s+(?=[\d.])", r"\1", s)
+    m = _re.search(r"[-+]?\d+(?:\.\d+)?", s)
+    if not m:
+        return None
+    try:
+        return float(m.group(0))
+    except ValueError:
+        return None
+
+
 def _format_gu_date(d: date) -> str:
     months_gu = {
         1: "જાન્યુ", 2: "ફેબ્રુ", 3: "માર્ચ", 4: "એપ્રિલ",
@@ -98,6 +125,16 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
     if ofs_amt_cr is not None and snap.ofs_amount_cr is None:
         snap.ofs_amount_cr = ofs_amt_cr
 
+    gmp_val = snap.gmp_value if snap.gmp_value is not None else _parse_gmp_value(snap.gmp_text)
+    if gmp_val is not None and snap.gmp_value is None:
+        snap.gmp_value = gmp_val
+    est_listing_price = (
+        round(cap_price + gmp_val, 2) if (cap_price and cap_price > 0 and gmp_val is not None) else None
+    )
+    gmp_premium_pct = (
+        round(gmp_val / cap_price * 100.0, 2) if (cap_price and cap_price > 0 and gmp_val is not None) else None
+    )
+
     calc["ipo"] = {
         "cap_price": cap_price,
         "fresh_shares_cr": fresh_shares_cr,
@@ -107,6 +144,9 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         "retail_min_amt": retail_min_amt,
         "fresh_pct": fresh_pct,
         "ofs_pct": ofs_pct,
+        "gmp_value": gmp_val,
+        "est_listing_price": est_listing_price,
+        "gmp_premium_pct": gmp_premium_pct,
     }
 
     # Post-IPO shareholding sanity guard (fixes double-counting like 95% + 95% + 5% = 195%!)

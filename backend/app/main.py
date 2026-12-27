@@ -139,6 +139,41 @@ async def api_analyze_drhp(
             detail="પહેલાં 'સેટિંગ્સ' માં તમારી GEMINI_API_KEY દાખલ કરીને સેવ કરો.",
         )
 
+    def _parse_pos_float(v: Optional[str], label: str) -> Optional[float]:
+        if v is None or v.strip() == "":
+            return None
+        try:
+            num = float(v.strip())
+        except ValueError:
+            raise HTTPException(status_code=400, detail=f"{label} માન્ય સંખ્યા હોવી જોઈએ.")
+        if num <= 0:
+            raise HTTPException(status_code=400, detail=f"{label} શૂન્યથી મોટી હોવી જોઈએ.")
+        return num
+
+    def _parse_pos_int(v: Optional[str], label: str) -> Optional[int]:
+        if v is None or v.strip() == "":
+            return None
+        raw = v.strip()
+        try:
+            num = float(raw)
+        except ValueError:
+            raise HTTPException(status_code=400, detail=f"{label} પૂર્ણાંક સંખ્યા હોવી જોઈએ.")
+        if num <= 0 or not num.is_integer():
+            raise HTTPException(status_code=400, detail=f"{label} શૂન્યથી મોટો પૂર્ણાંક (whole number) હોવો જોઈએ.")
+        return int(num)
+
+    # Validate model ID & manual price/lot inputs BEFORE saving PDF to disk!
+    chosen_model = model.strip() or get_setting("default_model") or DEFAULT_MODEL
+    valid_model_ids = {m["id"] for m in AVAILABLE_MODELS}
+    if chosen_model not in valid_model_ids:
+        raise HTTPException(status_code=400, detail="અમાન્ય Gemini મોડેલ ID")
+
+    pb_low_val = _parse_pos_float(price_band_low, "Price Band Low")
+    pb_high_val = _parse_pos_float(price_band_high, "Price Band High")
+    if pb_low_val is not None and pb_high_val is not None and pb_low_val > pb_high_val:
+        raise HTTPException(status_code=400, detail="Price Band Low એ Price Band High કરતાં ઓછો અથવા બરાબર હોવો જોઈએ.")
+    lot_val = _parse_pos_int(lot_size, "Lot Size")
+
     rid = str(uuid.uuid4())
     safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", file.filename)
     saved_path = UPLOADS_DIR / f"{rid}_{safe_name}"
@@ -154,36 +189,19 @@ async def api_analyze_drhp(
                 raise HTTPException(status_code=413, detail=f"PDF ફાઈલ સાઈઝ {MAX_UPLOAD_MB} MB થી વધુ ન હોઈ શકે.")
             out.write(chunk)
 
-    def _to_float(v: Optional[str]) -> Optional[float]:
-        if v is None or v.strip() == "":
-            return None
-        try:
-            return float(v.strip())
-        except ValueError:
-            return None
-
-    def _to_int(v: Optional[str]) -> Optional[int]:
-        if v is None or v.strip() == "":
-            return None
-        try:
-            return int(float(v.strip()))
-        except ValueError:
-            return None
-
     overrides = {
         "category": category if category in ("Mainboard", "SME") else "Mainboard",
         "document_type": document_type if document_type in ("DRHP", "RHP") else "DRHP",
         "analysis_mode": analysis_mode if analysis_mode in ("fast", "deep") else "fast",
         "company_name": company_name.strip(),
-        "price_band_low": _to_float(price_band_low),
-        "price_band_high": _to_float(price_band_high),
-        "lot_size": _to_int(lot_size),
+        "price_band_low": pb_low_val,
+        "price_band_high": pb_high_val,
+        "lot_size": lot_val,
         "gmp_text": (gmp_text or "").strip(),
         "allotment_date_iso": (allotment_date_iso or "").strip() or None,
     }
 
     display_name = company_name.strip() or Path(file.filename).stem.replace("_", " ").title()
-    chosen_model = model.strip() or get_setting("default_model") or DEFAULT_MODEL
 
     create_report_job(
         company_name=display_name,

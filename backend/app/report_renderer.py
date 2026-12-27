@@ -1189,7 +1189,7 @@ def render_report_html(report: IPOReportData) -> str:
       <div class="kpi-card white"><div class="kpi-lbl">Post-IPO માર્કેટ કેપ</div><div class="kpi-val">{_fmt_cr(ipo.get("post_mcap_cr"))}</div><div class="kpi-note">{f"{ipo['post_shares_cr']:.2f} Cr શેર" if ipo.get("post_shares_cr") else "TBD"}</div></div>
       <div class="kpi-card white"><div class="kpi-lbl">લોટ સાઈઝ &amp; મિનિમમ</div><div class="kpi-val">{f"{s.lot_size} શેર" if s.lot_size else "TBD"}</div><div class="kpi-note">{f"રિટેલ: ₹{ipo['retail_min_amt']:,}" if ipo.get("retail_min_amt") else "પ્રાઈસ બેન્ડ પછી"}</div></div>
       <div class="kpi-card blue-val"><div class="kpi-lbl">Fresh vs OFS</div><div class="kpi-val">{f"{ipo['fresh_pct']:.1f}% / {ipo['ofs_pct']:.1f}%" if ipo.get("fresh_pct") is not None and ipo.get("ofs_pct") is not None else "TBD"}</div><div class="kpi-note">મૂડી માળખું</div></div>
-      <div class="kpi-card dark"><div class="kpi-lbl">અનઓફિશિયલ GMP*</div><div class="kpi-val" style="font-size:13.5px;">{_e(s.gmp_text)}</div><div class="kpi-note">બિનસત્તાવાર સેન્ટિમેન્ટ</div></div>
+      <div class="kpi-card dark"><div class="kpi-lbl">અનઓફિશિયલ GMP*</div><div class="kpi-val" style="font-size:13.5px;">{_e(s.gmp_text)}</div><div class="kpi-note">{f"અંદાજિત લિસ્ટિંગ: ₹{ipo['est_listing_price']:g} ({ipo['gmp_premium_pct']:+.1f}%)" if ipo.get("est_listing_price") is not None and ipo.get("gmp_premium_pct") is not None else "બિનસત્તાવાર સેન્ટિમેન્ટ"}</div></div>
     </div>
 
     <div class="verdict-box">
