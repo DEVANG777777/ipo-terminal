@@ -70,6 +70,88 @@ export default function App() {
   const [regenBusy, setRegenBusy] = useState(false)
   const [enrichBusy, setEnrichBusy] = useState(false)
   const [viewerBust, setViewerBust] = useState(0)
+  const [zoom, setZoom] = useState<number>(() => {
+    const saved = Number(window.localStorage.getItem('ipo_zoom') || '1')
+    return Number.isFinite(saved) && saved >= 0.6 && saved <= 2.0 ? saved : 1.0
+  })
+  const [zoomPillVisible, setZoomPillVisible] = useState(false)
+  const zoomTimerRef = useRef<number | null>(null)
+  const zoomRef = useRef<number>(zoom)
+  const viewerIframeRef = useRef<HTMLIFrameElement | null>(null)
+
+  const applyZoom = useCallback((nextRaw: number, showBadge = true) => {
+    const next = Math.round(Math.max(0.6, Math.min(2.0, nextRaw)) * 10) / 10
+    zoomRef.current = next
+    setZoom(next)
+    window.localStorage.setItem('ipo_zoom', String(next))
+    const pyw = (window as unknown as { pywebview?: { api?: { set_zoom?: (f: number) => Promise<number> } } }).pywebview
+    if (pyw?.api?.set_zoom) {
+      document.documentElement.style.zoom = ''
+      pyw.api.set_zoom(next).catch(() => {
+        document.documentElement.style.zoom = String(next)
+      })
+    } else {
+      document.documentElement.style.zoom = String(next)
+    }
+    if (showBadge) {
+      setZoomPillVisible(true)
+      if (zoomTimerRef.current) window.clearTimeout(zoomTimerRef.current)
+      zoomTimerRef.current = window.setTimeout(() => setZoomPillVisible(false), 1200)
+    }
+  }, [])
+
+  // Apply persisted zoom on mount & once pywebview bridge is ready
+  useEffect(() => {
+    const onReady = () => applyZoom(zoomRef.current, false)
+    window.addEventListener('pywebviewready', onReady)
+    if (zoomRef.current !== 1.0) applyZoom(zoomRef.current, false)
+    return () => window.removeEventListener('pywebviewready', onReady)
+  }, [applyZoom])
+
+  // Global Ctrl/Cmd + (+ / = / - / 0 / MouseWheel) zoom handler (reads zoomRef so never stale inside iframe!)
+  const attachZoomListeners = useCallback(
+    (win: Window) => {
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (!(e.ctrlKey || e.metaKey) || e.altKey) return
+        if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') {
+          e.preventDefault()
+          applyZoom(zoomRef.current + 0.1)
+        } else if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') {
+          e.preventDefault()
+          applyZoom(zoomRef.current - 0.1)
+        } else if (e.key === '0' || e.code === 'Numpad0') {
+          e.preventDefault()
+          applyZoom(1.0)
+        }
+      }
+      const onWheel = (e: WheelEvent) => {
+        if (!(e.ctrlKey || e.metaKey)) return
+        e.preventDefault()
+        applyZoom(zoomRef.current + (e.deltaY < 0 ? 0.1 : -0.1))
+      }
+      win.addEventListener('keydown', onKeyDown, { passive: false })
+      win.addEventListener('wheel', onWheel, { passive: false })
+      return () => {
+        win.removeEventListener('keydown', onKeyDown)
+        win.removeEventListener('wheel', onWheel)
+      }
+    },
+    [applyZoom],
+  )
+
+  useEffect(() => attachZoomListeners(window), [attachZoomListeners])
+
+  const handleIframeLoad = () => {
+    const iw = viewerIframeRef.current?.contentWindow
+    if (!iw) return
+    try {
+      const w = iw as unknown as { __ipoZoomCleanup?: () => void }
+      if (w.__ipoZoomCleanup) w.__ipoZoomCleanup()
+      w.__ipoZoomCleanup = attachZoomListeners(iw)
+    } catch {
+      /* ignore cross-origin */
+    }
+  }
 
   const notify = useCallback((type: 'green' | 'red' | 'blue', text: string) => {
     setToast({ type, text })
@@ -284,6 +366,13 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      {/* FLOATING ZOOM PILL */}
+      {zoomPillVisible && (
+        <div className="zoom-pill" role="status" aria-live="polite">
+          🔍 {Math.round(zoom * 100)}%
+        </div>
+      )}
+
       {/* FLOATING TOAST — visible everywhere including full-screen Report Viewer! */}
       {toast && (
         <div className={`toast-float alert-${toast.type}`} role="status" aria-live="polite">
@@ -404,7 +493,12 @@ export default function App() {
                   </div>
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <div className="zoom-controls" title="Zoom (Ctrl + / Ctrl - / Ctrl 0)">
+                  <button type="button" className="zoom-btn" onClick={() => applyZoom(zoom - 0.1)} aria-label="Zoom out">−</button>
+                  <button type="button" className="zoom-btn zoom-val" onClick={() => applyZoom(1.0)} aria-label="Reset zoom">{Math.round(zoom * 100)}%</button>
+                  <button type="button" className="zoom-btn" onClick={() => applyZoom(zoom + 0.1)} aria-label="Zoom in">+</button>
+                </div>
                 <button
                   className="btn btn-outline"
                   disabled={enrichBusy || selectedReport.is_demo}
@@ -444,6 +538,8 @@ export default function App() {
               </div>
             </div>
             <iframe
+              ref={viewerIframeRef}
+              onLoad={handleIframeLoad}
               key={`${selectedReport.id}-${viewerBust}`}
               className="viewer-iframe"
               title={selectedReport.company_name}

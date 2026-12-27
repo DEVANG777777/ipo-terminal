@@ -143,6 +143,72 @@ def main() -> int:
             webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
             webview.settings["SHOW_DEFAULT_MENUS"] = True
 
+            window_ref: list = []
+
+            def _apply_webview_settings_and_zoom(factor: float | None = None) -> bool:
+                if not window_ref:
+                    return False
+                form = getattr(window_ref[0], "native", None)
+                if form is None:
+                    return False
+                result = {"ok": False}
+                try:
+                    from System import Action
+
+                    def _do() -> None:
+                        try:
+                            for ctrl in form.Controls:
+                                if "WebView2" in str(ctrl.GetType().Name):
+                                    core = ctrl.CoreWebView2
+                                    if core is not None:
+                                        core.Settings.IsZoomControlEnabled = True
+                                        core.Settings.AreBrowserAcceleratorKeysEnabled = True
+                                    if factor is not None:
+                                        ctrl.ZoomFactor = max(0.6, min(2.0, float(factor)))
+                                    result["ok"] = True
+                                    break
+                        except Exception as inner_err:
+                            print(f"[WARN] zoom UI-thread error: {inner_err}", flush=True)
+
+                    if getattr(form, "InvokeRequired", False):
+                        form.Invoke(Action(_do))
+                    else:
+                        _do()
+                    return result["ok"]
+                except Exception as zerr:
+                    print(f"[WARN] zoom apply failed: {zerr}", flush=True)
+                    return False
+
+            class DesktopApi:
+                def set_zoom(self, factor: float) -> float:
+                    clamped = round(max(0.6, min(2.0, float(factor))), 2)
+                    _apply_webview_settings_and_zoom(clamped)
+                    return clamped
+
+                def get_zoom(self) -> float:
+                    if not window_ref:
+                        return 1.0
+                    form = getattr(window_ref[0], "native", None)
+                    if form is None:
+                        return 1.0
+                    val = {"z": 1.0}
+                    try:
+                        from System import Action
+
+                        def _do() -> None:
+                            for ctrl in form.Controls:
+                                if "WebView2" in str(ctrl.GetType().Name):
+                                    val["z"] = round(float(ctrl.ZoomFactor), 2)
+                                    break
+
+                        if getattr(form, "InvokeRequired", False):
+                            form.Invoke(Action(_do))
+                        else:
+                            _do()
+                    except Exception:
+                        pass
+                    return val["z"]
+
             window = webview.create_window(
                 title="IPO Research Terminal — Blue / White / Black",
                 url=url,
@@ -151,13 +217,19 @@ def main() -> int:
                 min_size=(860, 600),
                 text_select=True,
                 background_color="#0A0F1C",
+                js_api=DesktopApi(),
             )
+            window_ref.append(window)
+
+            def _on_loaded() -> None:
+                _apply_webview_settings_and_zoom(None)
 
             def _on_closed() -> None:
                 nonlocal closed_normally
                 closed_normally = True
                 server.should_exit = True
 
+            window.events.loaded += _on_loaded
             window.events.closed += _on_closed
             start_kwargs = {"gui": "edgechromium"} if sys.platform == "win32" else {}
             if ICON_PATH.exists():
