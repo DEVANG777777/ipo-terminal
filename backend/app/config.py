@@ -1,5 +1,7 @@
 import os
+import shutil
 import socket
+import sys
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -63,18 +65,50 @@ AVAILABLE_MODELS = [
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 CHROME_CANDIDATES = [
+    # Windows
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    # macOS
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+    "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+    # Linux
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/usr/bin/microsoft-edge",
+    "/snap/bin/chromium",
 ]
+
+CHROME_BIN_NAMES = (
+    "google-chrome",
+    "google-chrome-stable",
+    "chromium",
+    "chromium-browser",
+    "microsoft-edge",
+    "chrome",
+    "msedge",
+    "brave-browser",
+)
 
 
 def find_browser_executable() -> str | None:
     env_browser = os.getenv("CHROME_PATH")
     if env_browser and Path(env_browser).exists():
         return env_browser
+    for name in CHROME_BIN_NAMES:
+        found = shutil.which(name)
+        if found and Path(found).exists():
+            return found
     for candidate in CHROME_CANDIDATES:
         if Path(candidate).exists():
             return candidate
+    if sys.platform == "darwin":
+        alt = Path.home() / "Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+        if alt.exists():
+            return str(alt)
     return None

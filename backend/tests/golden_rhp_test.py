@@ -27,8 +27,21 @@ from app.deep_pdf_extractor import extract_drhp_packets_v2
 from app.drhp_regex_facts import extract_deterministic_facts
 from app.gemini_pipeline import _to_float
 from app.main import serve_spa
-from app.schema import FinancialPeriod, FinancialsSection, IPOReportData, LiabilityBar, MoatRisksSection, Snapshot
-from app.seed_oswal import ensure_all_seed_reports
+from app.schema import (
+    AnchorInvestor,
+    AnchorSection,
+    BusinessSection,
+    FinancialPeriod,
+    FinancialsSection,
+    IPOReportData,
+    LiabilityBar,
+    MoatRisksSection,
+    PeerRow,
+    PeersSection,
+    ShareholdingRow,
+    Snapshot,
+)
+from app.seed_oswal import DEMO_ID, ensure_all_seed_reports, get_seed_report_ids
 
 
 GOLDEN_FACTS = {
@@ -216,6 +229,75 @@ def main() -> None:
     if "CCC: NA" not in html_empty and "અપ્રાપ્ય" not in html_empty:
         failures.append("Expected NA working capital message in rendered empty report")
     print("[PASS] Missing financial values stay None, net_worth_cr=None safe, CCC=NA, empty AC=unchecked/False")
+
+    # 5. Round-3 regression tests (peer w/ rev=None, paired CFO/PAT, OFS promoter %, LIC Insurance, seed is_demo/rel, overrides, cross-platform Chrome)
+    # Bug 1: peer present while fy_p.revenue_cr is None -> must NOT crash!
+    peer_no_rev = IPOReportData(
+        snapshot=Snapshot(company_name_gu="ટેસ્ટ", company_name_en="NoRev Co", price_band_high=100.0, pre_ipo_shares_cr=10.0),
+        financials=FinancialsSection(periods=[FinancialPeriod(label="FY26", revenue_cr=None, pat_cr=10.0)]),
+        peers=PeersSection(peers=[PeerRow(name="Peer A", live_pe=20.0, live_pe_text="20.0x")]),
+    )
+    pnr_obj = compute_all_metrics(peer_no_rev)
+    if not pnr_obj.peers.head_to_head or "NA" not in pnr_obj.peers.head_to_head.oswal_lines[0]:
+        failures.append("Bug 1 regression: expected FY આવક: NA without crash")
+
+    # Bug 2: missing CFO in one year must NOT include that year's PAT in cum_cfo_pat_pct!
+    cfo_pair = IPOReportData(
+        snapshot=Snapshot(company_name_gu="ટેસ્ટ", company_name_en="CfoPair Co"),
+        financials=FinancialsSection(periods=[
+            FinancialPeriod(label="FY26", cfo_cr=10.0, pat_cr=10.0),
+            FinancialPeriod(label="FY25", cfo_cr=None, pat_cr=10.0),
+        ]),
+    )
+    cp_pct = compute_all_metrics(cfo_pair).computed["cagr"]["cum_cfo_pat_pct"]
+    if cp_pct is None or abs(cp_pct - 100.0) > 0.01:
+        failures.append(f"Bug 2 regression: cum_cfo_pat_pct={cp_pct} != 100.0")
+
+    # Bug 3: Promoter 100%, PG 0%, sells 2 Cr out of 10 Cr in OFS -> post_pct must be 80%!
+    ofs_rep = IPOReportData(
+        snapshot=Snapshot(company_name_gu="ટેસ્ટ", company_name_en="Ofs Co", pre_ipo_shares_cr=10.0, ofs_shares_cr=2.0),
+        business=BusinessSection(shareholding=ShareholdingRow(promoter_pre_pct=100.0, pg_pre_pct=0.0, public_pre_pct=0.0)),
+    )
+    ofs_sh = compute_all_metrics(ofs_rep).business.shareholding
+    if ofs_sh.promoter_post_pct != 80.0 or ofs_sh.public_post_pct != 20.0:
+        failures.append(f"Bug 3 regression: promoter_post={ofs_sh.promoter_post_pct} public_post={ofs_sh.public_post_pct}")
+
+    # Bug 4: LIC / Insurance anchor goes into insurance_pct, NOT corp_nbfc_pct!
+    ins_rep = IPOReportData(
+        snapshot=Snapshot(company_name_gu="ટેસ્ટ", company_name_en="Ins Co", qib_pct=50.0),
+        anchor=AnchorSection(investors=[AnchorInvestor(name="LIC of India", category="Insurance / Pension", shares=1000, amount_cr=10.0)]),
+    )
+    ins_a = compute_all_metrics(ins_rep).anchor
+    if ins_a.insurance_pct != 100.0 or (ins_a.corp_nbfc_pct or 0.0) != 0.0:
+        failures.append(f"Bug 4 regression: insurance_pct={ins_a.insurance_pct} corp_nbfc_pct={ins_a.corp_nbfc_pct}")
+
+    # Bug 5 & 6: seed_reports.json preserves is_demo on Oswal + rel paths + seed IDs protected
+    import json as _json
+    seed_p = BACKEND_DIR / "data" / "seed_reports.json"
+    seed_items = _json.loads(seed_p.read_text(encoding="utf-8"))
+    demo_item = next((x for x in seed_items if x.get("id") == DEMO_ID), None)
+    if not demo_item or demo_item.get("is_demo") is not True or not demo_item.get("html_rel"):
+        failures.append(f"Bug 5 regression: Oswal seed missing is_demo=True or html_rel: {demo_item and {k: demo_item.get(k) for k in ('is_demo','html_rel','pdf_rel')}}")
+    if DEMO_ID not in get_seed_report_ids():
+        failures.append("Bug 6 regression: DEMO_ID missing from get_seed_report_ids()")
+
+    # Bug 8 & 9: unfiltered stats + manual overrides survive _apply_overrides
+    from app.database import get_report_stats
+    from app.gemini_pipeline import _apply_overrides
+    st = get_report_stats()
+    if st["total"] < 1:
+        failures.append(f"Bug 8 regression: unexpected stats {st}")
+    mock_data = {"snapshot": {"price_band_high": 99.0, "lot_size": 100, "gmp_text": "auto"}}
+    _apply_overrides(mock_data, {"price_band_high": 120.0, "lot_size": 150, "gmp_text": "₹25"})
+    if mock_data["snapshot"]["price_band_high"] != 120.0 or mock_data["snapshot"]["lot_size"] != 150 or mock_data["snapshot"]["gmp_text"] != "₹25":
+        failures.append(f"Bug 9 regression: overrides not preserved: {mock_data['snapshot']}")
+
+    # Bug 10: cross-platform browser discovery includes macOS/Linux paths
+    from app.config import CHROME_CANDIDATES
+    if not any("/Applications/" in c for c in CHROME_CANDIDATES) or not any("/usr/bin/" in c for c in CHROME_CANDIDATES):
+        failures.append("Bug 10 regression: macOS/Linux Chrome paths missing")
+
+    print("[PASS] Round-3 regression suite (Bugs 1-6, 8-10)")
 
     if failures:
         print("\n[FAILED] Golden test failures:")

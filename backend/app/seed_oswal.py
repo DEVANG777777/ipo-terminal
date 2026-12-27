@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .calculations import compute_all_metrics
 from .config import PROJECT_ROOT, REPORTS_DIR
-from .database import create_report_job, get_report, update_report
+from .database import create_report_job, get_report, get_setting, set_setting, update_report
 from .report_renderer import render_report_html
 from .schema import IPOReportData
 
@@ -304,6 +304,52 @@ def get_oswal_seed_data() -> dict:
     }
 
 
+def get_seed_report_ids() -> set[str]:
+    """IDs whose files are tracked inside the repo and must NEVER be unlinked on delete."""
+    import json
+    ids = {DEMO_ID}
+    seed_file = PROJECT_ROOT / "backend" / "data" / "seed_reports.json"
+    if seed_file.exists():
+        try:
+            for item in json.loads(seed_file.read_text(encoding="utf-8")):
+                if item.get("id"):
+                    ids.add(str(item["id"]))
+        except Exception:
+            pass
+    return ids
+
+
+def mark_seed_deleted(report_id: str) -> None:
+    import json
+    raw = get_setting("deleted_seed_ids", "[]")
+    try:
+        arr = set(json.loads(raw))
+    except Exception:
+        arr = set()
+    arr.add(str(report_id))
+    set_setting("deleted_seed_ids", json.dumps(sorted(arr)))
+
+
+def _get_deleted_seed_ids() -> set[str]:
+    import json
+    try:
+        return set(json.loads(get_setting("deleted_seed_ids", "[]")))
+    except Exception:
+        return set()
+
+
+def _resolve_seed_path(rel_val: str | None) -> str | None:
+    if not rel_val:
+        return None
+    p = PROJECT_ROOT / rel_val
+    if p.exists():
+        return str(p)
+    p2 = PROJECT_ROOT / "backend" / rel_val
+    if p2.exists():
+        return str(p2)
+    return None
+
+
 def ensure_all_seed_reports() -> None:
     """Seeds all sanitized reports from backend/data/seed_reports.json on fresh clones (ZERO API keys)."""
     import json
@@ -314,19 +360,14 @@ def ensure_all_seed_reports() -> None:
         items = json.loads(seed_file.read_text(encoding="utf-8"))
     except Exception:
         return
+    deleted_ids = _get_deleted_seed_ids()
     for item in items:
         rid = item.get("id")
-        if not rid or get_report(rid):
+        if not rid or rid in deleted_ids or get_report(rid):
             continue
-        html_abs = str(PROJECT_ROOT / item["html_rel"]) if item.get("html_rel") else None
-        pdf_abs = str(PROJECT_ROOT / item["pdf_rel"]) if item.get("pdf_rel") else None
-        src_abs = str(PROJECT_ROOT / item["source_pdf_rel"]) if item.get("source_pdf_rel") else ""
-        if html_abs and not Path(html_abs).exists():
-            html_abs = None
-        if pdf_abs and not Path(pdf_abs).exists():
-            pdf_abs = None
-        if src_abs and not Path(src_abs).exists():
-            src_abs = ""
+        html_abs = _resolve_seed_path(item.get("html_rel") or item.get("html_path"))
+        pdf_abs = _resolve_seed_path(item.get("pdf_rel") or item.get("pdf_path"))
+        src_abs = _resolve_seed_path(item.get("source_pdf_rel") or item.get("source_pdf_path")) or ""
         try:
             create_report_job(
                 company_name=item.get("company_name") or "IPO",
@@ -337,7 +378,7 @@ def ensure_all_seed_reports() -> None:
                 source_pdf_path=src_abs,
                 model_used=item.get("model_used") or "Seeded Report",
                 report_id=rid,
-                is_demo=bool(item.get("is_demo")),
+                is_demo=bool(item.get("is_demo") or rid == DEMO_ID),
             )
             update_report(
                 rid,
@@ -360,7 +401,7 @@ def ensure_all_seed_reports() -> None:
 
 def ensure_demo_seeded() -> None:
     ensure_all_seed_reports()
-    if get_report(DEMO_ID):
+    if DEMO_ID in _get_deleted_seed_ids() or get_report(DEMO_ID):
         return
     report_obj = IPOReportData.model_validate(get_oswal_seed_data())
     report_obj = compute_all_metrics(report_obj)

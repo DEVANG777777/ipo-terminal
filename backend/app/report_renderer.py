@@ -482,6 +482,7 @@ def _svg_anchor_donut(report: IPOReportData) -> str:
     circ = 2 * math.pi * 60  # 376.99
     segs = [
         ("MF", a.domestic_mf_pct or 0.0, "#1D4ED8"),
+        ("Ins", a.insurance_pct or 0.0, "#0D9488"),
         ("AIF", a.aif_pct or 0.0, "#60A5FA"),
         ("FII", a.fii_sovereign_pct or 0.0, "#059669"),
         ("Corp", a.corp_nbfc_pct or 0.0, "#0A0F1C"),
@@ -893,7 +894,8 @@ def render_report_html(report: IPOReportData) -> str:
             f'{_svg_anchor_donut(report)}'
             f'<div style="font-size:8.8px;display:flex;flex-direction:column;gap:6px;">'
             f'<div><i class="dot" style="background:#1D4ED8;width:9px;height:9px;"></i><b>Domestic MF:</b> {_fmt_pct(a.domestic_mf_pct,2)}</div>'
-            f'<div><i class="dot" style="background:#60A5FA;width:9px;height:9px;"></i><b>Domestic AIF / Funds:</b> {_fmt_pct(a.aif_pct,2)}</div>'
+            + (f'<div><i class="dot" style="background:#0D9488;width:9px;height:9px;"></i><b>Insurance / Pension:</b> {_fmt_pct(a.insurance_pct,2)}</div>' if (a.insurance_pct or 0) > 0 else "")
+            + f'<div><i class="dot" style="background:#60A5FA;width:9px;height:9px;"></i><b>Domestic AIF / Funds:</b> {_fmt_pct(a.aif_pct,2)}</div>'
             f'<div><i class="dot" style="background:#059669;width:9px;height:9px;"></i><b>FII / Sovereign:</b> {_fmt_pct(a.fii_sovereign_pct,2)}</div>'
             f'<div><i class="dot" style="background:#0A0F1C;width:9px;height:9px;"></i><b>Corp / NBFC:</b> {_fmt_pct(a.corp_nbfc_pct,2)}</div>'
             f'</div>'

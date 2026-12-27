@@ -29,6 +29,18 @@ export interface ReportSummary {
   updated_at: string
 }
 
+export interface ReportStats {
+  total: number
+  mainboard: number
+  sme: number
+  completed: number
+}
+
+export interface ReportsResponse {
+  reports: ReportSummary[]
+  summary: ReportStats
+}
+
 export interface SettingsState {
   has_api_key: boolean
   masked_api_key: string

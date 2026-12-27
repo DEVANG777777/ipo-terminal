@@ -304,6 +304,7 @@ class AnchorSection(BaseModel):
     anchor_price: Optional[float] = None
     investor_count: Optional[int] = None
     domestic_mf_pct: Optional[float] = None
+    insurance_pct: Optional[float] = None
     aif_pct: Optional[float] = None
     fii_sovereign_pct: Optional[float] = None
     corp_nbfc_pct: Optional[float] = None

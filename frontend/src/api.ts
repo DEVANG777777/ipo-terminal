@@ -1,15 +1,18 @@
-import type { ReportSummary, SettingsState } from './types'
+import type { ReportsResponse, ReportSummary, SettingsState } from './types'
 
 const BASE = '/api'
 
-export async function fetchReports(category = 'All', search = ''): Promise<ReportSummary[]> {
+export async function fetchReports(category = 'All', search = ''): Promise<ReportsResponse> {
   const params = new URLSearchParams()
   if (category && category !== 'All') params.set('category', category)
   if (search.trim()) params.set('search', search.trim())
   const res = await fetch(`${BASE}/reports?${params.toString()}`)
   if (!res.ok) throw new Error('રિપોર્ટ્સ લોડ કરવામાં ભૂલ આવી')
   const data = await res.json()
-  return data.reports
+  return {
+    reports: data.reports || [],
+    summary: data.summary || { total: (data.reports || []).length, mainboard: 0, sme: 0, completed: 0 },
+  }
 }
 
 export async function fetchReport(id: string): Promise<ReportSummary & { report_data?: Record<string, unknown> }> {

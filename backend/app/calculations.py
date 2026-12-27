@@ -123,12 +123,17 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         sh.promoter_post_pct = None
         sh.pg_post_pct = None
         sh.public_post_pct = None
-    if sh.promoter_post_pct is None and pre_shares_cr and post_shares_cr:
-        sh.promoter_post_pct = round((pre_shares_cr * sh.promoter_pre_pct / 100.0) / post_shares_cr * 100.0, 2)
-    if sh.pg_post_pct is None and pre_shares_cr and post_shares_cr:
-        ofs_sh = snap.ofs_shares_cr or 0.0
-        pg_remaining = max(0.0, (pre_shares_cr * sh.pg_pre_pct / 100.0) - ofs_sh)
-        sh.pg_post_pct = round(pg_remaining / post_shares_cr * 100.0, 2)
+    # Distribute OFS shares across PG first, then Promoter (so 100% promoter selling 2/10 Cr -> 80%!)
+    if (sh.promoter_post_pct is None or sh.pg_post_pct is None) and pre_shares_cr and post_shares_cr:
+        ofs_sh = max(0.0, snap.ofs_shares_cr or 0.0)
+        prom_sh = pre_shares_cr * (sh.promoter_pre_pct or 0.0) / 100.0
+        pg_sh = pre_shares_cr * (sh.pg_pre_pct or 0.0) / 100.0
+        ofs_from_pg = min(pg_sh, ofs_sh)
+        ofs_from_prom = min(prom_sh, max(0.0, ofs_sh - ofs_from_pg))
+        if sh.pg_post_pct is None:
+            sh.pg_post_pct = round(max(0.0, pg_sh - ofs_from_pg) / post_shares_cr * 100.0, 2)
+        if sh.promoter_post_pct is None:
+            sh.promoter_post_pct = round(max(0.0, prom_sh - ofs_from_prom) / post_shares_cr * 100.0, 2)
     if sh.public_post_pct is None and sh.promoter_post_pct is not None and sh.pg_post_pct is not None:
         sh.public_post_pct = round(max(0.0, 100.0 - sh.promoter_post_pct - sh.pg_post_pct), 2)
     elif sh.promoter_post_pct is not None and sh.pg_post_pct is not None and (sh.promoter_post_pct + sh.pg_post_pct + (sh.public_post_pct or 0.0)) > 105.0:
@@ -149,10 +154,10 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         cagr_ebitda = _cagr(oldest_fy.ebitda_cr, newest_fy.ebitda_cr, n_years)
         cagr_pat = _cagr(oldest_fy.pat_cr, newest_fy.pat_cr, n_years)
 
-    cum_cfo_vals = [p.cfo_cr for p in periods if p.cfo_cr is not None]
-    cum_pat_vals = [p.pat_cr for p in periods if p.pat_cr is not None]
-    cum_cfo = sum(cum_cfo_vals) if cum_cfo_vals else None
-    cum_pat = sum(cum_pat_vals) if cum_pat_vals else None
+    # Only pair periods where BOTH CFO and PAT exist so missing CFO never halves cumulative CFO/PAT!
+    paired_cfo_pat = [(p.cfo_cr, p.pat_cr) for p in periods if p.cfo_cr is not None and p.pat_cr is not None]
+    cum_cfo = sum(x for x, _ in paired_cfo_pat) if paired_cfo_pat else None
+    cum_pat = sum(y for _, y in paired_cfo_pat) if paired_cfo_pat else None
     cum_cfo_pat_pct = (_safe_div(cum_cfo, cum_pat) * 100.0) if (cum_cfo is not None and cum_pat) else None
 
     for p in periods:
@@ -359,13 +364,16 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         if not anch.investor_count:
             anch.investor_count = len(anch.investors)
         denom_amt = anch.total_amount_cr or tot_amt
-        mf_amt = aif_amt = fii_amt = corp_amt = 0.0
+        mf_amt = ins_amt = aif_amt = fii_amt = corp_amt = 0.0
         for inv in anch.investors:
             if inv.share_pct is None and denom_amt > 0:
                 inv.share_pct = round(inv.amount_cr / denom_amt * 100.0, 2)
             cat_l = inv.category.lower()
+            nm_l = inv.name.lower()
             if "mf" in cat_l or "mutual" in cat_l:
                 mf_amt += inv.amount_cr
+            elif any(k in cat_l or k in nm_l for k in ("insurance", "pension", "provident", "lic of india", "life ins", "general ins")):
+                ins_amt += inv.amount_cr
             elif "aif" in cat_l or "domestic fund" in cat_l:
                 aif_amt += inv.amount_cr
             elif "fii" in cat_l or "fpi" in cat_l or "sovereign" in cat_l:
@@ -375,6 +383,8 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         if denom_amt > 0:
             if anch.domestic_mf_pct is None:
                 anch.domestic_mf_pct = round(mf_amt / denom_amt * 100.0, 2)
+            if anch.insurance_pct is None:
+                anch.insurance_pct = round(ins_amt / denom_amt * 100.0, 2)
             if anch.aif_pct is None:
                 anch.aif_pct = round(aif_amt / denom_amt * 100.0, 2)
             if anch.fii_sovereign_pct is None:
@@ -431,7 +441,7 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         valid_peers = [p for p in report.peers.peers if not p.is_outlier and p.live_pe]
         closest = next((p for p in valid_peers if p.is_closest), valid_peers[0] if valid_peers else report.peers.peers[0])
         from .schema import HeadToHead
-        fy_rev = f"₹{fy_p.revenue_cr:,.0f} Cr" if fy_p else "NA"
+        fy_rev = f"₹{fy_p.revenue_cr:,.0f} Cr" if (fy_p and fy_p.revenue_cr is not None) else "NA"
         pe_fy_s = f"{pe_fy_post:.1f}x" if pe_fy_post else "NA"
         pe_h1_s = f"{pe_stub_post:.1f}x" if pe_stub_post else "NA"
         ev_s = f"{ev_ebitda_fy:.1f}x" if ev_ebitda_fy else "NA"

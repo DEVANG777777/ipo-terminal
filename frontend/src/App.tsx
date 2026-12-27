@@ -15,10 +15,13 @@ import {
   Trash2,
   TrendingUp,
   ArrowLeft,
+  Menu,
+  X,
 } from 'lucide-react'
 import {
   deleteReport,
   enrichReportWeb,
+  fetchReport,
   fetchReports,
   fetchSettings,
   regeneratePdf,
@@ -26,19 +29,23 @@ import {
   saveSettings,
   uploadDrhp,
 } from './api'
-import type { ReportSummary, SettingsState } from './types'
+import type { ReportStats, ReportSummary, SettingsState } from './types'
 
 type View = 'dashboard' | 'upload' | 'viewer' | 'settings'
 
 export default function App() {
   const [view, setView] = useState<View>('dashboard')
   const [reports, setReports] = useState<ReportSummary[]>([])
+  const [summary, setSummary] = useState<ReportStats>({ total: 0, mainboard: 0, sme: 0, completed: 0 })
   const [selectedReport, setSelectedReport] = useState<ReportSummary | null>(null)
   const [categoryFilter, setCategoryFilter] = useState<string>('All')
   const [searchQuery, setSearchQuery] = useState<string>('')
+  const [debouncedSearch, setDebouncedSearch] = useState<string>('')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false)
   const [settings, setSettings] = useState<SettingsState | null>(null)
   const [loading, setLoading] = useState<boolean>(true)
   const [toast, setToast] = useState<{ type: 'green' | 'red' | 'blue'; text: string } | null>(null)
+  const toastTimerRef = useRef<number | null>(null)
 
   // Upload state
   const [file, setFile] = useState<File | null>(null)
@@ -58,27 +65,40 @@ export default function App() {
 
   // Settings form
   const [apiKeyInput, setApiKeyInput] = useState('')
-  const [modelInput, setModelInput] = useState('gemini-helium')
+  const [modelInput, setModelInput] = useState('gemini-3.5-flash-lite')
   const [savingSettings, setSavingSettings] = useState(false)
   const [regenBusy, setRegenBusy] = useState(false)
   const [enrichBusy, setEnrichBusy] = useState(false)
   const [viewerBust, setViewerBust] = useState(0)
 
-  const notify = (type: 'green' | 'red' | 'blue', text: string) => {
+  const notify = useCallback((type: 'green' | 'red' | 'blue', text: string) => {
     setToast({ type, text })
-    window.setTimeout(() => setToast(null), 5000)
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 5000)
+  }, [])
+
+  const navigate = (next: View) => {
+    setView(next)
+    setMobileMenuOpen(false)
   }
+
+  // Debounce search input (300ms) so every keystroke doesn't spam the API
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedSearch(searchQuery), 300)
+    return () => window.clearTimeout(t)
+  }, [searchQuery])
 
   const loadReports = useCallback(async () => {
     try {
-      const list = await fetchReports(categoryFilter, searchQuery)
-      setReports(list)
+      const data = await fetchReports(categoryFilter, debouncedSearch)
+      setReports(data.reports)
+      setSummary(data.summary)
     } catch (e) {
       notify('red', e instanceof Error ? e.message : 'ડેટા લોડ કરવામાં ભૂલ')
     } finally {
       setLoading(false)
     }
-  }, [categoryFilter, searchQuery])
+  }, [categoryFilter, debouncedSearch, notify])
 
   const loadSettings = useCallback(async () => {
     try {
@@ -109,15 +129,25 @@ export default function App() {
     return () => window.clearInterval(timer)
   }, [reports, loadReports])
 
-  // Stats
-  const totalCount = reports.length
-  const mainboardCount = reports.filter((r) => r.category === 'Mainboard').length
-  const smeCount = reports.filter((r) => r.category === 'SME').length
-  const completedCount = reports.filter((r) => r.status === 'completed').length
+  // Unfiltered Dashboard Stats from backend summary
+  const totalCount = summary.total
+  const mainboardCount = summary.mainboard
+  const smeCount = summary.sme
+  const completedCount = summary.completed
 
   const handleOpenReport = (r: ReportSummary) => {
     setSelectedReport(r)
+    setMobileMenuOpen(false)
     setView('viewer')
+  }
+
+  const refreshSelected = async (id: string) => {
+    try {
+      const fresh = await fetchReport(id)
+      setSelectedReport(fresh)
+    } catch {
+      /* ignore */
+    }
   }
 
   const handleDelete = async (r: ReportSummary) => {
@@ -140,7 +170,7 @@ export default function App() {
     try {
       await regeneratePdf(id)
       notify('green', 'PDF ફરીથી તૈયાર થઈ ગઈ છે!')
-      loadReports()
+      await Promise.all([loadReports(), refreshSelected(id)])
     } catch (e) {
       notify('red', e instanceof Error ? e.message : 'PDF બનાવવામાં ભૂલ')
     } finally {
@@ -154,7 +184,7 @@ export default function App() {
       await enrichReportWeb(id)
       setViewerBust((x) => x + 1)
       notify('green', 'ઇન્ટરનેટ પરથી ખૂટતો લાઈવ ડેટા (GMP / EV/EBITDA / CAGR / Missing Peers) અપડેટ થઈ ગયો!')
-      loadReports()
+      await Promise.all([loadReports(), refreshSelected(id)])
     } catch (e) {
       notify('red', e instanceof Error ? e.message : 'લાઈવ અપડેટમાં ભૂલ')
     } finally {
@@ -235,25 +265,57 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      {/* SIDEBAR */}
-      <aside className="sidebar">
-        <div className="brand-box">
-          <div className="brand-logo">
-            <TrendingUp size={22} color="#fff" strokeWidth={2.5} />
+      {/* FLOATING TOAST — visible everywhere including full-screen Report Viewer! */}
+      {toast && (
+        <div className={`toast-float alert-${toast.type}`} role="status" aria-live="polite">
+          {toast.type === 'green' ? <CheckCircle2 size={17} /> : <AlertCircle size={17} />}
+          <span>{toast.text}</span>
+          <button
+            type="button"
+            className="toast-close"
+            aria-label="બંધ કરો"
+            onClick={() => setToast(null)}
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
+
+      {mobileMenuOpen && (
+        <div className="mobile-backdrop" onClick={() => setMobileMenuOpen(false)} />
+      )}
+
+      {/* SIDEBAR (fixed drawer on <= 980px) */}
+      <aside className={`sidebar ${mobileMenuOpen ? 'open' : ''}`}>
+        <div className="brand-box" style={{ justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+            <div className="brand-logo">
+              <TrendingUp size={22} color="#fff" strokeWidth={2.5} />
+            </div>
+            <div>
+              <div className="brand-title">IPO Terminal</div>
+              <div className="brand-sub">Blue • White • Black Edition</div>
+            </div>
           </div>
-          <div>
-            <div className="brand-title">IPO Terminal</div>
-            <div className="brand-sub">Blue • White • Black Edition</div>
-          </div>
+          {mobileMenuOpen && (
+            <button
+              type="button"
+              className="mobile-menu-btn"
+              aria-label="મેનૂ બંધ કરો"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              <X size={17} />
+            </button>
+          )}
         </div>
 
-        <button className={`nav-btn ${view === 'dashboard' ? 'active' : ''}`} onClick={() => setView('dashboard')}>
+        <button className={`nav-btn ${view === 'dashboard' ? 'active' : ''}`} onClick={() => navigate('dashboard')}>
           <LayoutDashboard size={17} /> ડેશબોર્ડ &amp; રિપોર્ટ્સ
         </button>
-        <button className="nav-btn nav-cta" onClick={() => setView('upload')}>
+        <button className="nav-btn nav-cta" onClick={() => navigate('upload')}>
           <FileUp size={17} /> + નવો DRHP / RHP અપલોડ
         </button>
-        <button className={`nav-btn ${view === 'settings' ? 'active' : ''}`} onClick={() => setView('settings')}>
+        <button className={`nav-btn ${view === 'settings' ? 'active' : ''}`} onClick={() => navigate('settings')}>
           <Settings size={17} /> Gemini &amp; સેટિંગ્સ
         </button>
 
@@ -281,18 +343,36 @@ export default function App() {
           </div>
           <div className="status-row">
             <span>મોડેલ</span>
-            <b style={{ color: '#dbeafe' }}>{settings?.default_model || 'gemini-helium'}</b>
+            <b style={{ color: '#dbeafe' }}>{settings?.default_model || 'gemini-3.5-flash-lite'}</b>
           </div>
         </div>
       </aside>
 
       {/* MAIN CONTENT */}
       <main className="main-area">
+        {/* MOBILE TOP BAR (<= 980px) */}
+        <div className="mobile-topbar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <button
+              type="button"
+              className="mobile-menu-btn"
+              aria-label="મેનૂ ખોલો"
+              onClick={() => setMobileMenuOpen(true)}
+            >
+              <Menu size={18} />
+            </button>
+            <div style={{ fontWeight: 800, fontSize: 14 }}>IPO Terminal</div>
+          </div>
+          <div style={{ fontSize: 10.5, color: '#93c5fd', fontWeight: 700 }}>
+            {settings?.has_api_key ? '● API OK' : '○ API બાકી'}
+          </div>
+        </div>
+
         {view === 'viewer' && selectedReport ? (
           <div className="viewer-wrap">
             <div className="viewer-bar">
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <button className="btn btn-outline" style={{ padding: '6px 11px' }} onClick={() => setView('dashboard')}>
+                <button className="btn btn-outline" style={{ padding: '6px 11px' }} onClick={() => navigate('dashboard')}>
                   <ArrowLeft size={14} /> પાછા
                 </button>
                 <div>
@@ -305,13 +385,14 @@ export default function App() {
                   </div>
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button
                   className="btn btn-outline"
-                  disabled={enrichBusy}
+                  disabled={enrichBusy || selectedReport.is_demo}
+                  title={selectedReport.is_demo ? 'વેરિફાઈડ ડેમો રિપોર્ટ ઓવરરાઈટ કરી શકાતો નથી' : undefined}
                   onClick={() => handleEnrichWeb(selectedReport.id)}
                 >
-                  <Sparkles size={14} /> {enrichBusy ? 'શોધાઈ રહ્યું છે...' : 'ઇન્ટરનેટથી અપડેટ'}
+                  <Sparkles size={14} /> {enrichBusy ? 'શોધાઈ રહ્યું છે...' : selectedReport.is_demo ? 'ડેમો (લૉક)' : 'ઇન્ટરનેટથી અપડેટ'}
                 </button>
                 <button
                   className="btn btn-outline"
@@ -328,13 +409,19 @@ export default function App() {
                 >
                   <ExternalLink size={14} /> નવા ટેબમાં
                 </a>
-                <a
-                  className="btn btn-primary"
-                  href={`/api/reports/${selectedReport.id}/pdf`}
-                  download
-                >
-                  <Download size={14} /> PDF ડાઉનલોડ
-                </a>
+                {selectedReport.has_pdf ? (
+                  <a
+                    className="btn btn-primary"
+                    href={`/api/reports/${selectedReport.id}/pdf`}
+                    download
+                  >
+                    <Download size={14} /> PDF ડાઉનલોડ
+                  </a>
+                ) : (
+                  <button className="btn btn-primary" disabled title="PDF બની નથી — પહેલા 'PDF ફરી બનાવો' દબાવો">
+                    <Download size={14} /> PDF નથી
+                  </button>
+                )}
               </div>
             </div>
             <iframe
@@ -372,13 +459,6 @@ export default function App() {
             </header>
 
             <div className="content-scroll">
-              {toast && (
-                <div className={`alert alert-${toast.type}`}>
-                  {toast.type === 'green' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
-                  <span>{toast.text}</span>
-                </div>
-              )}
-
               {/* ==================== DASHBOARD ==================== */}
               {view === 'dashboard' && (
                 <>
@@ -519,9 +599,15 @@ export default function App() {
                             </button>
                           )}
                           {r.status === 'completed' && (
-                            <a className="btn btn-primary" href={`/api/reports/${r.id}/pdf`} download>
-                              <Download size={14} /> PDF
-                            </a>
+                            r.has_pdf ? (
+                              <a className="btn btn-primary" href={`/api/reports/${r.id}/pdf`} download>
+                                <Download size={14} /> PDF
+                              </a>
+                            ) : (
+                              <button className="btn btn-primary" disabled title="PDF બની નથી">
+                                <Download size={14} /> PDF નથી
+                              </button>
+                            )
                           )}
                           <button className="btn btn-danger" onClick={() => handleDelete(r)} title="ડિલીટ">
                             <Trash2 size={14} />
@@ -539,7 +625,7 @@ export default function App() {
                   <div className="panel-dark-hdr">
                     <h2 style={{ fontSize: 16, fontWeight: 800 }}>ઓટોમેટિક DRHP / RHP વિશ્લેષણ પાઈપલાઈન</h2>
                     <p style={{ fontSize: 11.2, color: '#bfdbfe', marginTop: 3 }}>
-                      Step 1: Gemini સમગ્ર PDF વાંચીને ડેટા કાઢે → Step 2: લાઈવ Google Search (Anchor Book, Peers, GMP) → Step 3: Python ગણતરી → 10-પાનાંનો Blue/White/Black PDF
+                      Step 1: Gemini + PyMuPDF Tables થી PDF ડેટા → Step 2: લાઈવ પબ્લિક સોર્સ (Screener.in, Groww, Transique Anchor, IPOMaster GMP, News RSS) → Step 3: Python ગણતરી → 10-પાનાંનો Blue/White/Black PDF
                     </p>
                   </div>
 
@@ -583,7 +669,7 @@ export default function App() {
                           DRHP અથવા RHP PDF અહીં ખેંચીને મૂકો (અથવા ક્લિક કરો)
                         </div>
                         <div style={{ fontSize: 11.2, color: '#475569', marginTop: 4 }}>
-                          500+ પાનાંના Mainboard અને SME બંને PDF સપોર્ટેડ છે
+                          500+ પાનાંના Mainboard અને SME બંને PDF સપોર્ટેડ છે (મહત્તમ 120 MB)
                         </div>
                       </>
                     )}
@@ -616,7 +702,7 @@ export default function App() {
                       <label>વિશ્લેષણ મોડ (Fast vs Deep Forensic)</label>
                       <select value={upMode} onChange={(e) => setUpMode(e.target.value as 'fast' | 'deep')}>
                         <option value="fast">⚡ Fast Mode (~45–60s • Tables + Cross-Check • ઓછો Quota)</option>
-                        <option value="deep">🔬 Deep Mode (~90–180s • Full TOC + Zero Cut + 2-Step Forensic)</option>
+                        <option value="deep">🔬 Deep Mode (~90–180s • Calibrated TOC ~6.5–7.5L chars + 2-Step Forensic)</option>
                       </select>
                     </div>
                     <div className="field">
@@ -706,6 +792,34 @@ export default function App() {
             </div>
           </>
         )}
+
+        {/* MOBILE BOTTOM NAVIGATION BAR (<= 980px) */}
+        <nav className="mobile-bottom-nav" aria-label="મોબાઈલ નેવિગેશન">
+          <button
+            type="button"
+            className={`mbn-btn ${view === 'dashboard' || view === 'viewer' ? 'active' : ''}`}
+            onClick={() => navigate('dashboard')}
+          >
+            <LayoutDashboard size={17} />
+            <span>ડેશબોર્ડ</span>
+          </button>
+          <button
+            type="button"
+            className={`mbn-btn ${view === 'upload' ? 'active' : ''}`}
+            onClick={() => navigate('upload')}
+          >
+            <FileUp size={17} />
+            <span>અપલોડ</span>
+          </button>
+          <button
+            type="button"
+            className={`mbn-btn ${view === 'settings' ? 'active' : ''}`}
+            onClick={() => navigate('settings')}
+          >
+            <Settings size={17} />
+            <span>સેટિંગ્સ</span>
+          </button>
+        </nav>
       </main>
     </div>
   )

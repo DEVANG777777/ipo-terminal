@@ -25,6 +25,7 @@ from .database import (
     create_report_job,
     delete_report,
     get_report,
+    get_report_stats,
     get_setting,
     init_db,
     list_reports,
@@ -36,7 +37,9 @@ from .gemini_pipeline import run_analysis_job
 from .pdf_exporter import render_html_to_pdf
 from .report_renderer import render_report_html
 from .schema import IPOReportData
-from .seed_oswal import ensure_demo_seeded
+from .seed_oswal import DEMO_ID, ensure_demo_seeded, get_seed_report_ids, mark_seed_deleted
+
+MAX_UPLOAD_MB = 120
 
 app = FastAPI(title="IPO Research Terminal API", version="1.0.0")
 
@@ -100,7 +103,7 @@ def update_settings(payload: SettingsPayload) -> dict:
 
 @app.get("/api/reports")
 def api_list_reports(category: Optional[str] = None, search: Optional[str] = None) -> dict:
-    return {"reports": list_reports(category=category, search=search)}
+    return {"reports": list_reports(category=category, search=search), "summary": get_report_stats()}
 
 
 @app.get("/api/reports/{report_id}")
@@ -140,8 +143,15 @@ async def api_analyze_drhp(
     safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", file.filename)
     saved_path = UPLOADS_DIR / f"{rid}_{safe_name}"
 
+    max_bytes = MAX_UPLOAD_MB * 1024 * 1024
+    written = 0
     with open(saved_path, "wb") as out:
         while chunk := await file.read(1024 * 1024):
+            written += len(chunk)
+            if written > max_bytes:
+                out.close()
+                saved_path.unlink(missing_ok=True)
+                raise HTTPException(status_code=413, detail=f"PDF ફાઈલ સાઈઝ {MAX_UPLOAD_MB} MB થી વધુ ન હોઈ શકે.")
             out.write(chunk)
 
     def _to_float(v: Optional[str]) -> Optional[float]:
@@ -256,10 +266,17 @@ def api_enrich_report_web(report_id: str) -> dict:
     r = get_report(report_id)
     if not r or not r.get("report_data"):
         raise HTTPException(status_code=404, detail="રિપોર્ટ ડેટા ઉપલબ્ધ નથી")
+    if r.get("is_demo") or report_id == DEMO_ID:
+        raise HTTPException(
+            status_code=400,
+            detail="આ વેરિફાઈડ ડેમો રિપોર્ટ (Oswal Cables) છે — તેનો હાથથી બનાવેલો HTML ઓવરરાઈટ કરી શકાતો નથી.",
+        )
     api_key = get_setting("gemini_api_key") or os.getenv("GEMINI_API_KEY", "")
     model = r.get("model_used") or get_setting("default_model") or DEFAULT_MODEL
-    from .gemini_pipeline import _sanitize_for_pydantic, enrich_missing_from_internet, synthesize_verdict
+    from .gemini_pipeline import _apply_overrides, _sanitize_for_pydantic, enrich_missing_from_internet, synthesize_verdict
     data = enrich_missing_from_internet(r["report_data"], api_key, model, r.get("source_pdf_path"))
+    # Re-apply user's manual overrides (price band / lot size / GMP / allotment date) so live fetch NEVER overwrites them!
+    _apply_overrides(data, r.get("overrides") or {})
     data = _sanitize_for_pydantic(data)
     obj = compute_all_metrics(IPOReportData.model_validate(data))
     if api_key:
@@ -297,7 +314,7 @@ def api_regen_pdf(report_id: str) -> dict:
     if not r:
         raise HTTPException(status_code=404, detail="રિપોર્ટ મળ્યો નથી")
     html_path = REPORTS_DIR / f"{report_id}_{r['slug']}.html"
-    if r.get("report_data") and not r.get("is_demo"):
+    if r.get("report_data") and not r.get("is_demo") and report_id != DEMO_ID:
         obj = compute_all_metrics(IPOReportData.model_validate(r["report_data"]))
         html_path.write_text(render_report_html(obj), encoding="utf-8")
         update_report(report_id, html_path=str(html_path), report_json=obj.model_dump_json())
@@ -314,16 +331,22 @@ def api_regen_pdf(report_id: str) -> dict:
 
 @app.delete("/api/reports/{report_id}")
 def api_delete_report(report_id: str) -> dict:
+    seed_ids = get_seed_report_ids()
     deleted = delete_report(report_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="રિપોર્ટ મળ્યો નથી")
-    for pkey in ("source_pdf_path", "html_path", "pdf_path"):
-        p = deleted.get(pkey)
-        if p and Path(p).exists():
-            try:
-                Path(p).unlink()
-            except OSError:
-                pass
+    is_protected = bool(deleted.get("is_demo")) or (report_id in seed_ids)
+    if is_protected:
+        # Never unlink repo-tracked seed/demo files; remember deletion so restart won't resurrect a ghost row!
+        mark_seed_deleted(report_id)
+    else:
+        for pkey in ("source_pdf_path", "html_path", "pdf_path"):
+            p = deleted.get(pkey)
+            if p and Path(p).exists():
+                try:
+                    Path(p).unlink()
+                except OSError:
+                    pass
     return {"ok": True}
 
 

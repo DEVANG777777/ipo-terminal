@@ -2,6 +2,7 @@ import json
 import sqlite3
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from .config import DB_PATH
@@ -181,6 +182,27 @@ def list_reports(category: str | None = None, search: str | None = None) -> list
         return [_row_to_dict(r, include_json=False) for r in rows]
 
 
+def get_report_stats() -> dict[str, int]:
+    """Returns unfiltered dashboard totals so category filters / search never skew KPI cards."""
+    with get_conn() as conn:
+        row = conn.execute(
+            """
+            SELECT
+                COUNT(*) AS total,
+                SUM(CASE WHEN LOWER(category) = 'mainboard' THEN 1 ELSE 0 END) AS mainboard,
+                SUM(CASE WHEN LOWER(category) = 'sme' THEN 1 ELSE 0 END) AS sme,
+                SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed
+            FROM reports
+            """
+        ).fetchone()
+        return {
+            "total": int(row["total"] or 0),
+            "mainboard": int(row["mainboard"] or 0),
+            "sme": int(row["sme"] or 0),
+            "completed": int(row["completed"] or 0),
+        }
+
+
 def delete_report(report_id: str) -> dict[str, Any] | None:
     existing = get_report(report_id)
     if not existing:
@@ -194,8 +216,8 @@ def delete_report(report_id: str) -> dict[str, Any] | None:
 def _row_to_dict(row: sqlite3.Row, include_json: bool = True) -> dict[str, Any]:
     d = dict(row)
     d["is_demo"] = bool(d.get("is_demo"))
-    d["has_html"] = bool(d.get("html_path"))
-    d["has_pdf"] = bool(d.get("pdf_path"))
+    d["has_html"] = bool(d.get("html_path") and Path(d["html_path"]).exists())
+    d["has_pdf"] = bool(d.get("pdf_path") and Path(d["pdf_path"]).exists())
     if include_json:
         d["report_data"] = json.loads(d["report_json"]) if d.get("report_json") else None
         d["overrides"] = json.loads(d["overrides_json"]) if d.get("overrides_json") else {}
