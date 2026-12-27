@@ -63,7 +63,7 @@ class ArchitectureV2Tests(unittest.TestCase):
             p1 = doc.new_page()
             p1.insert_text((45, 60), "CIN: U29100GJ2020PLC123456\nISIN: INE123A01018\n", fontsize=11)
             p2 = doc.new_page()
-            p2.insert_text((45, 60), "Restated Statement of Profit and Loss (Rs. in lakhs)\nRevenue: 12,500.00\nPAT: 1,350.00\n", fontsize=11)
+            p2.insert_text((45, 60), "Restated Statement of Profit and Loss (Rs. in lakhs)\nParticulars   FY26   FY25\nRevenue: 12,500.00   9,000.00\nPAT: 1,350.00   900.00\n", fontsize=11)
             doc.save(str(pdf_p))
             doc.close()
 
@@ -97,8 +97,9 @@ class ArchitectureV2Tests(unittest.TestCase):
                 (45, 60),
                 "Restated Summary Statement of Profit and Loss (Rs. in crores)\n"
                 "Note 1. Corporate information and accounting policies.\n"
-                "Revenue from operations 250.00\n"
-                "Loss for the year (25.00)\n",
+                "Particulars   FY26   FY25\n"
+                "Revenue from operations 250.00 180.00\n"
+                "Loss for the year (25.00) 12.00\n",
                 fontsize=11,
             )
             doc.save(str(pdf_p))
@@ -133,6 +134,59 @@ class ArchitectureV2Tests(unittest.TestCase):
             }
             ev_ok, _ = verify_report_evidence(good_loss, str(pdf_p), unit_hint="crores")
             self.assertTrue(ev_ok[0]["verified"])
+
+    def test_provenance_rejects_wrong_year_column_in_bordered_and_text_tables(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="ipo_prov_col_") as tmp:
+            # 1) Bordered table (PyMuPDF find_tables path!)
+            pdf_tbl = Path(tmp) / "col_tbl.pdf"
+            doc = pymupdf.open()
+            pg = doc.new_page(width=595, height=842)
+            pg.insert_text((45, 45), "Restated Statement of Profit and Loss (Rs. in crores)", fontsize=11)
+            rows = [
+                ["Particulars", "FY26", "FY25"],
+                ["Revenue from operations", "250.00", "180.00"],
+                ["Loss for the year", "(25.00)", "12.00"],
+            ]
+            x_cols = [45, 295, 415, 535]
+            for r_i, row in enumerate(rows):
+                y = 70 + r_i * 28
+                for c_i, cell in enumerate(row):
+                    pg.draw_rect(pymupdf.Rect(x_cols[c_i], y, x_cols[c_i + 1], y + 28), color=(0, 0, 0), width=0.6)
+                    pg.insert_text((x_cols[c_i] + 6, y + 18), cell, fontsize=10)
+            doc.save(str(pdf_tbl))
+            doc.close()
+
+            wrong_yr = {"snapshot": {}, "financials": {"periods": [{"label": "FY26", "page_ref": "p.1", "revenue_cr": 180.0, "pat_cr": 12.0}]}}
+            ev_w, _ = verify_report_evidence(wrong_yr, str(pdf_tbl), unit_hint="crores")
+            self.assertFalse(ev_w[0]["verified"], "FY25 revenue 180.0 must NOT verify as FY26!")
+            self.assertFalse(ev_w[1]["verified"], "FY25 profit 12.0 must NOT verify as FY26!")
+
+            right_yr = {"snapshot": {}, "financials": {"periods": [{"label": "FY26", "page_ref": "p.1", "revenue_cr": 250.0, "pat_cr": -25.0}]}}
+            ev_r, _ = verify_report_evidence(right_yr, str(pdf_tbl), unit_hint="crores")
+            self.assertTrue(ev_r[0]["verified"])
+            self.assertTrue(ev_r[1]["verified"])
+
+            # 2) Borderless text table (fallback path!)
+            pdf_txt = Path(tmp) / "col_txt.pdf"
+            d2 = pymupdf.open()
+            p2 = d2.new_page()
+            p2.insert_text((45, 60), "Particulars   FY26   FY25\nRevenue from operations 250.00 180.00\n", fontsize=11)
+            d2.save(str(pdf_txt))
+            d2.close()
+            ev_tw, _ = verify_report_evidence({"snapshot": {}, "financials": {"periods": [{"label": "FY26", "page_ref": "p.1", "revenue_cr": 180.0}]}}, str(pdf_txt), unit_hint="crores")
+            self.assertFalse(ev_tw[0]["verified"])
+            ev_tr, _ = verify_report_evidence({"snapshot": {}, "financials": {"periods": [{"label": "FY26", "page_ref": "p.1", "revenue_cr": 250.0}]}}, str(pdf_txt), unit_hint="crores")
+            self.assertTrue(ev_tr[0]["verified"])
+
+            # 3) No FY header -> column indeterminate -> MUST be unverified!
+            pdf_nohdr = Path(tmp) / "no_hdr.pdf"
+            d3 = pymupdf.open()
+            p3 = d3.new_page()
+            p3.insert_text((45, 60), "Revenue from operations 250.00 180.00\n", fontsize=11)
+            d3.save(str(pdf_nohdr))
+            d3.close()
+            ev_nh, _ = verify_report_evidence({"snapshot": {}, "financials": {"periods": [{"label": "FY26", "page_ref": "p.1", "revenue_cr": 250.0}]}}, str(pdf_nohdr), unit_hint="crores")
+            self.assertFalse(ev_nh[0]["verified"])
 
     def test_deterministic_scorecard(self) -> None:
         strong = compute_all_metrics(IPOReportData(
