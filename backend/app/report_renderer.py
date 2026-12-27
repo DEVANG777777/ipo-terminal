@@ -701,10 +701,17 @@ def render_report_html(report: IPOReportData) -> str:
         f'<span class="pill {_pill_cls(b.get("tone","blue"))}" style="font-size:7.2px;margin-right:4px;">{_e(b.get("label",""))}</span>'
         for b in (report.accounting_checks or {}).get("badges", [])[:5]
     )
+    ps = report.provenance_summary or {}
+    prov_badge = ""
+    if ps.get("total", 0) > 0:
+        if ps.get("unverified", 0) == 0:
+            prov_badge = f'<span class="pill p-green" style="font-size:7.2px;margin-right:4px;">✓ પુરાવા: {ps["verified"]}/{ps["total"]} PDF Verified</span>'
+        else:
+            prov_badge = f'<span class="pill p-amber" style="font-size:7.2px;margin-right:4px;">⚠ પુરાવા: {ps["verified"]}/{ps["total"]} Verified ({ps["unverified"]} Unverified)</span>'
     ac_strip = (
         f'<div style="display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-top:3px;">'
-        f'<span style="font-size:7.3px;font-weight:800;color:var(--blue-dark);margin-right:2px;">🧮 Accounting Cross-Check:</span>{ac_badges}</div>'
-        if ac_badges else ""
+        f'<span style="font-size:7.3px;font-weight:800;color:var(--blue-dark);margin-right:2px;">🧮 Accounting Cross-Check:</span>{ac_badges}{prov_badge}</div>'
+        if (ac_badges or prov_badge) else ""
     )
 
     # Page 4: KPI Table & Sector KPIs
@@ -1408,7 +1415,7 @@ def render_report_html(report: IPOReportData) -> str:
     <div class="card blue-left" style="background:var(--blue-ice);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;"><h3 style="font-size:10.8px;color:var(--blue-dark);">🚀 (b) લાંબો ગાળો (2–5 વર્ષ)</h3><span class="pill p-blue">{_e(report.verdict.long_term_badge)}</span></div>
       <div style="font-size:8.8px;line-height:1.52;">{"<br>".join(f"• {_e(b)}" for b in report.verdict.long_term_bullets)}</div></div>
   </div>
-  <div><div class="sub-hdr"><span>🧮 દેવું ચૂકવણી → વાર્ષિક વ્યાજ બચત &amp; PAT અસર</span><span class="ref">Tax: {report.verdict.tax_rate_pct:.3f}%</span></div>
+  <div><div class="sub-hdr"><span>🧮 દેવું ચૂકવણી → વાર્ષિક વ્યાજ બચત &amp; PAT અસર</span><span class="ref">Tax: {(report.verdict.tax_rate_pct if report.verdict.tax_rate_pct is not None else (ds.get("tax_rate_pct") or 0.0)):.3f}%</span></div>
     <table class="blue-head"><thead><tr><th>સ્ત્રોત</th><th class="r">રકમ</th><th class="c">વ્યાજદર</th><th class="r">Pre-Tax બચત</th><th class="r">Post-Tax PAT</th><th class="c">FY PAT પર</th><th class="c">H1 Ann. પર</th></tr></thead><tbody>{debt_rows_html}</tbody></table>
     <div style="font-size:7.8px;color:var(--muted);margin-top:2px;">{_e(report.verdict.debt_footnote)}</div>
   </div>

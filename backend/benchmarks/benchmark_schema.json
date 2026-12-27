@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IPO Terminal Verified RHP Benchmark Case",
+  "description": "Add 10-15 hand-verified Mainboard and SME RHP cases under backend/benchmarks/cases/. Run python benchmarks/run_benchmark.py after every engine change to track exact field accuracy %.",
+  "type": "object",
+  "required": ["id", "name", "category", "mode", "expected"],
+  "properties": {
+    "id": { "type": "string" },
+    "name": { "type": "string" },
+    "category": { "enum": ["Mainboard", "SME"] },
+    "mode": { "enum": ["db_report", "synthetic_pdf", "local_pdf"] },
+    "report_id": { "type": "string" },
+    "pdf_path": { "type": "string" },
+    "expected": {
+      "type": "object",
+      "description": "Dot-path keys mapped to expected exact values (numeric tolerance configurable per case)."
+    },
+    "tolerance": { "type": "number", "default": 0.5 }
+  }
+}

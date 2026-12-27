@@ -7,6 +7,13 @@ from datetime import date, timedelta
 from typing import Any
 
 from .schema import IPOReportData
+from .scorecard import compute_deterministic_scorecard
+from .sebi_rules import (
+    get_anchor_lockin_days,
+    get_anchor_min_qib_pct,
+    get_corporate_tax_rate_pct,
+    get_min_lots,
+)
 
 
 def _safe_div(num: float | None, den: float | None) -> float | None:
@@ -113,10 +120,8 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         low_fresh_sh = (fresh_cr / snap.price_band_low) if fresh_cr else 0.0
         low_mcap_cr = round((pre_shares_cr + low_fresh_sh) * snap.price_band_low, 2)
 
-    # SEBI active rule: SME IPO requires minimum 2 lots (note: Dec 22, 2026 SEBI board approved moving to ₹1L;
-    # keep 2 lots until the revised circular takes effect).
-    is_sme = (snap.category or "").strip().lower() == "sme"
-    min_lots = 2 if is_sme else 1
+    # Read dated active SEBI application lot rule from backend/config/sebi_rules.yaml
+    min_lots = get_min_lots(snap.category)
     retail_min_amt = (
         round(snap.lot_size * cap_price * min_lots)
         if (snap.lot_size and cap_price)
@@ -310,8 +315,8 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         "cum_cfo_pat_pct": cum_cfo_pat_pct,
     }
 
-    # 3. Debt Repayment Interest Saving Impact
-    tax_rate = (report.verdict.tax_rate_pct or 25.168) / 100.0
+    # 3. Debt Repayment Interest Saving Impact (tax rate from sebi_rules.yaml if not specified)
+    tax_rate = (report.verdict.tax_rate_pct or get_corporate_tax_rate_pct()) / 100.0
     total_repay_cr = 0.0
     total_pretax_save = 0.0
     repay_rows = []
@@ -338,6 +343,7 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
 
     total_posttax_save = total_pretax_save * (1.0 - tax_rate)
     calc["debt_saving"] = {
+        "tax_rate_pct": round(tax_rate * 100.0, 3),
         "rows": repay_rows,
         "total_repay_cr": round(total_repay_cr, 2),
         "wt_avg_rate_pct": (_safe_div(total_pretax_save, total_repay_cr) * 100.0) if total_repay_cr > 0 else None,
@@ -405,7 +411,7 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
 
     # 6. Anchor Book totals, honest QIB<=5% rule & 30/90d unlock dates
     anch = report.anchor
-    if not anch.investors and snap.qib_pct is not None and snap.qib_pct <= 5.0:
+    if not anch.investors and snap.qib_pct is not None and snap.qib_pct <= get_anchor_min_qib_pct():
         if not anch.quality_notes:
             anch.quality_notes = [
                 f"આ IPO માં QIB ક્વોટા માત્ર {snap.qib_pct:g}% હોવાથી SEBI નિયમ મુજબ Anchor Investor Portion લાગુ નથી (No Anchor Round)."
@@ -454,9 +460,10 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
 
     if snap.allotment_date_iso and ("TBD" in anch.unlock_30d_date or not anch.unlock_30d_date):
         try:
+            d1, d2 = get_anchor_lockin_days()
             ad = date.fromisoformat(snap.allotment_date_iso)
-            anch.unlock_30d_date = _format_gu_date(ad + timedelta(days=30))
-            anch.unlock_90d_date = _format_gu_date(ad + timedelta(days=90))
+            anch.unlock_30d_date = _format_gu_date(ad + timedelta(days=d1))
+            anch.unlock_90d_date = _format_gu_date(ad + timedelta(days=d2))
         except ValueError:
             pass
 
@@ -574,5 +581,10 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
     report.computed = calc
     # 10. Deterministic Accounting Cross-Checks (PBT-Tax=PAT, EBITDA tie-out, BS sanity, Unit check)
     from .accounting_checks import run_accounting_checks
-    report.accounting_checks = run_accounting_checks(report.model_dump())
+    report_dump = report.model_dump()
+    report.accounting_checks = run_accounting_checks(report_dump)
+    report_dump["accounting_checks"] = report.accounting_checks
+    # 11. Deterministic Python 5-pillar Scorecard (reproducible scores from sebi_rules.yaml thresholds!)
+    calc["scorecard"] = compute_deterministic_scorecard(report_dump, calc)
+    report.computed = calc
     return report

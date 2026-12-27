@@ -331,6 +331,23 @@ def api_enrich_report_web(report_id: str) -> dict:
     return {"ok": True, "gmp": obj.snapshot.gmp_text, "anchor_count": obj.anchor.investor_count or 0, "missing_peers": len(obj.peers.missing_peers)}
 
 
+@app.post("/api/reports/{report_id}/rerender")
+def api_rerender_from_stage(report_id: str) -> dict:
+    """Re-renders HTML & PDF directly from saved calculate.json WITHOUT calling Gemini again!"""
+    r = get_report(report_id)
+    if not r:
+        raise HTTPException(status_code=404, detail="રિપોર્ટ મળ્યો નથી")
+    if r.get("is_demo") or report_id == DEMO_ID:
+        raise HTTPException(status_code=400, detail="વેરિફાઈડ ડેમો રિપોર્ટ ઓવરરાઈટ કરી શકાતો નથી.")
+    from .pipeline.render_stage import rerender_from_saved_stage
+    try:
+        meta = rerender_from_saved_stage(report_id, r["slug"], render_pdf=True)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=f"Stage calculate.json મળ્યું નથી: {exc}")
+    update_report(report_id, html_path=meta["html_path"], pdf_path=meta["pdf_path"])
+    return {"ok": True, **meta}
+
+
 @app.post("/api/reports/{report_id}/regenerate-pdf")
 def api_regen_pdf(report_id: str) -> dict:
     r = get_report(report_id)

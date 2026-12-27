@@ -36,7 +36,7 @@ class Snapshot(BaseModel):
     qib_pct: Optional[float] = None
     nib_pct: Optional[float] = None
     retail_pct: Optional[float] = None
-    anchor_max_of_qib_pct: float = 60.0
+    anchor_max_of_qib_pct: Optional[float] = None
     brlm_name: str = "NA"
     registrar_name: str = "NA"
     auditor_name: str = "NA"
@@ -363,7 +363,7 @@ class VerdictSection(BaseModel):
     long_term_badge: str = "Execution"
     long_term_bullets: List[str] = Field(default_factory=list)
     debt_repayments: List[DebtRepaymentItem] = Field(default_factory=list)
-    tax_rate_pct: float = 25.168
+    tax_rate_pct: Optional[float] = None
     debt_footnote: str = ""
     verdict_headline: str = "સાવચેતીપૂર્વક — વોચલિસ્ટ / સિલેક્ટિવ"
     verdict_sub: str = ""
@@ -372,6 +372,15 @@ class VerdictSection(BaseModel):
     reasons: List[VerdictReason] = Field(default_factory=list)
     scoreboard: List[ScoreItem] = Field(default_factory=list)
     disclaimer_extra: str = ""
+
+
+class FieldEvidence(BaseModel):
+    field: str
+    value: Optional[object] = None
+    source: str = "unverified"  # pdf_verified | unverified | no_pdf | regex | web
+    page: Optional[int] = None
+    verified: bool = False
+    note: str = ""
 
 
 class IPOReportData(BaseModel):
@@ -387,4 +396,6 @@ class IPOReportData(BaseModel):
     verdict: VerdictSection = Field(default_factory=VerdictSection)
     analysis_mode: str = "fast"  # fast | deep
     accounting_checks: dict = Field(default_factory=dict)  # Deterministic A=E+L, PBT-Tax=PAT checks
+    evidence: List[FieldEvidence] = Field(default_factory=list)  # Source + page proof per key field
+    provenance_summary: dict = Field(default_factory=dict)  # Verified vs unverified counts
     computed: dict = Field(default_factory=dict)  # Filled deterministically by calculations.py

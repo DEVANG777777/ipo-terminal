@@ -1,0 +1,29 @@
+{
+  "id": "synthetic_sme_crores",
+  "name": "Kaveri Precision SME (Synthetic SME, Rs in crores)",
+  "category": "SME",
+  "mode": "synthetic_pdf",
+  "tolerance": 0.2,
+  "pdf_lines": [
+    "DRAFT RED HERRING PROSPECTUS",
+    "KAVERI PRECISION LIMITED",
+    "NSE EMERGE | SME IPO",
+    "CIN: U28110MH2021PLC654321",
+    "ISIN: INE987B01012",
+    "Face Value of Rs. 10 each",
+    "Not more than 50% of the Offer shall be available for allocation to Qualified Institutional Buyers (QIB Portion).",
+    "Not less than 15% of the Offer shall be available for allocation to Non-Institutional Bidders (NIB Portion).",
+    "Not less than 35% of the Offer shall be available for allocation to Retail Individual Bidders (RIB Portion).",
+    "RESTATED SUMMARY STATEMENT OF PROFIT AND LOSS (Rs. in crores)",
+    "Restated Statement of Assets and Liabilities (Rs. in crores)"
+  ],
+  "expected": {
+    "document_type": "DRHP",
+    "category": "SME",
+    "cin": "U28110MH2021PLC654321",
+    "isin": "INE987B01012",
+    "face_value": 10.0,
+    "financial_unit": "crores",
+    "financial_unit_divisor": 1.0
+  }
+}

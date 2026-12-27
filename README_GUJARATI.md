@@ -10,7 +10,14 @@
   - `PBT − Tax + Associates ≈ PAT`, `Rev − Excise − OpEx ≈ EBITDA`, `EBITDA − D&A − Int + OI ≈ PBT`, `Balance Sheet (Assets = Equity + Liabilities)`, અને **10x Unit Mismatch** ઓટો-ચેક + ખોટું હોય તો ઓટો રી-રીડ! (જો એક પણ આંકડો ચકાસવા લાયક ન હોય તો `ok: false / status: unchecked` બતાવે છે — ખોટું `"OK"` નહીં!)
 - **Missing = `NA` (`None`):** કોઈ નાણાકીય લાઈન ન મળે તો `0.0` (ખોટું "Debt-Free") બતાવવાને બદલે **`NA`** બતાવે છે.
 - **Security Hardened:** `serve_spa` Path Traversal block, wildcard CORS હટાવ્યું, server restart પછી stuck jobs ઓટો-રિકવર, અને **API Key વગરનું** safe `seed_reports.json` (નવી clone માં Oswal Cables demo તરત જ UI માં દેખાશે!).
-- **Automated Tests:** `cd backend && python tests/golden_rhp_test.py` (Oswal 10-page PDF + synthetic RHP `find_tables()`/`lakhs`/quota extraction + Round-3/4 regressions) અને `python tests/test_parsers_and_api.py` (Groww / IPOWatch / IPOMaster / Transique / Screener offline parser fixtures + broken HTML + 13 manual input validation API tests).
+- **Engine Architecture v2 (6-Step Upgrade):**
+  - **Benchmark Suite (`backend/benchmarks/run_benchmark.py`):** Mainboard & SME verify કરેલા cases પર exact field accuracy `%` (`30/30 = 100%` baseline; નવા 10–15 RHP cases સરળતાથી ઉમેરી શકાય).
+  - **Evidence / Provenance (`app/provenance.py`):** દરેક મુખ્ય આંકડો/CIN/ISIN ને exact cited PDF page પર ચકાસે છે — `pdf_verified` vs `unverified` badge Page 3 પર દેખાય છે.
+  - **Single Unit Converter (`app/units.py`):** `lakhs`/`millions`/`thousands`/`crores` રૂપાંતરણ એક જ જગ્યાએ; `anchor_max_of_qib_pct` અને `tax_rate_pct` સહિત silent defaults હટાવ્યા.
+  - **Dated SEBI Rules (`backend/config/sebi_rules.yaml`):** SME 2-lot rule, Dec 22, 2026 revision નોંધ, anchor thresholds, lock-in days, અને tax rate હવે code બદલ્યા વગર YAML માંથી update કરી શકાય.
+  - **Staged Pipeline (`app/pipeline/`):** `extract.json` → `clean.json` → `validate.json` → `calculate.json` → `render.json` local સાચવે છે, અને `POST /api/reports/{id}/rerender` દ્વારા **Gemini ફરી call કર્યા વગર** HTML/PDF re-render થાય છે.
+  - **Deterministic Python Scorecard (`app/scorecard.py`):** 5-pillar scores (`Business`, `Cash/Forensic`, `Valuation`, `Anchor`, `BRLM`) fixed Python નિયમોથી ગણાય છે — એક જ IPO ને દર વખતે exact એકસરખો score મળે છે!
+- **Automated Tests:** `cd backend && python benchmarks/run_benchmark.py`, `python tests/test_architecture_v2.py`, `python tests/golden_rhp_test.py`, અને `python tests/test_parsers_and_api.py`.
 - **ઓટોમેટિક લાઈવ ઇન્ટરનેટ એનરિચમેન્ટ (100% Free Public Sources):**
   - **Groww** (`Price Band`, `Lot Size`, `Issue Size`, `Timeline`, `Subscription Rates`, `Listing Price`)
   - **IPOMaster & safe IPOWatch** (`GMP`, `Est. Listing Price`)

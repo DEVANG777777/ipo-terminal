@@ -1,0 +1,23 @@
+{
+  "id": "oswal_cables_mainboard",
+  "name": "Oswal Cables Limited (Verified Demo)",
+  "category": "Mainboard",
+  "mode": "db_report",
+  "report_id": "demo-oswal-cables-2026",
+  "tolerance": 0.5,
+  "expected": {
+    "snapshot.document_type": "RHP",
+    "snapshot.category": "Mainboard",
+    "snapshot.cin": "U31300RJ1971PLC001375",
+    "snapshot.isin": "INE2HP101027",
+    "snapshot.face_value": 5.0,
+    "snapshot.price_band_high": 106.0,
+    "snapshot.lot_size": 141,
+    "snapshot.total_issue_cr": 435.0,
+    "snapshot.qib_pct": 50.0,
+    "computed.ipo.min_lots": 1,
+    "computed.ipo.retail_min_amt": 14946,
+    "computed.ipo.est_listing_price": 111.47,
+    "computed.ipo.gmp_premium_pct": 5.16
+  }
+}

@@ -10,6 +10,8 @@ backend/data/ipo_terminal.db-shm
 # Ignore uploaded DRHPs/RHPs & generated reports (keep only Oswal verified demo!)
 backend/data/uploads/*
 backend/data/reports/*
+backend/data/stages/*
+backend/data/benchmarks/*
 !backend/data/reports/demo-oswal-cables-2026_oswal_cables.html
 !backend/data/reports/demo-oswal-cables-2026_oswal_cables.pdf
 

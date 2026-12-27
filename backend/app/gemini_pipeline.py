@@ -34,6 +34,9 @@ from .live_ipo_fetcher import fetch_all_live_ipo_info
 from .live_peers import _hit_matches_query, fetch_peers_live
 from .live_web_enricher import fetch_ipomaster_gmp, fetch_transique_anchor_book, fetch_web_rss_snippets, fill_missing_via_internet_ai
 from .pdf_exporter import render_html_to_pdf
+from .pipeline.clean import extract_json as _extract_json, to_float as _to_float
+from .pipeline.stages import save_stage
+from .provenance import verify_report_evidence
 from .qa_validator import apply_deterministic_facts, audit_report_quality
 from .report_renderer import render_report_html
 from .schema import IPOReportData
@@ -49,20 +52,6 @@ def _log(msg: str) -> None:
 
 def _slugify(name: str) -> str:
     return re.sub(r"[^a-zA-Z0-9]+", "_", (name or "ipo").lower()).strip("_")[:60] or "ipo_report"
-
-
-def _extract_json(raw: str) -> dict[str, Any]:
-    raw = (raw or "").strip()
-    if not raw:
-        raise ValueError("Empty JSON response from Gemini")
-    fenced = re.search(r"```(?:json)?\s*(\{.*\})\s*```", raw, flags=re.S)
-    if fenced:
-        raw = fenced.group(1)
-    else:
-        s, e = raw.find("{"), raw.rfind("}")
-        if s != -1 and e != -1 and e > s:
-            raw = raw[s : e + 1]
-    return json.loads(raw)
 
 
 def _model_candidates(preferred: str) -> list[str]:
@@ -93,42 +82,6 @@ def _call_gemini_json(api_key: str, model: str, prompt: str, tag: str, timeout_s
             last_err = err
             _log(f"Worker {tag} ({cand}) ERR in {time.time() - t0:.1f}s: {str(err)[:140]}")
     raise RuntimeError(f"Worker {tag} failed: {last_err}")
-
-
-def _to_float(v: Any, default: float | None = 0.0) -> float | None:
-    """Safely parses Indian/accounting numbers: '(12.3)' -> -12.3, '(28.90)%' -> -28.9,
-    '(₹12.3) Cr' -> -12.3, '-₹12.5' -> -12.5, 'Rs. 120' -> 120.0, '−5.4' -> -5.4, 'NA' -> default.
-    """
-    if v is None or v == "":
-        return default
-    if isinstance(v, bool):
-        return default
-    if isinstance(v, (int, float)):
-        return float(v)
-    s = str(v).strip()
-    if not s or s.upper() in ("NA", "N/A", "TBD", "NIL", "NULL", "-", "—", "–"):
-        return default
-    # Normalize Unicode minus signs
-    s = s.replace("\u2212", "-").replace("\u2013", "-").replace("\u2014", "-")
-    # Strip currency prefixes/words/symbols/percent BEFORE parenthesis & sign checks
-    # Use letter lookarounds (not \b) so "Rs." and "Cr." match cleanly before spaces/parens!
-    s = re.sub(r"(?i)(?<![a-z])(?:rs\.?|inr|usd|cr\.?|crores?|lakhs?|lacs?|mn|millions?|bn|billions?)(?![a-z])", " ", s)
-    s = s.replace("₹", " ").replace("$", " ").replace("%", " ").replace(",", "")
-    s = re.sub(r"\s+", " ", s).strip()
-    # Accounting parentheses: "(28.90)", "( 12.3 )", "(28.90)%", "(₹12.3) Cr" -> all now "(28.90)"!
-    is_neg = bool(re.match(r"^\(\s*\d", s) and ")" in s) or bool(re.match(r"^\(\s*\.\d", s) and ")" in s)
-    # Collapse "- 12.5" (from "-₹12.5"!) -> "-12.5"
-    s = re.sub(r"([+-])\s+(?=[\d.])", r"\1", s)
-    m = re.search(r"[-+]?\d+(?:\.\d+)?|[-+]?\.\d+", s)
-    if not m:
-        return default
-    try:
-        val = float(m.group(0))
-        if is_neg and val > 0:
-            val = -val
-        return val
-    except ValueError:
-        return default
 
 
 def _sanitize_for_pydantic(data: dict[str, Any]) -> dict[str, Any]:
@@ -718,6 +671,7 @@ def synthesize_verdict(report_obj: IPOReportData, api_key: str, model: str) -> d
         "gmp": report_obj.snapshot.gmp_text,
         "subscription_and_listing": report_obj.snapshot.subscription_status_gu,
         "anchor_book": anchor_summary,
+        "fixed_python_scorecard": report_obj.computed.get("scorecard"),
     }
     return _call_gemini_json(
         api_key, model, PROMPT_VERDICT.format(facts_json=json.dumps(facts, ensure_ascii=False)), "Verdict", 35.0
@@ -890,6 +844,7 @@ def run_analysis_job(
         apply_deterministic_facts(merged, det_facts)
         _apply_overrides(merged, overrides, det_facts)
         merged = _sanitize_for_pydantic(merged)
+        save_stage(report_id, "extract", {"det_facts": det_facts, "live_screener_count": len(live_screener), "raw": merged})
 
         # STEP 1.6: QA Self-Verification & Single-Worker Auto-Repair Loop!
         qa = audit_report_quality(merged)
@@ -911,11 +866,13 @@ def run_analysis_job(
                 except Exception as rep_err:
                     _log(f"[{report_id}] Auto-repair {gap_key} skipped: {rep_err}")
         merged = _sanitize_for_pydantic(merged)
+        save_stage(report_id, "clean", merged)
         qa_final = audit_report_quality(merged)
         _log(f"[{report_id}] Final QA score={qa_final['score']}/100 | gaps={qa_final['gaps']}")
 
         # STEP 2: Deterministic Python Math + Accounting Cross-Checks!
         report_obj = compute_all_metrics(IPOReportData.model_validate(merged))
+        save_stage(report_id, "validate", {"qa": qa_final, "accounting_checks": report_obj.accounting_checks})
         ac = report_obj.accounting_checks or {}
         if not ac.get("ok") and ac.get("errors"):
             _log(f"[{report_id}] Accounting check errors -> targeted re-read: {ac['errors'][:3]}")
@@ -963,7 +920,7 @@ def run_analysis_job(
             except Exception as fe_err:
                 _log(f"[{report_id}] Deep forensic pass skipped: {fe_err}")
 
-        # STEP 3: Final Verdict Synthesizer (~3s, uses EXACT Python-computed figures + Anchor + GMP + Subscription!)
+        # STEP 3: Final Verdict Synthesizer (~3s, uses EXACT Python-computed figures + deterministic scorecard!)
         update_report(report_id, progress=87, stage_message="Python-વેરિફાઈડ આંકડાઓથી અંતિમ ચુકાદો લખાઈ રહ્યો છે...")
         try:
             verdict_json = synthesize_verdict(report_obj, api_key, model)
@@ -973,10 +930,28 @@ def run_analysis_job(
         except Exception as ve:
             _log(f"Verdict synth fallback: {ve}")
 
+        # Always lock scoreboard to deterministic Python Scorecard (reproducible across runs!)
+        det_sc = (report_obj.computed.get("scorecard") or {}).get("items") or []
+        if det_sc:
+            from .schema import ScoreItem
+            report_obj.verdict.scoreboard = [ScoreItem(**it) for it in det_sc]
+
+        # Verify key numbers & IDs against the cited PDF page(s) (marks unmatched values 'unverified'!)
+        ev_items, ev_summary = verify_report_evidence(
+            report_obj.model_dump(),
+            pdf_path,
+            unit_hint=det_facts.get("financial_unit"),
+        )
+        from .schema import FieldEvidence
+        report_obj.evidence = [FieldEvidence(**x) for x in ev_items]
+        report_obj.provenance_summary = ev_summary
+
         if not live_screener:
             report_obj.verdict.disclaimer_extra = "લાઈવ માર્કેટ પીયર ડેટા ઉપલબ્ધ ન થતાં RHP/DRHP ના આંકડા વપરાયા છે."
         else:
             report_obj.verdict.disclaimer_extra = f"લાઈવ પીયર MCap/P/E/P/B Screener.in ({len(live_screener)} કંપનીઓ) પરથી અપડેટ કરેલ છે."
+
+        save_stage(report_id, "calculate", report_obj.model_dump())
 
         # Re-run QA on the ACTUAL final report (after B-Fin-Fix, Forensic-Deep & Verdict synthesis!)
         qa_final = audit_report_quality(report_obj.model_dump())
@@ -1005,6 +980,7 @@ def run_analysis_job(
             _log(f"[{report_id}] PDF export err: {pdf_err}")
 
         elapsed = time.time() - job_start
+        save_stage(report_id, "render", {"html_path": str(html_path), "pdf_path": pdf_saved or None, "qa": qa_final, "elapsed_s": round(elapsed, 1)})
         _log(f"[{report_id}] ⚡ DEEP 10-PG COMPLETE in {elapsed:.1f}s! FinalQA={qa_final['score']}/100 gaps={qa_final['gaps']} Moats={len(report_obj.moat_risks.moats)} Risks={len(report_obj.moat_risks.risks)} BRLM={len(report_obj.brlm.ipos)} LivePeers={len(live_screener)}")
         update_report(
             report_id,

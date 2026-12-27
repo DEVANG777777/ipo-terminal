@@ -28,19 +28,9 @@ def _indian_shares_to_cr(raw: str) -> float | None:
 
 
 def _detect_unit(text_sample: str) -> tuple[str, float]:
-    """Returns (unit_label, divisor_to_crores) matching all Indian RHP conventions including '(Amount in ₹ million)'."""
-    tl = text_sample.lower()
-    counts = {
-        "millions": len(re.findall(r"(?:₹|rs\.?|inr|in)\s*(?:in\s*)?millions?\b|\(₹\s*in\s*mn\)|in\s*mn\b", tl)),
-        "lakhs": len(re.findall(r"(?:₹|rs\.?|inr|in)\s*(?:in\s*)?(?:lakhs?|lacs?)\b|\(₹\s*in\s*lacs?\)", tl)),
-        "crores": len(re.findall(r"(?:₹|rs\.?|inr|in)\s*(?:in\s*)?crores?\b|\(₹\s*in\s*cr\)", tl)),
-        "thousands": len(re.findall(r"(?:₹|rs\.?|inr|in)\s*(?:in\s*)?thousands?\b", tl)),
-    }
-    best = max(counts, key=counts.get)
-    if counts[best] == 0:
-        return ("unknown", 1.0)
-    div_map = {"millions": 10.0, "lakhs": 100.0, "crores": 1.0, "thousands": 10000.0}
-    return (best, div_map[best])
+    """Delegates to single authoritative unit detector in app.units."""
+    from .units import detect_unit_from_text
+    return detect_unit_from_text(text_sample)
 
 
 def _extract_quota_percentages(flat: str, category: str) -> dict[str, float]:

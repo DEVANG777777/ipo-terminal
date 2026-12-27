@@ -1,0 +1,60 @@
+# SEBI IPO Rules Configuration (dated & externalized so rule changes never require code edits!)
+version: "2026-12"
+effective_from: "2025-07-01"
+
+application:
+  mainboard_min_lots: 1
+  sme_min_lots: 2
+  sme_min_amount_rs: 200000
+  # Note: On Dec 22, 2026 SEBI Board approved revising SME minimum application from Rs 2L to Rs 1L
+  # (4 lots of Rs 25,000 each). Flip sme_min_lots / sme_min_amount_rs once the final circular takes effect.
+  upcoming_revisions:
+    - rule: "SME minimum application size"
+      approved_date: "2026-12-22"
+      effective_from: "TBD"
+      new_min_amount_rs: 100000
+      new_structure: "4 lots of Rs 25,000 each"
+
+quotas:
+  reg_6_2:
+    qib_pct: 75.0
+    nib_pct: 15.0
+    retail_pct: 10.0
+
+anchor:
+  min_qib_pct_for_anchor: 5.0
+  max_anchor_of_qib_pct: 60.0
+  lockin_days: [30, 90]
+
+tax:
+  corporate_tax_rate_pct: 25.168
+
+# Deterministic Python Scorecard thresholds (same IPO always produces identical scores!)
+scorecard:
+  business_growth:
+    rev_cagr_high: 25.0
+    rev_cagr_mid: 12.0
+    ebitda_margin_high: 18.0
+    ebitda_margin_mid: 10.0
+    pat_cagr_high: 25.0
+    pat_cagr_mid: 12.0
+  cash_forensic:
+    cfo_pat_good: 70.0
+    cfo_pat_ok: 40.0
+    de_low: 0.5
+    de_high: 1.5
+  valuation:
+    discount_pct_cheap: -15.0
+    premium_pct_rich: 20.0
+    premium_pct_expensive: 45.0
+    fresh_pct_good: 60.0
+    ofs_pct_heavy: 60.0
+  anchor:
+    mf_pct_strong: 40.0
+    mf_pct_moderate: 20.0
+    broad_investors_min: 10
+  brlm:
+    open_pos_rate_good: 0.70
+    open_pos_rate_ok: 0.50
+    d30_avg_good: 10.0
+    d30_avg_bad: -5.0

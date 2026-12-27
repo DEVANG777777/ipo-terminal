@@ -1,0 +1,33 @@
+{
+  "id": "synthetic_mainboard_lakhs",
+  "name": "Acme Widgets Limited (Synthetic Mainboard, Rs in lakhs)",
+  "category": "Mainboard",
+  "mode": "synthetic_pdf",
+  "tolerance": 0.2,
+  "pdf_lines": [
+    "RED HERRING PROSPECTUS",
+    "ACME WIDGETS LIMITED",
+    "CIN: U29100GJ2020PLC123456",
+    "ISIN: INE123A01018",
+    "Book Built Offer | NSE & BSE",
+    "Face Value of Rs. 10 each",
+    "Not more than 50% of the Offer shall be available for allocation to Qualified Institutional Buyers (QIB Portion).",
+    "Not less than 15% of the Offer shall be available for allocation to Non-Institutional Bidders (NIB Portion).",
+    "Not less than 35% of the Offer shall be available for allocation to Retail Individual Bidders (RIB Portion).",
+    "Fresh Issue Up to 2,00,00,000 Equity Shares of face value Rs. 10 each",
+    "Credit Rating: CARE BBB+; Stable",
+    "RESTATED SUMMARY STATEMENT OF PROFIT AND LOSS (Rs. in lakhs)"
+  ],
+  "expected": {
+    "document_type": "RHP",
+    "category": "Mainboard",
+    "cin": "U29100GJ2020PLC123456",
+    "isin": "INE123A01018",
+    "face_value": 10.0,
+    "qib_pct": 50.0,
+    "nib_pct": 15.0,
+    "retail_pct": 35.0,
+    "financial_unit": "lakhs",
+    "financial_unit_divisor": 100.0
+  }
+}
