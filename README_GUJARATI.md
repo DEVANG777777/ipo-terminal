@@ -27,6 +27,14 @@
 
 *(નોંધ: સુરક્ષા માટે `backend/data/ipo_terminal.db` — જેમાં તમારી `GEMINI_API_KEY` હોય છે — `.gitignore` દ્વારા ક્યારેય upload કરવામાં આવતો નથી.)*
 
+## 🖥️ Windows Desktop App (અલગ App વિન્ડો — બ્રાઉઝર વગર!)
+- **`start_desktop.bat`** પર ડબલ-ક્લિક કરો અથવા **Desktop shortcut** બનાવવા એક વાર ચલાવો:
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\create_desktop_shortcut.ps1
+  ```
+- આનાથી તમારા Desktop પર કસ્ટમ **`IPO Terminal`** આઈકન બની જશે (Unicode/Gujarati Desktop પાથ સાથે પણ કામ કરે છે!).
+- App વિન્ડો **`pywebview` (Microsoft Edge WebView2)** માં address bar/tabs વગર ખૂલે છે (`ALLOW_DOWNLOADS` ચાલુ છે જેથી PDF સીધું ડાઉનલોડ થાય), અને **વિન્ડો બંધ કરતાં બેકએન્ડ સર્વર આપમેળે બંધ થઈ જાય છે.** *(WebView2 ન હોય તો આપમેળે Edge/Chrome `--app` મોડમાં ખૂલે છે.)*
+
 ## 🛠️ ઇન્સ્ટોલેશન અને શરૂઆત
 1. Backend dependencies ઇન્સ્ટોલ કરો:
    ```bash
