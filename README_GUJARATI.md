@@ -9,8 +9,8 @@
 - **Deterministic Accounting Cross-Check (`accounting_checks.py`):**
   - `PBT − Tax + Associates ≈ PAT`, `Rev − Excise − OpEx ≈ EBITDA`, `EBITDA − D&A − Int + OI ≈ PBT`, `Balance Sheet (Assets = Equity + Liabilities)`, અને **10x Unit Mismatch** ઓટો-ચેક + ખોટું હોય તો ઓટો રી-રીડ! (જો એક પણ આંકડો ચકાસવા લાયક ન હોય તો `ok: false / status: unchecked` બતાવે છે — ખોટું `"OK"` નહીં!)
 - **Missing = `NA` (`None`):** કોઈ નાણાકીય લાઈન ન મળે તો `0.0` (ખોટું "Debt-Free") બતાવવાને બદલે **`NA`** બતાવે છે.
-- **Security Hardened:** `serve_spa` Path Traversal block, wildcard CORS હટાવ્યું, server restart પછી stuck jobs ઓટો-રિકવર, અને **API Key વગરનું** safe `seed_reports.json` (નવી clone માં તરત જ બધા **6 રિપોર્ટ્સ** UI માં દેખાશે!).
-- **Golden Regression Tests:** `cd backend && python tests/golden_rhp_test.py` (4 વાસ્તવિક RHPs પર automated ચકાસણી).
+- **Security Hardened:** `serve_spa` Path Traversal block, wildcard CORS હટાવ્યું, server restart પછી stuck jobs ઓટો-રિકવર, અને **API Key વગરનું** safe `seed_reports.json` (નવી clone માં Oswal Cables demo તરત જ UI માં દેખાશે!).
+- **Golden Regression Tests:** `cd backend && python tests/golden_rhp_test.py` (parser, security, Round-3 logic, અને local RHP ઉપલબ્ધ હોય ત્યારે automated ચકાસણી).
 - **ઓટોમેટિક લાઈવ ઇન્ટરનેટ એનરિચમેન્ટ (100% Free Public Sources):**
   - **Groww** (`Price Band`, `Lot Size`, `Issue Size`, `Timeline`, `Subscription Rates`, `Listing Price`)
   - **IPOMaster & safe IPOWatch** (`GMP`, `Est. Listing Price`)
@@ -21,14 +21,9 @@
 - **No-Anchor / SME Support:** `QIB ≤ 5%` હોય ત્યારે પાનું 8 આપોઆપ **`IPO ક્વોટા & ફાળવણી માળખું`** (Donut Chart + sNII/bNII/Retail કોષ્ટક) માં બદલાઈ જાય છે.
 - **Exact 10 A4 Pages PDF Export:** Headless Chrome દ્વારા માત્ર ~2–3 સેકન્ડમાં Crisp Gujarati PDF (35+ Anchor Investors માટે `Top 15 + Grouped`).
 
-## 📄 સામેલ 6 IPO રિસર્ચ રિપોર્ટ્સ & RHP PDFs
-આ રિપોઝિટરીમાં `backend/data/reports/` (6 વેરિફાઈડ 10-પાનાંના PDF/HTML રિપોર્ટ્સ) અને `backend/data/uploads/` (5 મૂળ RHP PDFs) સામેલ છે:
-1. **Oswal Cables Limited** (`demo-oswal-cables-2026` • Mainboard RHP • [oswal_cables_ipo_report.pdf](oswal_cables_ipo_report.pdf))
-2. **Carlsberg India Limited** (`backend/data/reports/13080665-..._carlsberg_india_limited.pdf`)
-3. **Anjali LabTech Limited** (`backend/data/reports/51edad98-..._anjali_labtech_limited.pdf`)
-4. **APPL Containers Limited** (`backend/data/reports/f4a15262-..._appl_containers_limited.pdf`)
-5. **Shriram Food Industry Limited** (`backend/data/reports/9090ae05-..._shriram_food_industry_limited.pdf`)
-6. **Ujin Pharma Limited** (`backend/data/reports/d07376dc-..._ujin_pharma_limited.pdf`)
+## 📄 સામેલ વેરિફાઈડ ડેમો રિપોર્ટ
+આ રિપોઝિટરીમાં ફક્ત **Oswal Cables Limited** નો વેરિફાઈડ 10-પાનાંનો ડેમો રિપોર્ટ સામેલ છે (`oswal_cables_ipo_report.pdf` અને `backend/data/reports/demo-oswal-cables-2026_oswal_cables.*`).
+તમે અપલોડ કરેલ નવા DRHP/RHP PDFs (`backend/data/uploads/`) અને નવા જનરેટેડ રિપોર્ટ્સ (`backend/data/reports/`) `.gitignore` દ્વારા ફક્ત તમારા PC પર લોકલ રહેશે — GitHub માં upload નહીં થાય.
 
 *(નોંધ: સુરક્ષા માટે `backend/data/ipo_terminal.db` — જેમાં તમારી `GEMINI_API_KEY` હોય છે — `.gitignore` દ્વારા ક્યારેય upload કરવામાં આવતો નથી.)*
 
@@ -54,6 +49,6 @@
 ## 📁 ફોલ્ડર સ્ટ્રક્ચર
 - `backend/` — `FastAPI` + `SQLite` + `PyMuPDF` 5-Packet Extractor + `Live Web Enricher` + `Calculations Engine` + `10-Page HTML/SVG Renderer` + `Chrome PDF Exporter`
 - `frontend/` — `React` + `TypeScript` + `Vite` (Blue / White / Black ટર્મિનલ UI)
-- `backend/data/reports/` — 6 જનરેટેડ 10-પાનાંના IPO રિસર્ચ રિપોર્ટ્સ (PDF + HTML)
-- `backend/data/uploads/` — અપલોડ કરેલ મૂળ RHP PDFs
+- `backend/data/reports/` — જનરેટેડ 10-પાનાંના IPO રિસર્ચ રિપોર્ટ્સ (PDF + HTML; GitHub માં ફક્ત Oswal demo)
+- `backend/data/uploads/` — અપલોડ કરેલ મૂળ DRHP/RHP PDFs (local only, gitignored)
 - `start_terminal.bat` — Windows એક-ક્લિક લોન્ચર

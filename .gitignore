@@ -7,8 +7,11 @@ backend/data/ipo_terminal.db
 backend/data/ipo_terminal.db-wal
 backend/data/ipo_terminal.db-shm
 
-# Orphan old duplicate report (not active in DB)
-backend/data/reports/607d3714-9584-441f-85f5-9c01c07cbbd2_ujin_pharma_limited.*
+# Ignore uploaded DRHPs/RHPs & generated reports (keep only Oswal verified demo!)
+backend/data/uploads/*
+backend/data/reports/*
+!backend/data/reports/demo-oswal-cables-2026_oswal_cables.html
+!backend/data/reports/demo-oswal-cables-2026_oswal_cables.pdf
 
 # Python cache
 **/__pycache__/
