@@ -1865,7 +1865,7 @@
             "Post-IPO D/E: 0.01x",
             "Post-IPO MCap: ₹24,486 Cr",
             "P/E: 45.8x FY | 40.1x H1 Ann.",
-            "EV/EBITDA: 30.1x | P/B: 9.77x"
+            "EV/EBITDA: 32.2x | P/B: 9.77x"
           ],
           "peer_lines": [
             "FY આવક: ₹9239.94 Cr",
@@ -1898,7 +1898,7 @@
           {
             "code": "M3",
             "title": "મજબૂત નાણાકીય સ્થિતિ અને નેટ વર્થ (Strong Financial Position & Net Worth)",
-            "body": "FY2026 ના અંતે કંપનીનું નેટ વર્થ ₹21,493.13 કરોડ અને 30 સપ્ટેમ્બર, 2026 ના રોજ વધીને ₹24,587.00 કરોડ પહોંચ્યું છે, જે મજબૂત નાણાકીય સ્થિરતા દર્શાવે છે.",
+            "body": "FY2026 ના અંતે કંપનીનું નેટ વર્થ ₹2,225.82 કરોડ અને 30 સપ્ટેમ્બર, 2026 ના રોજ વધીને ₹2,504.34 કરોડ પહોંચ્યું છે, જે મજબૂત નાણાકીય સ્થિરતા દર્શાવે છે.",
             "tone": "blue",
             "source_page": ""
           },
@@ -3032,7 +3032,7 @@
             "is_stub": true,
             "days": 183,
             "total_income_cr": 5543.37,
-            "gross_margin": 75.94506282225286,
+            "gross_margin": 47.570802039796654,
             "ebitda_margin": 7.453524632217827,
             "pat_margin_ti": 5.527143235973784,
             "pat_margin_rev": 5.57431510463098,
@@ -3059,7 +3059,7 @@
             "is_stub": false,
             "days": 365,
             "total_income_cr": 8814.96,
-            "gross_margin": 77.6702618848313,
+            "gross_margin": 50.0341730130834,
             "ebitda_margin": 8.101699547239052,
             "pat_margin_ti": 6.063669035367148,
             "pat_margin_rev": 6.137592019097945,
@@ -3086,7 +3086,7 @@
             "is_stub": false,
             "days": 365,
             "total_income_cr": 9018.15,
-            "gross_margin": 80.5009824285634,
+            "gross_margin": 49.48956739746267,
             "ebitda_margin": 6.393645090664123,
             "pat_margin_ti": 4.856206649922656,
             "pat_margin_rev": 4.917083029248301,
@@ -3113,7 +3113,7 @@
             "is_stub": false,
             "days": 365,
             "total_income_cr": 8022.54,
-            "gross_margin": 80.30302839537727,
+            "gross_margin": 47.18225217256256,
             "ebitda_margin": 5.2910359345746745,
             "pat_margin_ti": 4.001600490617684,
             "pat_margin_rev": 4.041931434600484,
@@ -6263,10 +6263,10 @@
           "oswal_lines": [
             "FY આવક: ₹1,346 Cr",
             "2Y Rev/PAT CAGR: 42.2% / 49.5%",
-            "Post-IPO D/E: 0.77x",
+            "Post-IPO D/E: 0.50x",
             "Post-IPO MCap: ₹600 Cr",
             "P/E: 18.5x FY | NA H1 Ann.",
-            "EV/EBITDA: 14.3x | P/B: 2.01x"
+            "EV/EBITDA: 26.5x | P/B: 2.01x"
           ],
           "peer_lines": [
             "FY આવક: ₹1,345.60 Cr",
