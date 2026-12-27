@@ -21,7 +21,7 @@ class Snapshot(BaseModel):
     cin: str = "NA"
     isin: str = "NA"
     exchange: str = "NSE & BSE"
-    face_value: float = 10.0
+    face_value: Optional[float] = None
     price_band_low: Optional[float] = None
     price_band_high: Optional[float] = None
     lot_size: Optional[int] = None
@@ -33,9 +33,9 @@ class Snapshot(BaseModel):
     total_shares_cr: Optional[float] = None
     total_issue_cr: Optional[float] = None
     paid_up_capital_cr: Optional[float] = None
-    qib_pct: float = 50.0
-    nib_pct: float = 15.0
-    retail_pct: float = 35.0
+    qib_pct: Optional[float] = None
+    nib_pct: Optional[float] = None
+    retail_pct: Optional[float] = None
     anchor_max_of_qib_pct: float = 60.0
     brlm_name: str = "NA"
     registrar_name: str = "NA"

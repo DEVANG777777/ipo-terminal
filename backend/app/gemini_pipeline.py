@@ -138,11 +138,7 @@ def _sanitize_for_pydantic(data: dict[str, Any]) -> dict[str, Any]:
     if not snap.get("company_name_gu"):
         snap["company_name_gu"] = snap["company_name_en"]
 
-    for k in ("face_value", "qib_pct", "nib_pct", "retail_pct"):
-        val = _to_float(snap.get(k), None)
-        if val is not None:
-            snap[k] = val
-    for k in ("price_band_low", "price_band_high", "pre_ipo_shares_cr", "fresh_shares_cr", "fresh_issue_cr", "ofs_shares_cr", "ofs_amount_cr", "total_shares_cr", "total_issue_cr", "paid_up_capital_cr", "gmp_value"):
+    for k in ("face_value", "qib_pct", "nib_pct", "retail_pct", "price_band_low", "price_band_high", "pre_ipo_shares_cr", "fresh_shares_cr", "fresh_issue_cr", "ofs_shares_cr", "ofs_amount_cr", "total_shares_cr", "total_issue_cr", "paid_up_capital_cr", "gmp_value"):
         snap[k] = _to_float(snap.get(k), None)
     if snap.get("lot_size") is not None:
         lv = _to_float(snap.get("lot_size"), None)
@@ -308,9 +304,9 @@ JSON Schema:
     "company_name_gu": "...", "company_name_en": "...", "subtitle_gu": "બિઝનેસ • શહેર • સ્થાપના વર્ષ",
     "category": "{category}", "document_type": "{doc_type}", "report_date_gu": "રિપોર્ટ તારીખ: {today_gu}",
     "doc_ref_note": "{doc_type}: date ({total_pages} પાનાં)", "cin": "...", "isin": "...", "exchange": "NSE & BSE",
-    "face_value": 10.0, "price_band_low": null, "price_band_high": null, "lot_size": null,
+    "face_value": null, "price_band_low": null, "price_band_high": null, "lot_size": null,
     "pre_ipo_shares_cr": null, "fresh_issue_cr": null, "ofs_shares_cr": null, "ofs_amount_cr": null, "total_issue_cr": null,
-    "paid_up_capital_cr": null, "qib_pct": 50.0, "nib_pct": 15.0, "retail_pct": 35.0,
+    "paid_up_capital_cr": null, "qib_pct": null, "nib_pct": null, "retail_pct": null,
     "brlm_name": "...", "registrar_name": "...", "auditor_name": "...", "monitoring_agency": "...",
     "industry_consultant": "...", "credit_rating": "...", "pre_ipo_secondary_note": "...",
     "timeline": [{{"date": "...", "label": "ઓપન", "active": true}}], "allotment_date_iso": null

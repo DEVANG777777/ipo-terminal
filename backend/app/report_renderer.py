@@ -828,7 +828,7 @@ def render_report_html(report: IPOReportData) -> str:
 
     # Page 8: Anchor table OR Rich No-Anchor Quota Allocation view (when QIB <= 5%!)
     a = report.anchor
-    no_anchor_mode = (not a.investors) and ((s.qib_pct or 0.0) <= 5.0)
+    no_anchor_mode = (not a.investors) and (s.qib_pct is not None and s.qib_pct <= 5.0)
     if no_anchor_mode:
         tot_amt = s.total_issue_cr or 0.0
         tot_sh = int(round((s.total_shares_cr or 0.0) * 1e7)) if s.total_shares_cr else 0
@@ -836,8 +836,9 @@ def render_report_html(report: IPOReportData) -> str:
         q_amt, n_amt, r_amt = tot_amt * q_pct / 100.0, tot_amt * n_pct / 100.0, tot_amt * r_pct / 100.0
         q_sh, n_sh, r_sh = int(round(tot_sh * q_pct / 100.0)), int(round(tot_sh * n_pct / 100.0)), int(round(tot_sh * r_pct / 100.0))
         lot = s.lot_size or 0
+        min_l = int(ipo.get("min_lots") or 1)
         cap_p = s.price_band_high or s.price_band_low or 0.0
-        ret_min = f"મિનિમમ {lot} શેર (₹{round(lot*cap_p):,})" if (lot and cap_p) else "1 લોટ"
+        ret_min = f"મિનિમમ {lot*min_l:,} શેર ({min_l} લોટ, ₹{round(lot*min_l*cap_p):,})" if (lot and cap_p) else f"{min_l} લોટ"
         snii_amt, bnii_amt = n_amt / 3.0, n_amt * 2.0 / 3.0
         p8_sec_title = f"IPO ક્વોટા &amp; સંસ્થાકીય ફાળવણી ({q_pct:g}% / {n_pct:g}% / {r_pct:g}%)"
         p8_sec_en = "No Anchor Round • Allocation Audit"
@@ -1184,10 +1185,10 @@ def render_report_html(report: IPOReportData) -> str:
     </div>
 
     <div class="g6">
-      <div class="kpi-card dark"><div class="kpi-lbl">પ્રાઈસ બેન્ડ (FV ₹{s.face_value:g})</div><div class="kpi-val">{_e(pb_str)}</div><div class="kpi-note">એન્કર ભાવ: {f"₹{a.anchor_price:g}" if a.anchor_price else "TBD"}</div></div>
+      <div class="kpi-card dark"><div class="kpi-lbl">પ્રાઈસ બેન્ડ ({f"FV ₹{s.face_value:g}" if s.face_value is not None else "FV NA"})</div><div class="kpi-val">{_e(pb_str)}</div><div class="kpi-note">એન્કર ભાવ: {f"₹{a.anchor_price:g}" if a.anchor_price else "TBD"}</div></div>
       <div class="kpi-card blue-val"><div class="kpi-lbl">કુલ ઈશ્યૂ સાઈઝ</div><div class="kpi-val">{_fmt_cr(s.total_issue_cr)}</div><div class="kpi-note">Fresh: {_fmt_cr(s.fresh_issue_cr,1)} | OFS: {_fmt_cr(s.ofs_amount_cr,1)}</div></div>
       <div class="kpi-card white"><div class="kpi-lbl">Post-IPO માર્કેટ કેપ</div><div class="kpi-val">{_fmt_cr(ipo.get("post_mcap_cr"))}</div><div class="kpi-note">{f"{ipo['post_shares_cr']:.2f} Cr શેર" if ipo.get("post_shares_cr") else "TBD"}</div></div>
-      <div class="kpi-card white"><div class="kpi-lbl">લોટ સાઈઝ &amp; મિનિમમ</div><div class="kpi-val">{f"{s.lot_size} શેર" if s.lot_size else "TBD"}</div><div class="kpi-note">{f"રિટેલ: ₹{ipo['retail_min_amt']:,}" if ipo.get("retail_min_amt") else "પ્રાઈસ બેન્ડ પછી"}</div></div>
+      <div class="kpi-card white"><div class="kpi-lbl">લોટ સાઈઝ &amp; મિનિમમ</div><div class="kpi-val">{f"{s.lot_size} શેર" if s.lot_size else "TBD"}</div><div class="kpi-note">{(f"રિટેલ ({ipo.get('min_lots',1)} લોટ મિનિ.): ₹{ipo['retail_min_amt']:,}" if (ipo.get("min_lots") or 1) > 1 else f"રિટેલ: ₹{ipo['retail_min_amt']:,}") if ipo.get("retail_min_amt") else "પ્રાઈસ બેન્ડ પછી"}</div></div>
       <div class="kpi-card blue-val"><div class="kpi-lbl">Fresh vs OFS</div><div class="kpi-val">{f"{ipo['fresh_pct']:.1f}% / {ipo['ofs_pct']:.1f}%" if ipo.get("fresh_pct") is not None and ipo.get("ofs_pct") is not None else "TBD"}</div><div class="kpi-note">મૂડી માળખું</div></div>
       <div class="kpi-card dark"><div class="kpi-lbl">અનઓફિશિયલ GMP*</div><div class="kpi-val" style="font-size:13.5px;">{_e(s.gmp_text)}</div><div class="kpi-note">{f"અંદાજિત લિસ્ટિંગ: ₹{ipo['est_listing_price']:g} ({ipo['gmp_premium_pct']:+.1f}%)" if ipo.get("est_listing_price") is not None and ipo.get("gmp_premium_pct") is not None else "બિનસત્તાવાર સેન્ટિમેન્ટ"}</div></div>
     </div>
@@ -1224,14 +1225,14 @@ def render_report_html(report: IPOReportData) -> str:
           <tr><td><strong>Statutory Auditor</strong></td><td class="r">{_e(s.auditor_name)}</td></tr>
           <tr><td><strong>Monitoring Agency</strong></td><td class="r">{_e(s.monitoring_agency)}</td></tr>
           <tr><td><strong>Industry Report</strong></td><td class="r">{_e(s.industry_consultant)}</td></tr>
-          <tr><td><strong>QIB / NIB / Retail</strong></td><td class="r">{s.qib_pct:g}% / {s.nib_pct:g}% / {s.retail_pct:g}%</td></tr>
+          <tr><td><strong>QIB / NIB / Retail</strong></td><td class="r">{f"{s.qib_pct:g}%" if s.qib_pct is not None else "NA"} / {f"{s.nib_pct:g}%" if s.nib_pct is not None else "NA"} / {f"{s.retail_pct:g}%" if s.retail_pct is not None else "NA"}</td></tr>
         </tbody></table>
         <div class="bar-track" style="height:11px;margin-top:8px;">
-          <div class="bar-fill" style="width:{s.qib_pct}%;background:#0A0F1C;"></div>
-          <div class="bar-fill" style="width:{s.nib_pct}%;background:#3B82F6;"></div>
-          <div class="bar-fill" style="width:{s.retail_pct}%;background:#1D4ED8;"></div>
+          <div class="bar-fill" style="width:{s.qib_pct or 0}%;background:#0A0F1C;"></div>
+          <div class="bar-fill" style="width:{s.nib_pct or 0}%;background:#3B82F6;"></div>
+          <div class="bar-fill" style="width:{s.retail_pct or 0}%;background:#1D4ED8;"></div>
         </div>
-        <div class="stack-legend"><span><i class="dot" style="background:#0A0F1C;"></i>QIB {s.qib_pct:g}%</span><span><i class="dot" style="background:#3B82F6;"></i>NIB {s.nib_pct:g}%</span><span><i class="dot" style="background:#1D4ED8;"></i>Retail {s.retail_pct:g}%</span></div>
+        <div class="stack-legend"><span><i class="dot" style="background:#0A0F1C;"></i>QIB {f"{s.qib_pct:g}%" if s.qib_pct is not None else "NA"}</span><span><i class="dot" style="background:#3B82F6;"></i>NIB {f"{s.nib_pct:g}%" if s.nib_pct is not None else "NA"}</span><span><i class="dot" style="background:#1D4ED8;"></i>Retail {f"{s.retail_pct:g}%" if s.retail_pct is not None else "NA"}</span></div>
       </div>
     </div>
 

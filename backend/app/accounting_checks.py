@@ -36,7 +36,7 @@ def run_accounting_checks(data: dict[str, Any]) -> dict[str, Any]:
     pbt_ok = pbt_checked = 0
     ebitda_ok = ebitda_checked = 0
     bridge_ok = bridge_checked = 0
-    bs_ok = bs_checked = 0
+    bs_ok = bs_checked = bs_partial = 0
     missing_count = 0
 
     for p in periods:
@@ -101,10 +101,10 @@ def run_accounting_checks(data: dict[str, Any]) -> dict[str, Any]:
             else:
                 warnings.append(f"{lbl}: EBITDA−D&A−Int+OI = {exp_pbt:.2f} vs PBT {pbt:.2f} [તફાવત ₹{diff:.2f} Cr]")
 
-        # Check 4: Balance Sheet Assets ≈ Equity + Total Liabilities (if reported) OR basic bound check
+        # Check 4: Balance Sheet Assets ≈ Equity + Total Liabilities (strictly requires total_liabilities_cr!)
         if assets is not None and nw is not None:
-            bs_checked += 1
             if tot_liab is not None and tot_liab > 0:
+                bs_checked += 1
                 rhs = nw + tot_liab
                 diff = abs(assets - rhs)
                 tol = max(1.0, assets * 0.02)
@@ -113,12 +113,13 @@ def run_accounting_checks(data: dict[str, Any]) -> dict[str, Any]:
                 else:
                     errors.append(f"{lbl}: Assets({assets:.2f}) ≠ Equity({nw:.2f}) + Liabilities({tot_liab:.2f}) = {rhs:.2f}")
             else:
-                # Sanity check when total_liabilities_cr isn't separated: Assets should generally cover NW + borrowings (minus losses/cash adjustments)
+                # Without total_liabilities_cr, the BS equation CANNOT be verified — never mark it ✓ ok!
+                bs_partial += 1
                 min_bound = (nw if nw > 0 else 0.0) + ((debt or 0.0) * 0.85)
-                if assets + 1.0 >= min_bound * 0.90:
-                    bs_ok += 1
-                else:
+                if assets + 1.0 < min_bound * 0.90:
                     errors.append(f"{lbl}: Total Assets({assets:.2f}) < NW({nw:.2f}) + Debt({debt or 0:.2f}) — યુનિટ/લાઈન ભૂલ શક્ય!")
+                else:
+                    warnings.append(f"{lbl}: Total Liabilities ઉપલબ્ધ નથી — Assets=Equity+Liabilities ચકાસી શકાયું નથી")
 
         # Check 5: Absurd margin sanity check (10x / mixed unit detector)
         if rev is not None and rev > 0 and ebitda is not None:
@@ -150,6 +151,9 @@ def run_accounting_checks(data: dict[str, Any]) -> dict[str, Any]:
         msg = f"Balance Sheet ({bs_ok}/{bs_checked})"
         (passed if ok else warnings).append(msg)
         badges.append({"label": f"{'✓' if ok else '⚠'} {msg}", "tone": "green" if ok else "red"})
+
+    if bs_partial:
+        badges.append({"label": f"⚠ BS અપૂર્ણ (Liab NA: {bs_partial})", "tone": "amber"})
 
     if missing_count > 0:
         badges.append({"label": f"ℹ {missing_count} અપ્રાપ્ય સેલ્સ (NA)", "tone": "blue"})

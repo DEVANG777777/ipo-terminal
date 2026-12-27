@@ -382,6 +382,60 @@ def main() -> None:
 
     print("[PASS] Round-6 regression suite (OFS ₹ Cr -> 80%/20%, promoter<99.5% missing public -> NA)")
 
+    # 6d. Round-7 regression tests (SME 2-lot min, null/"NA" quota & FV, loss-making CFO/PAT, 10x Assets w/o Liab)
+    from app.gemini_pipeline import _sanitize_for_pydantic
+
+    # 7.1 SME minimum 2 lots vs Mainboard 1 lot
+    sme_rep = compute_all_metrics(IPOReportData(
+        snapshot=Snapshot(company_name_gu="SME", company_name_en="Sme Co", category="SME", lot_size=1200, price_band_high=95.0),
+    ))
+    if sme_rep.computed["ipo"]["min_lots"] != 2 or sme_rep.computed["ipo"]["retail_min_amt"] != 228000:
+        failures.append(f"Round-7 SME min failed: {sme_rep.computed['ipo']}")
+    sme_html = render_report_html(sme_rep)
+    if "228,000" not in sme_html or "2 લોટ મિનિ." not in sme_html:
+        failures.append("Round-7 SME 2-lot min not rendered on Page 1")
+    mb_rep = compute_all_metrics(IPOReportData(
+        snapshot=Snapshot(company_name_gu="MB", company_name_en="Mb Co", category="Mainboard", lot_size=141, price_band_high=106.0),
+    ))
+    if mb_rep.computed["ipo"]["min_lots"] != 1 or mb_rep.computed["ipo"]["retail_min_amt"] != 14946:
+        failures.append(f"Round-7 Mainboard min failed: {mb_rep.computed['ipo']}")
+
+    # 7.2 qib_pct/nib_pct/retail_pct/face_value = None/"NA"/omitted -> no crash, stays None (not 50/15/35!)
+    raw_na = _sanitize_for_pydantic({"snapshot": {"company_name_en": "NullQuota Co", "company_name_gu": "ટેસ્ટ", "qib_pct": "NA", "nib_pct": None, "retail_pct": "NA", "face_value": "NA"}})
+    nq_obj = compute_all_metrics(IPOReportData.model_validate(raw_na))
+    if any(getattr(nq_obj.snapshot, k) is not None for k in ("qib_pct", "nib_pct", "retail_pct", "face_value")):
+        failures.append(f"Round-7 quota/FV defaulted instead of None: {nq_obj.snapshot}")
+    nq_omitted = IPOReportData(snapshot=Snapshot(company_name_gu="ટેસ્ટ", company_name_en="Omit Co"))
+    if any(getattr(nq_omitted.snapshot, k) is not None for k in ("qib_pct", "nib_pct", "retail_pct", "face_value")):
+        failures.append("Round-7 omitted quota/FV silently defaulted instead of None")
+    nq_html = render_report_html(nq_obj)
+    if "FV NA" not in nq_html or "NA / NA / NA" not in nq_html or "No Anchor Round" in nq_html:
+        failures.append("Round-7 null quota HTML rendered wrong fallback or entered No Anchor mode")
+
+    # 7.3 Loss-making company CFO -50 / PAT -10 must NOT produce +500% CFO/PAT!
+    loss_rep = compute_all_metrics(IPOReportData(
+        snapshot=Snapshot(company_name_gu="લોસ", company_name_en="Loss Co"),
+        financials=FinancialsSection(periods=[
+            FinancialPeriod(label="FY26", cfo_cr=-50.0, pat_cr=-10.0),
+            FinancialPeriod(label="FY25", cfo_cr=-50.0, pat_cr=-10.0),
+        ]),
+    ))
+    if loss_rep.computed["cagr"]["cum_cfo_pat_pct"] is not None:
+        failures.append(f"Round-7 loss CFO/PAT should be None, got {loss_rep.computed['cagr']['cum_cfo_pat_pct']}")
+
+    # 7.4 Balance Sheet w/o total_liabilities_cr and 10x inflated Total Assets must NOT get ✓ ok!
+    bs10x = compute_all_metrics(IPOReportData(
+        snapshot=Snapshot(company_name_gu="ટેસ્ટ", company_name_en="Bs10x Co"),
+        financials=FinancialsSection(periods=[
+            FinancialPeriod(label="FY26", revenue_cr=100.0, ebitda_cr=20.0, da_cr=5.0, finance_cost_cr=2.0, pbt_cr=13.0, tax_cr=3.0, pat_cr=10.0, net_worth_cr=50.0, total_debt_cr=10.0, total_liabilities_cr=None, total_assets_cr=600.0),
+        ]),
+    ))
+    b_ac = bs10x.accounting_checks
+    if b_ac["status"] == "ok" or any("Balance Sheet (" in b.get("label", "") for b in b_ac["badges"]) or not any("BS અપૂર્ણ" in b.get("label", "") for b in b_ac["badges"]):
+        failures.append(f"Round-7 BS 10x w/o liab falsely passed ok: {b_ac}")
+
+    print("[PASS] Round-7 regression suite (SME 2-lot, null/NA quota+FV, loss CFO/PAT=NA, BS w/o liab != ok)")
+
     # 7. ALWAYS-RUN Real PDF & Available Sample Checks (works even when the 5 large RHPs are removed!)
     import pymupdf
     import tempfile

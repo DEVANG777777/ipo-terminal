@@ -113,8 +113,12 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         low_fresh_sh = (fresh_cr / snap.price_band_low) if fresh_cr else 0.0
         low_mcap_cr = round((pre_shares_cr + low_fresh_sh) * snap.price_band_low, 2)
 
+    # SEBI active rule: SME IPO requires minimum 2 lots (note: Dec 22, 2026 SEBI board approved moving to ₹1L;
+    # keep 2 lots until the revised circular takes effect).
+    is_sme = (snap.category or "").strip().lower() == "sme"
+    min_lots = 2 if is_sme else 1
     retail_min_amt = (
-        round(snap.lot_size * cap_price)
+        round(snap.lot_size * cap_price * min_lots)
         if (snap.lot_size and cap_price)
         else None
     )
@@ -143,6 +147,7 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         "post_mcap_cr": post_mcap_cr,
         "low_mcap_cr": low_mcap_cr,
         "retail_min_amt": retail_min_amt,
+        "min_lots": min_lots,
         "fresh_pct": fresh_pct,
         "ofs_pct": ofs_pct,
         "gmp_value": gmp_val,
@@ -206,11 +211,12 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         cagr_ebitda = _cagr(oldest_fy.ebitda_cr, newest_fy.ebitda_cr, n_years)
         cagr_pat = _cagr(oldest_fy.pat_cr, newest_fy.pat_cr, n_years)
 
-    # Only pair periods where BOTH CFO and PAT exist so missing CFO never halves cumulative CFO/PAT!
+    # Only pair periods where BOTH CFO and PAT exist, and only compute CFO/PAT % when cumulative PAT > 0
+    # (otherwise -50 / -10 misleadingly gives +500%!).
     paired_cfo_pat = [(p.cfo_cr, p.pat_cr) for p in periods if p.cfo_cr is not None and p.pat_cr is not None]
     cum_cfo = sum(x for x, _ in paired_cfo_pat) if paired_cfo_pat else None
     cum_pat = sum(y for _, y in paired_cfo_pat) if paired_cfo_pat else None
-    cum_cfo_pat_pct = (_safe_div(cum_cfo, cum_pat) * 100.0) if (cum_cfo is not None and cum_pat) else None
+    cum_cfo_pat_pct = (_safe_div(cum_cfo, cum_pat) * 100.0) if (cum_cfo is not None and cum_pat is not None and cum_pat > 0) else None
 
     for p in periods:
         rev = p.revenue_cr
@@ -399,7 +405,7 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
 
     # 6. Anchor Book totals, honest QIB<=5% rule & 30/90d unlock dates
     anch = report.anchor
-    if not anch.investors and (snap.qib_pct or 0) <= 5.0:
+    if not anch.investors and snap.qib_pct is not None and snap.qib_pct <= 5.0:
         if not anch.quality_notes:
             anch.quality_notes = [
                 f"આ IPO માં QIB ક્વોટા માત્ર {snap.qib_pct:g}% હોવાથી SEBI નિયમ મુજબ Anchor Investor Portion લાગુ નથી (No Anchor Round)."
