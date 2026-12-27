@@ -241,6 +241,47 @@ class ManualInputValidationTests(unittest.TestCase):
         after_files = set(p.name for p in UPLOADS_DIR.glob("*"))
         self.assertEqual(before_files, after_files, "Validation failure must never leave files in uploads/!")
 
+    def test_enrich_web_does_not_overwrite_rhp_or_sme_with_dropdown_defaults(self) -> None:
+        fake_report = {
+            "id": "test-sme-rhp",
+            "slug": "test_sme_rhp",
+            "is_demo": False,
+            "model_used": "gemini-3.5-flash-lite",
+            "source_pdf_path": "",
+            "overrides": {
+                "category": "Mainboard",   # default UI dropdown at upload time
+                "document_type": "DRHP",   # default UI dropdown at upload time
+                "price_band_high": 120.0,  # actual manual override -> MUST stay!
+            },
+            "report_data": {
+                "snapshot": {
+                    "company_name_gu": "ટેસ્ટ SME",
+                    "company_name_en": "Test SME Limited",
+                    "category": "SME",
+                    "document_type": "RHP",
+                    "price_band_high": 100.0,
+                }
+            },
+        }
+        saved_payload = {}
+
+        def _fake_update(rid, **kwargs):
+            saved_payload.update(kwargs)
+
+        with patch("app.main.get_report", return_value=fake_report), \
+             patch("app.main.get_setting", return_value=""), \
+             patch("app.gemini_pipeline.enrich_missing_from_internet", side_effect=lambda d, *_: d), \
+             patch("app.main.render_html_to_pdf", return_value=Path("x.pdf")), \
+             patch("app.main.update_report", side_effect=_fake_update), \
+             patch("pathlib.Path.write_text", return_value=10):
+            resp = self.client.post("/api/reports/test-sme-rhp/enrich-web")
+
+        self.assertEqual(resp.status_code, 200, resp.text)
+        updated = json.loads(saved_payload["report_json"])
+        self.assertEqual(updated["snapshot"]["category"], "SME")
+        self.assertEqual(updated["snapshot"]["document_type"], "RHP")
+        self.assertEqual(updated["snapshot"]["price_band_high"], 120.0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

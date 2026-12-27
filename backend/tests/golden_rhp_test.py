@@ -151,9 +151,11 @@ def main() -> None:
     print("[PASS] Security path traversal checks")
 
     # 3. Real RHP golden checks (regex facts, TOC/find_tables, FY26 numbers, accounting cross-checks!)
+    skipped_rhps = 0
     for rid, exp in GOLDEN_FACTS.items():
         rep = get_report(rid)
         if not rep:
+            skipped_rhps += 1
             print(f"[SKIP] {exp['name']} not in DB")
             continue
         src = rep.get("source_pdf_path")
@@ -308,6 +310,8 @@ def main() -> None:
         ("₹5.47 (+5.2%)", 5.47),
         ("-₹8", -8.0),
         ("₹-5.5", -5.5),
+        ("₹15 (Final)", 15.0),
+        ("₹15 nominal", 15.0),
         ("Rs. 20", 20.0),
         ("NA (બિનસત્તાવાર)", None),
         ("28 Dec 2026", None),
@@ -339,6 +343,25 @@ def main() -> None:
         failures.append(f"Round-4 stale gmp_value not cleared: {mock_gmp['snapshot']}")
 
     print("[PASS] Round-4 regression suite (GMP listing price/premium %, stale gmp_value clear)")
+
+    # 6b. Round-5 regression tests (ambiguous OFS seller -> NA, missing shareholding != Public 100%)
+    ambig_ofs = IPOReportData(
+        snapshot=Snapshot(company_name_gu="ટેસ્ટ", company_name_en="AmbigOfs Co", pre_ipo_shares_cr=10.0, ofs_shares_cr=2.0),
+        business=BusinessSection(shareholding=ShareholdingRow(promoter_pre_pct=50.0, pg_pre_pct=0.0, public_pre_pct=50.0)),
+    )
+    amb_sh = compute_all_metrics(ambig_ofs).business.shareholding
+    if amb_sh.promoter_post_pct is not None or amb_sh.public_post_pct is not None:
+        failures.append(f"Round-5 ambiguous OFS guessed seller: prom={amb_sh.promoter_post_pct} pub={amb_sh.public_post_pct}")
+
+    empty_sh = IPOReportData(
+        snapshot=Snapshot(company_name_gu="ટેસ્ટ", company_name_en="EmptySh Co", pre_ipo_shares_cr=10.0),
+        business=BusinessSection(shareholding=ShareholdingRow(promoter_pre_pct=0.0, pg_pre_pct=0.0, public_pre_pct=0.0)),
+    )
+    esh = compute_all_metrics(empty_sh).business.shareholding
+    if esh.public_post_pct is not None or esh.promoter_post_pct is not None:
+        failures.append(f"Round-5 empty shareholding faked post-IPO %: prom={esh.promoter_post_pct} pub={esh.public_post_pct}")
+
+    print("[PASS] Round-5 regression suite (Final/nominal GMP, ambiguous OFS=NA, empty shareholding=NA)")
 
     # 7. ALWAYS-RUN Real PDF & Available Sample Checks (works even when the 5 large RHPs are removed!)
     import pymupdf
@@ -428,7 +451,10 @@ def main() -> None:
         for fl in failures:
             print("  -", fl)
         sys.exit(1)
-    print("\n=== ALL GOLDEN TESTS PASSED! ===")
+    if skipped_rhps:
+        print(f"\n=== ALL ACTIVE GOLDEN TESTS PASSED! ({skipped_rhps} removed optional RHP checks skipped) ===")
+    else:
+        print("\n=== ALL GOLDEN TESTS PASSED! ===")
 
 
 if __name__ == "__main__":

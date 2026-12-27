@@ -293,8 +293,13 @@ def api_enrich_report_web(report_id: str) -> dict:
     model = r.get("model_used") or get_setting("default_model") or DEFAULT_MODEL
     from .gemini_pipeline import _apply_overrides, _sanitize_for_pydantic, enrich_missing_from_internet, synthesize_verdict
     data = enrich_missing_from_internet(r["report_data"], api_key, model, r.get("source_pdf_path"))
-    # Re-apply user's manual overrides (price band / lot size / GMP / allotment date) so live fetch NEVER overwrites them!
-    _apply_overrides(data, r.get("overrides") or {})
+    # Re-apply ONLY user's manual numeric/date overrides — NEVER let upload dropdown defaults
+    # ("Mainboard" / "DRHP") overwrite an already-detected "SME" or "RHP" on enrich!
+    manual_overrides = {
+        k: v for k, v in (r.get("overrides") or {}).items()
+        if k not in ("category", "document_type")
+    }
+    _apply_overrides(data, manual_overrides)
     data = _sanitize_for_pydantic(data)
     obj = compute_all_metrics(IPOReportData.model_validate(data))
     if api_key:

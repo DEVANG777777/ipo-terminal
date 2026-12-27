@@ -27,7 +27,8 @@ def _parse_gmp_value(text: str | None) -> float | None:
     if not text:
         return None
     s = str(text).strip()
-    if not s or any(tok in s.upper() for tok in ("NA", "N/A", "TBD", "NIL", "NONE")):
+    # Whole-word check only so words containing 'na' like "Final" or "nominal" still parse!
+    if not s or _re.search(r"(?<![a-z])(?:n/?a|tbd|nil|none)(?![a-z])", s, _re.I):
         return None
     # Strip percentage annotations like "(+12%)" or "-5.2%" so we never mistake % for ₹ GMP
     s = _re.sub(r"\([^)]*%[^)]*\)", " ", s)
@@ -163,20 +164,30 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         sh.promoter_post_pct = None
         sh.pg_post_pct = None
         sh.public_post_pct = None
-    # Distribute OFS shares across PG first, then Promoter (so 100% promoter selling 2/10 Cr -> 80%!)
-    if (sh.promoter_post_pct is None or sh.pg_post_pct is None) and pre_shares_cr and post_shares_cr:
+    if pre_sum <= 0.0:
+        # Missing shareholding data must stay None/TBD — never invent Public 100%!
+        sh.promoter_post_pct = None if sh.promoter_post_pct == 0 else sh.promoter_post_pct
+        sh.pg_post_pct = None if sh.pg_post_pct == 0 else sh.pg_post_pct
+        sh.public_post_pct = None if sh.public_post_pct == 0 else sh.public_post_pct
+    elif (sh.promoter_post_pct is None or sh.pg_post_pct is None) and pre_shares_cr and post_shares_cr:
         ofs_sh = max(0.0, snap.ofs_shares_cr or 0.0)
-        prom_sh = pre_shares_cr * (sh.promoter_pre_pct or 0.0) / 100.0
-        pg_sh = pre_shares_cr * (sh.pg_pre_pct or 0.0) / 100.0
-        ofs_from_pg = min(pg_sh, ofs_sh)
-        ofs_from_prom = min(prom_sh, max(0.0, ofs_sh - ofs_from_pg))
-        if sh.pg_post_pct is None:
-            sh.pg_post_pct = round(max(0.0, pg_sh - ofs_from_pg) / post_shares_cr * 100.0, 2)
-        if sh.promoter_post_pct is None:
-            sh.promoter_post_pct = round(max(0.0, prom_sh - ofs_from_prom) / post_shares_cr * 100.0, 2)
-    if sh.public_post_pct is None and sh.promoter_post_pct is not None and sh.pg_post_pct is not None:
+        public_pre = max(0.0, sh.public_pre_pct or 0.0)
+        if ofs_sh > 0 and public_pre > 0:
+            # Seller is ambiguous when public/PE/VC shareholders also exist and post-IPO % wasn't extracted -> keep NA!
+            pass
+        else:
+            # Exact math: either pure Fresh Issue (ofs_sh == 0) OR 100% Promoter+PG pre-IPO (so seller must be Promoter/PG!)
+            prom_sh = pre_shares_cr * (sh.promoter_pre_pct or 0.0) / 100.0
+            pg_sh = pre_shares_cr * (sh.pg_pre_pct or 0.0) / 100.0
+            ofs_from_pg = min(pg_sh, ofs_sh)
+            ofs_from_prom = min(prom_sh, max(0.0, ofs_sh - ofs_from_pg))
+            if sh.pg_post_pct is None:
+                sh.pg_post_pct = round(max(0.0, pg_sh - ofs_from_pg) / post_shares_cr * 100.0, 2)
+            if sh.promoter_post_pct is None:
+                sh.promoter_post_pct = round(max(0.0, prom_sh - ofs_from_prom) / post_shares_cr * 100.0, 2)
+    if pre_sum > 0.0 and sh.public_post_pct is None and sh.promoter_post_pct is not None and sh.pg_post_pct is not None:
         sh.public_post_pct = round(max(0.0, 100.0 - sh.promoter_post_pct - sh.pg_post_pct), 2)
-    elif sh.promoter_post_pct is not None and sh.pg_post_pct is not None and (sh.promoter_post_pct + sh.pg_post_pct + (sh.public_post_pct or 0.0)) > 105.0:
+    elif pre_sum > 0.0 and sh.promoter_post_pct is not None and sh.pg_post_pct is not None and (sh.promoter_post_pct + sh.pg_post_pct + (sh.public_post_pct or 0.0)) > 105.0:
         sh.pg_post_pct = 0.0
         sh.public_post_pct = round(max(0.0, 100.0 - sh.promoter_post_pct), 2)
 
