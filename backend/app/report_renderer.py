@@ -705,9 +705,9 @@ def render_report_html(report: IPOReportData) -> str:
     prov_badge = ""
     if ps.get("total", 0) > 0:
         if ps.get("unverified", 0) == 0:
-            prov_badge = f'<span class="pill p-green" style="font-size:7.2px;margin-right:4px;">✓ પુરાવા: {ps["verified"]}/{ps["total"]} PDF Verified</span>'
+            prov_badge = f'<span class="pill p-green" style="font-size:7.2px;margin-right:4px;">✓ Row-Check: {ps["verified"]}/{ps["total"]} PDF પર મળ્યા</span>'
         else:
-            prov_badge = f'<span class="pill p-amber" style="font-size:7.2px;margin-right:4px;">⚠ પુરાવા: {ps["verified"]}/{ps["total"]} Verified ({ps["unverified"]} Unverified)</span>'
+            prov_badge = f'<span class="pill p-amber" style="font-size:7.2px;margin-right:4px;">⚠ Row-Check: {ps["verified"]}/{ps["total"]} મળ્યા ({ps["unverified"]} Unverified)</span>'
     ac_strip = (
         f'<div style="display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-top:3px;">'
         f'<span style="font-size:7.3px;font-weight:800;color:var(--blue-dark);margin-right:2px;">🧮 Accounting Cross-Check:</span>{ac_badges}{prov_badge}</div>'

@@ -11,12 +11,12 @@
 - **Missing = `NA` (`None`):** કોઈ નાણાકીય લાઈન ન મળે તો `0.0` (ખોટું "Debt-Free") બતાવવાને બદલે **`NA`** બતાવે છે.
 - **Security Hardened:** `serve_spa` Path Traversal block, wildcard CORS હટાવ્યું, server restart પછી stuck jobs ઓટો-રિકવર, અને **API Key વગરનું** safe `seed_reports.json` (નવી clone માં Oswal Cables demo તરત જ UI માં દેખાશે!).
 - **Engine Architecture v2 (6-Step Upgrade):**
-  - **Benchmark Suite (`backend/benchmarks/run_benchmark.py`):** Mainboard & SME verify કરેલા cases પર exact field accuracy `%` (`30/30 = 100%` baseline; નવા 10–15 RHP cases સરળતાથી ઉમેરી શકાય).
-  - **Evidence / Provenance (`app/provenance.py`):** દરેક મુખ્ય આંકડો/CIN/ISIN ને exact cited PDF page પર ચકાસે છે — `pdf_verified` vs `unverified` badge Page 3 પર દેખાય છે.
+  - **Benchmark Suite (`backend/benchmarks/run_benchmark.py`):** Starter cases પર exact field check (`30/30 = 100%`: Oswal demo + 2 synthetic regex/unit/quota fixtures — આ full real-RHP financial extraction accuracy નથી; 10–15 asli RHP financial cases ઉમેરવા બાકી છે).
+  - **Evidence / Provenance (`app/provenance.py`):** દરેક મુખ્ય આંકડો/CIN/ISIN ને exact semantic row label + sign-aware `(25.00)` + tight tolerance સાથે cited PDF page પર ચકાસે છે — `Row-Check: X/Y PDF પર મળ્યા` / `Z Unverified` badge Page 3 પર દેખાય છે.
   - **Single Unit Converter (`app/units.py`):** `lakhs`/`millions`/`thousands`/`crores` રૂપાંતરણ એક જ જગ્યાએ; `anchor_max_of_qib_pct` અને `tax_rate_pct` સહિત silent defaults હટાવ્યા.
   - **Dated SEBI Rules (`backend/config/sebi_rules.yaml`):** SME 2-lot rule, Dec 22, 2026 revision નોંધ, anchor thresholds, lock-in days, અને tax rate હવે code બદલ્યા વગર YAML માંથી update કરી શકાય.
   - **Staged Pipeline (`app/pipeline/`):** `extract.json` → `clean.json` → `validate.json` → `calculate.json` → `render.json` local સાચવે છે, અને `POST /api/reports/{id}/rerender` દ્વારા **Gemini ફરી call કર્યા વગર** HTML/PDF re-render થાય છે.
-  - **Deterministic Python Scorecard (`app/scorecard.py`):** 5-pillar scores (`Business`, `Cash/Forensic`, `Valuation`, `Anchor`, `BRLM`) fixed Python નિયમોથી ગણાય છે — એક જ IPO ને દર વખતે exact એકસરખો score મળે છે!
+  - **Deterministic Python Scorecard (`app/scorecard.py`):** 5-pillar scores (`Business`, `Cash/Forensic`, `Valuation`, `Anchor`, `BRLM`) fixed Python નિયમોથી ગણાય છે — **એકસરખા input આંકડા** પર દર વખતે exact એકસરખો score મળે છે (Gemini અલગ આંકડો વાંચે તો score બદલાશે).
 - **Automated Tests:** `cd backend && python benchmarks/run_benchmark.py`, `python tests/test_architecture_v2.py`, `python tests/golden_rhp_test.py`, અને `python tests/test_parsers_and_api.py`.
 - **ઓટોમેટિક લાઈવ ઇન્ટરનેટ એનરિચમેન્ટ (100% Free Public Sources):**
   - **Groww** (`Price Band`, `Lot Size`, `Issue Size`, `Timeline`, `Subscription Rates`, `Listing Price`)

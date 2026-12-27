@@ -1,6 +1,12 @@
-"""Evidence & Provenance Verification Engine.
-Checks extracted key numbers & IDs against the cited DRHP/RHP PDF page(s) using the
-document's raw reporting unit (lakhs / millions / crores). Flags unverified values honestly!
+"""Row-Aware, Sign-Aware Evidence & Provenance Verification Engine.
+Checks extracted key numbers & IDs against the EXACT matching semantic row on the cited
+DRHP/RHP PDF page(s) using the document's raw reporting unit (lakhs / millions / crores).
+
+Hardened guarantees:
+  • Sign-aware: Loss '(25.00)' or '-25.00' NEVER verifies as profit '+25.00'!
+  • Row-aware: 'Revenue 250.00' NEVER verifies as 'Total Assets 250.00'!
+  • Tight tolerance & Note-number filtering: 'Note 1.' NEVER verifies as 'EBITDA 1.4'!
+  • Honest when PDF is missing: marks source='no_pdf', verified=False!
 """
 from __future__ import annotations
 
@@ -8,7 +14,55 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .units import from_crores, normalize_unit
+from .units import normalize_unit, to_crores
+
+# Strict semantic row-label patterns (rejects unrelated rows like 'other income' or 'non-current assets')
+FIELD_ROW_PATTERNS: dict[str, tuple[re.Pattern[str], re.Pattern[str] | None]] = {
+    "revenue_cr": (
+        re.compile(r"\brevenue\s+from\s+operations\b|\btotal\s+revenue\b|^\s*(?:i\.?\s*)?revenue\b", re.I),
+        re.compile(r"\bother\s+income\b|\bother\s+operating\b|\bcost\s+of\b", re.I),
+    ),
+    "ebitda_cr": (
+        re.compile(r"\bebitda\b|\boperating\s+profit\b", re.I),
+        re.compile(r"\bebitda\s+margin\b|\bopm\b", re.I),
+    ),
+    "pat_cr": (
+        re.compile(
+            r"\bprofit\s*/?\s*\(?\s*loss\s*\)?\s+(?:after\s+tax|for\s+the\s+(?:period|year))\b"
+            r"|\bprofit\s+(?:after\s+tax|for\s+the\s+(?:period|year))\b"
+            r"|\bloss\s+(?:after\s+tax|for\s+the\s+(?:period|year))\b"
+            r"|\brestated\s+profit\s+for\b"
+            r"|\bpat\b",
+            re.I,
+        ),
+        re.compile(r"\bother\s+comprehensive\b|\battributable\s+to\b|\bbefore\s+tax\b|\bmargin\b|\bper\s+share\b", re.I),
+    ),
+    "net_worth_cr": (
+        re.compile(r"\btotal\s+equity\b|\bnet\s+worth\b|\bequity\s+attributable\b", re.I),
+        re.compile(r"\btotal\s+equity\s+and\s+liabilities\b|\bshare\s+capital\b|\bper\s+share\b|\breturn\s+on\b", re.I),
+    ),
+    "total_debt_cr": (
+        re.compile(r"\btotal\s+borrowings\b|\bborrowings\b|\btotal\s+debt\b", re.I),
+        re.compile(r"\bdebt\s*/\s*equity\b|\bdebt\s+to\s+equity\b|\brepayment\b", re.I),
+    ),
+    "total_assets_cr": (
+        re.compile(r"^\s*(?:[ivx\d]+\.?\s*)?total\s+assets\b|\btotal\s+assets\s*(?:[:₹(]|\d|$)", re.I),
+        re.compile(r"\bnon[-\s]?current\s+assets\b|\bcurrent\s+assets\b|\btotal\s+equity\b", re.I),
+    ),
+}
+
+# Strip references like "Note 1.", "Note 23", "Ind AS 24", "(Ref: p.12)" before extracting financial values
+_NOISE_RE = re.compile(
+    r"\b(?:note|notes|annexure|schedule|section|ind\s*as|as\s+on|page|p\.)\s*[ivx\d]+(?:\.\d+)?\.?",
+    re.I,
+)
+# Signed number token: accounting parens "(25.00)" / "(₹ 25.00)" OR leading sign "-25.00" / "−25.00" OR unsigned "250.00"
+_SIGNED_NUM_RE = re.compile(
+    r"(?P<paren>\(\s*(?:₹|rs\.?)?\s*\d[\d,]*(?:\.\d+)?\s*\))"
+    r"|(?P<signed>[-\u2212\u2013]\s*(?:₹|rs\.?)?\s*\d[\d,]*(?:\.\d+)?)"
+    r"|(?P<unsigned>\d[\d,]*(?:\.\d+)?)",
+    re.I,
+)
 
 
 def _parse_page_numbers(ref: str | None, total_pages: int) -> list[int]:
@@ -25,21 +79,79 @@ def _parse_page_numbers(ref: str | None, total_pages: int) -> list[int]:
     return nums[:12]
 
 
-def _extract_numeric_tokens(text: str) -> list[float]:
-    """Extracts floats from Indian/international comma-formatted PDF text."""
+def _extract_signed_numbers(text: str) -> list[float]:
+    """Extracts signed floats from a line, preserving accounting parentheses '(25.00)' -> -25.0!"""
+    cleaned = _NOISE_RE.sub(" ", text or "")
     out: list[float] = []
-    for raw in re.findall(r"\d[\d,]*(?:\.\d+)?", text or ""):
-        try:
-            out.append(float(raw.replace(",", "")))
-        except ValueError:
-            continue
+    for m in _SIGNED_NUM_RE.finditer(cleaned):
+        if m.group("paren"):
+            digits = re.sub(r"[^0-9.]", "", m.group("paren"))
+            if digits:
+                try:
+                    out.append(-abs(float(digits)))
+                except ValueError:
+                    pass
+        elif m.group("signed"):
+            digits = re.sub(r"[^0-9.]", "", m.group("signed"))
+            if digits:
+                try:
+                    out.append(-abs(float(digits)))
+                except ValueError:
+                    pass
+        elif m.group("unsigned"):
+            digits = m.group("unsigned").replace(",", "")
+            try:
+                out.append(float(digits))
+            except ValueError:
+                pass
     return out
 
 
-def _number_found_in_text(target_raw: float, page_nums_cache: list[float]) -> bool:
-    tol = max(0.6, abs(target_raw) * 0.005)
-    for num in page_nums_cache:
-        if abs(abs(target_raw) - num) <= tol:
+def _is_value_only_line(line: str) -> bool:
+    """True when a PDF wrapped table row put only numbers on the line right after the label."""
+    stripped = re.sub(r"[₹$,.\-\u2212\u2013()%\s\d]|rs\.?|inr|cr\.?|lakhs?|mn", "", line or "", flags=re.I)
+    return bool(re.search(r"\d", line or "")) and stripped == ""
+
+
+def _row_numbers_for_field(page_text: str, field_key: str) -> list[float]:
+    """Returns signed numbers ONLY from lines matching field_key's semantic row label (+ wrapped numeric line)."""
+    inc_re, exc_re = FIELD_ROW_PATTERNS[field_key]
+    lines = (page_text or "").splitlines()
+    nums: list[float] = []
+    borrowing_first_vals: list[float] = []
+
+    for i, ln in enumerate(lines):
+        if not inc_re.search(ln):
+            continue
+        if exc_re and exc_re.search(ln):
+            continue
+        row_nums = _extract_signed_numbers(ln)
+        # If the PDF wrapped values onto the immediately following numeric-only line(s), include up to 2
+        if not row_nums:
+            for j in (i + 1, i + 2):
+                if j < len(lines) and _is_value_only_line(lines[j]):
+                    row_nums.extend(_extract_signed_numbers(lines[j]))
+                elif j < len(lines) and lines[j].strip():
+                    break
+        nums.extend(row_nums)
+        # For debt split across Non-Current & Current Borrowings rows, also track latest-col sum
+        if field_key == "total_debt_cr" and row_nums:
+            borrowing_first_vals.append(row_nums[0])
+
+    if field_key == "total_debt_cr" and len(borrowing_first_vals) == 2:
+        nums.append(round(borrowing_first_vals[0] + borrowing_first_vals[1], 2))
+    return nums
+
+
+def _matches_signed_in_crores(target_cr: float, row_nums_raw: list[float], unit: str) -> bool:
+    """Strict sign-aware match in ₹ Crores with tight tolerance (never lets 1.4 match 1.0 or +25 match -25!)."""
+    tol_cr = max(0.05, abs(target_cr) * 0.002)
+    for raw_n in row_nums_raw:
+        # Must agree on sign (strictly rejects Loss '(25.00)' matching Profit '+25.00'!)
+        if target_cr != 0 and raw_n != 0 and (target_cr > 0) != (raw_n > 0):
+            continue
+        cand_cr = to_crores(raw_n, unit)
+        if cand_cr is not None and abs(target_cr - cand_cr) <= tol_cr:
             return True
     return False
 
@@ -50,7 +162,7 @@ def verify_report_evidence(
     unit_hint: str | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Returns (evidence_items, provenance_summary).
-    When no PDF is available, marks fields honestly as source='unverified' (never falsely verified!).
+    When no PDF is available, marks fields honestly as source='no_pdf' (never falsely verified!).
     """
     snap = report_data.get("snapshot") or {}
     fin = report_data.get("financials") or {}
@@ -60,7 +172,6 @@ def verify_report_evidence(
 
     has_pdf = bool(pdf_path and Path(pdf_path).exists())
     page_texts: list[str] = []
-    page_num_tokens: dict[int, list[float]] = {}
     if has_pdf:
         try:
             import pymupdf
@@ -72,19 +183,12 @@ def verify_report_evidence(
             page_texts = []
 
     total_pages = len(page_texts)
-
-    def _tokens_for(p1: int) -> list[float]:
-        if p1 not in page_num_tokens:
-            page_num_tokens[p1] = _extract_numeric_tokens(page_texts[p1 - 1])
-        return page_num_tokens[p1]
-
-    # Candidate units to test if unit_hint is unknown (tries exact hint first!)
     norm_hint = normalize_unit(unit_hint)
     units_to_try = [norm_hint] if norm_hint != "unknown" else ["crores", "lakhs", "millions"]
 
     evidence: list[dict[str, Any]] = []
 
-    # 1. Identity fields (CIN, ISIN) — cover pages 1..6
+    # 1. Identity fields (CIN, ISIN) — cover pages 1..8
     for field_name, val in (("snapshot.cin", snap.get("cin")), ("snapshot.isin", snap.get("isin"))):
         if not val or str(val).upper() in ("NA", "N/A", "TBD"):
             continue
@@ -104,18 +208,16 @@ def verify_report_evidence(
             "note": f"p.{found_pg} પર exact match" if found_pg else ("કવર પાનાં પર ન મળ્યું" if has_pdf else "PDF ઉપલબ્ધ નથી"),
         })
 
-    # 2. Key latest FY financial metrics
+    # 2. Key latest FY financial metrics (strict row-label + sign-aware + tight tolerance!)
     if fy_p:
         lbl = str(fy_p.get("label") or "FY")
         cited = _parse_page_numbers(fy_p.get("page_ref"), total_pages) if has_pdf else []
-        # Also allow fallback window around cited pages (±6 for printed vs PDF offset)
         search_pages: list[int] = []
         if has_pdf:
             for cp in cited:
                 for p1 in range(max(1, cp), min(total_pages, cp + 10) + 1):
                     if p1 not in search_pages:
                         search_pages.append(p1)
-            # If no page_ref was saved, scan first 250 pages lightly only for restated keywords
             if not search_pages:
                 for idx, txt in enumerate(page_texts[:280]):
                     tl = txt.lower()
@@ -134,10 +236,11 @@ def verify_report_evidence(
             matched_unit = None
             if has_pdf and search_pages:
                 for p1 in search_pages:
-                    toks = _tokens_for(p1)
+                    row_nums = _row_numbers_for_field(page_texts[p1 - 1], key)
+                    if not row_nums:
+                        continue
                     for u in units_to_try:
-                        raw_target = from_crores(f_cr, u)
-                        if raw_target is not None and _number_found_in_text(raw_target, toks):
+                        if _matches_signed_in_crores(f_cr, row_nums, u):
                             found_pg = p1
                             matched_unit = u
                             break
@@ -149,7 +252,7 @@ def verify_report_evidence(
                 "source": "pdf_verified" if found_pg else ("unverified" if has_pdf else "no_pdf"),
                 "page": found_pg,
                 "verified": bool(found_pg),
-                "note": f"p.{found_pg} ({matched_unit})" if found_pg else ("PDF પાનાંમાં exact match ન મળ્યો — જાતે ચકાસો" if has_pdf else "PDF ઉપલબ્ધ નથી"),
+                "note": f"p.{found_pg} row-match ({matched_unit})" if found_pg else ("સંબંધિત row માં exact/sign match ન મળ્યો — જાતે ચકાસો" if has_pdf else "PDF ઉપલબ્ધ નથી"),
             })
 
     total = len(evidence)

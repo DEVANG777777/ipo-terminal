@@ -88,6 +88,52 @@ class ArchitectureV2Tests(unittest.TestCase):
             self.assertFalse(no_pdf_sum["has_pdf"])
             self.assertEqual(no_pdf_sum["verified"], 0)
 
+    def test_provenance_rejects_loss_sign_flip_note_number_and_wrong_row(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="ipo_prov_adv_") as tmp:
+            pdf_p = Path(tmp) / "adv.pdf"
+            doc = pymupdf.open()
+            p1 = doc.new_page()
+            p1.insert_text(
+                (45, 60),
+                "Restated Summary Statement of Profit and Loss (Rs. in crores)\n"
+                "Note 1. Corporate information and accounting policies.\n"
+                "Revenue from operations 250.00\n"
+                "Loss for the year (25.00)\n",
+                fontsize=11,
+            )
+            doc.save(str(pdf_p))
+            doc.close()
+
+            bad_claims = {
+                "snapshot": {},
+                "financials": {
+                    "periods": [{
+                        "label": "FY26",
+                        "page_ref": "p.1",
+                        "revenue_cr": 250.0,       # real row match -> MUST verify!
+                        "pat_cr": 25.0,            # WRONG sign vs Loss (25.00) -> MUST fail!
+                        "ebitda_cr": 1.4,          # near "Note 1." -> MUST fail!
+                        "total_assets_cr": 250.0,  # WRONG row (250 is Revenue!) -> MUST fail!
+                    }]
+                },
+            }
+            ev, summary = verify_report_evidence(bad_claims, str(pdf_p), unit_hint="crores")
+            by_f = {x["field"]: x for x in ev}
+            self.assertTrue(by_f["FY26.revenue_cr"]["verified"])
+            self.assertFalse(by_f["FY26.pat_cr"]["verified"])
+            self.assertFalse(by_f["FY26.ebitda_cr"]["verified"])
+            self.assertFalse(by_f["FY26.total_assets_cr"]["verified"])
+            self.assertEqual(summary["verified"], 1)
+            self.assertEqual(summary["unverified"], 3)
+
+            # Correct negative loss sign (-25.0) MUST verify!
+            good_loss = {
+                "snapshot": {},
+                "financials": {"periods": [{"label": "FY26", "page_ref": "p.1", "pat_cr": -25.0}]},
+            }
+            ev_ok, _ = verify_report_evidence(good_loss, str(pdf_p), unit_hint="crores")
+            self.assertTrue(ev_ok[0]["verified"])
+
     def test_deterministic_scorecard(self) -> None:
         strong = compute_all_metrics(IPOReportData(
             snapshot=Snapshot(company_name_gu="સ્ટ્રોંગ", company_name_en="Strong Co", qib_pct=50.0, price_band_high=100.0, pre_ipo_shares_cr=10.0),
