@@ -663,25 +663,25 @@ def render_report_html(report: IPOReportData) -> str:
         p_row("Other Income", [_fmt_cr_short(p.other_income_cr) for p in periods]),
         p_row("COGS / Direct Expenses", [_fmt_cr_short(p.cogs_cr) for p in periods]),
         p_row("Employee / Other Expenses", [f"{_fmt_cr_short(p.employee_cr)} / {_fmt_cr_short(p.other_exp_cr)}" for p in periods]),
-        p_row("<strong>EBITDA (excl. OI)</strong>", [f"{_fmt_cr_short(p.ebitda_cr)} ({_fmt_pct(pm['ebitda_margin'])})" for p, pm in zip(periods, pms)], "total-row", cagr_ebitda_pill),
+        p_row("<strong>EBITDA (excl. OI)</strong>", [f"{_fmt_cr_short(p.ebitda_cr)} ({_fmt_pct(pm['ebitda_margin'])})" for p, pm in zip(periods, pms, strict=True)], "total-row", cagr_ebitda_pill),
         p_row("D&amp;A / Finance Costs", [f"{_fmt_cr_short(p.da_cr)} / {_fmt_cr_short(p.finance_cost_cr)}" for p in periods]),
         p_row("PBT / Tax", [f"{_fmt_cr_short(p.pbt_cr)} / {_fmt_cr_short(p.tax_cr)}" for p in periods]),
         (p_row("Share of Associates / JV", [_fmt_cr_short(p.share_of_associates_cr) if p.share_of_associates_cr is not None else "—" for p in periods]) if has_assoc else ""),
-        p_row("<strong>PAT (ચોખ્ખો નફો)</strong>", [f"{_fmt_cr_short(p.pat_cr)} ({_fmt_pct(pm['pat_margin_ti'])})" for p, pm in zip(periods, pms)], "highlight-row", cagr_pat_pill),
+        p_row("<strong>PAT (ચોખ્ખો નફો)</strong>", [f"{_fmt_cr_short(p.pat_cr)} ({_fmt_pct(pm['pat_margin_ti'])})" for p, pm in zip(periods, pms, strict=True)], "highlight-row", cagr_pat_pill),
     ])
 
     bs_rows = "".join([
         p_row_nocagr("<strong>Net Worth (Total Equity)</strong>", [f"<b>{_fmt_cr_short(p.net_worth_cr)}</b>" for p in periods]),
         p_row_nocagr("Fund-Based Borrowings", [_fmt_cr_short(p.total_debt_cr) for p in periods]),
         p_row_nocagr("Cash &amp; Bank Bal. (FD સહિત)", [_fmt_cr_short(p.cash_and_bank_cr) for p in periods]),
-        p_row_nocagr("Net Debt / Total Assets", [f"{_fmt_cr_short(pm['net_debt_cr'])} / {_fmt_cr_short(p.total_assets_cr)}" for p, pm in zip(periods, pms)]),
+        p_row_nocagr("Net Debt / Total Assets", [f"{_fmt_cr_short(pm['net_debt_cr'])} / {_fmt_cr_short(p.total_assets_cr)}" for p, pm in zip(periods, pms, strict=True)]),
         p_row_nocagr("Trade Receivables / Inventories", [f"{_fmt_cr_short(p.receivables_cr)} / {_fmt_cr_short(p.inventories_cr)}" for p in periods]),
         p_row_nocagr("Trade Payables (LC સહિત)", [f"{_fmt_cr_short(p.payables_cr)}" + (f" (LC {p.lc_acceptances_cr:.0f})" if p.lc_acceptances_cr else "") for p in periods]),
         p_row_nocagr("<strong>CFO / Capex / FCF</strong>", [
             f"<span style='color:{'#991B1B' if (p.cfo_cr is not None and p.cfo_cr<0) else '#0A0F1C'}'>{_fmt_cr_short(p.cfo_cr)}</span> / "
             f"{f'−₹{abs(p.capex_cr):.1f}' if p.capex_cr is not None else 'NA'} / "
             f"<span style='color:{'#991B1B' if (pm['fcf_cr'] is not None and pm['fcf_cr']<0) else '#065F46'}'>{_fmt_cr_short(pm['fcf_cr'])}</span>"
-            for p, pm in zip(periods, pms)
+            for p, pm in zip(periods, pms, strict=True)
         ], "total-row"),
     ])
 
@@ -704,10 +704,12 @@ def render_report_html(report: IPOReportData) -> str:
     ps = report.provenance_summary or {}
     prov_badge = ""
     if ps.get("total", 0) > 0:
+        drv_n = ps.get("derived", 0)
+        drv_txt = f" + {drv_n} P&L-derived" if drv_n else ""
         if ps.get("unverified", 0) == 0:
-            prov_badge = f'<span class="pill p-green" style="font-size:7.2px;margin-right:4px;">✓ Row-Check: {ps["verified"]}/{ps["total"]} PDF પર મળ્યા</span>'
+            prov_badge = f'<span class="pill p-green" style="font-size:7.2px;margin-right:4px;">✓ Row-Check: {ps["verified"]}/{ps["total"]}{drv_txt}</span>'
         else:
-            prov_badge = f'<span class="pill p-amber" style="font-size:7.2px;margin-right:4px;">⚠ Row-Check: {ps["verified"]}/{ps["total"]} મળ્યા ({ps["unverified"]} Unverified)</span>'
+            prov_badge = f'<span class="pill p-amber" style="font-size:7.2px;margin-right:4px;">⚠ Row-Check: {ps["verified"]}/{ps["total"]}{drv_txt} ({ps["unverified"]} Unverified)</span>'
     ac_strip = (
         f'<div style="display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-top:3px;">'
         f'<span style="font-size:7.3px;font-weight:800;color:var(--blue-dark);margin-right:2px;">🧮 Accounting Cross-Check:</span>{ac_badges}{prov_badge}</div>'

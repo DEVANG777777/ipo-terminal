@@ -131,6 +131,11 @@ html, body, #root {
   background: #dbeafe;
   color: #0a0f1c;
 }
+.nav-cta.active {
+  background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%);
+  color: #fff;
+  border-color: #93c5fd;
+}
 
 .sidebar-status {
   margin-top: auto;
@@ -600,7 +605,7 @@ html, body, #root {
   background: #070b14;
   border-top: 2px solid var(--blue);
   padding: 6px 8px;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
   flex-shrink: 0;
 }
@@ -658,4 +663,137 @@ html, body, #root {
   .form-grid { grid-template-columns: 1fr; }
   .search-input { min-width: 100%; width: 100%; }
   .toast-float { top: 56px; right: 10px; }
+  .zoom-pill { bottom: 78px; right: 14px; }
+}
+
+/* EVIDENCE & PROVENANCE DRAWER */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 11, 20, 0.55);
+  z-index: 960;
+}
+.evidence-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(440px, 92vw);
+  background: #fff;
+  z-index: 970;
+  display: flex;
+  flex-direction: column;
+  border-left: 3px solid var(--blue);
+  box-shadow: -14px 0 36px rgba(0, 0, 0, 0.35);
+}
+.drawer-hdr {
+  background: linear-gradient(135deg, #070b14 0%, #1e3a8a 100%);
+  color: #fff;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid var(--blue-mid);
+}
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.drawer-sec {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 11px 12px;
+}
+.drawer-sec-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--navy);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ev-row {
+  background: #fff;
+  border: 1px solid var(--border-soft);
+  border-radius: 7px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+}
+.ev-note {
+  font-size: 10.6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  margin-top: 4px;
+  font-weight: 600;
+}
+.ev-err { background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
+.ev-warn { background: #fffbeb; color: #92400e; border: 1px solid #fcd34d; }
+
+/* SIDE-BY-SIDE COMPARE */
+.compare-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.cmp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1.5px solid var(--border);
+  background: #fff;
+  color: var(--navy);
+  border-radius: 8px;
+  padding: 7px 11px;
+  font-family: inherit;
+  font-size: 11.8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cmp-chip.active {
+  background: var(--blue-ice);
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+}
+.compare-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.8px;
+  min-width: 560px;
+}
+.compare-table thead th {
+  background: linear-gradient(180deg, #070b14 0%, #111c3a 100%);
+  color: #fff;
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 2px solid var(--blue-bright);
+}
+.compare-table tbody td {
+  padding: 8.5px 12px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.compare-table tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+
+/* SEBI RULES NOTICE */
+.sebi-card {
+  background: #eff6ff;
+  border: 1.5px solid #93c5fd;
+  border-left: 4px solid var(--blue);
+  border-radius: 8px;
+  padding: 11px 13px;
+  margin-bottom: 16px;
 }

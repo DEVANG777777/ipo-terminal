@@ -81,9 +81,11 @@ def compute_deterministic_scorecard(report_dict: dict[str, Any], computed: dict[
         items.append({"label": "બિઝનેસ & ગ્રોથ", "score": f"{sc:.1f} / 10", "tone": _tone_for(sc)})
         reasons["બિઝનેસ & ગ્રોથ"] = ", ".join(parts)
 
-    # 2. Cash & Forensic
+    # 2. Cash & Forensic (weight CFO/PAT conversion honestly even if IPO proceeds reduce post-IPO D/E!)
     cfo_pat = cagr.get("cum_cfo_pat_pct")
-    de = val.get("post_de") if val.get("post_de") is not None else latest_pm.get("de_ratio")
+    pre_de = latest_pm.get("de_ratio")
+    post_de = val.get("post_de")
+    de = post_de if post_de is not None else pre_de
     ac_status = ac.get("status")
     if cfo_pat is None and de is None and ac_status in (None, "unchecked"):
         items.append({"label": "કેશ & ફોરેન્સિક", "score": "NA", "tone": "amber"})
@@ -98,15 +100,21 @@ def compute_deterministic_scorecard(report_dict: dict[str, Any], computed: dict[
                 s += 0.5
             elif cfo_pat < 0:
                 s -= 2.5
+            elif cfo_pat < 25.0:
+                s -= 2.0
             else:
                 s -= 1.0
             parts.append(f"CFO/PAT {cfo_pat:.1f}%")
         if de is not None:
             if de <= cf_cfg.get("de_low", 0.5):
-                s += 1.5
+                # Cap post-IPO debt-reduction boost when current cash conversion is weak
+                s += 0.5 if (cfo_pat is not None and cfo_pat < 30.0) else 1.5
             elif de > cf_cfg.get("de_high", 1.5):
                 s -= 1.5
             parts.append(f"D/E {de:.2f}x")
+        if pre_de is not None and pre_de > cf_cfg.get("de_high", 1.5) and post_de is not None and post_de < pre_de:
+            s -= 0.5
+            parts.append(f"Pre D/E {pre_de:.2f}x")
         if ac_status == "error":
             s -= 2.5
             parts.append("Accounting Error")
@@ -120,11 +128,11 @@ def compute_deterministic_scorecard(report_dict: dict[str, Any], computed: dict[
         items.append({"label": "કેશ & ફોરેન્સિક", "score": f"{sc:.1f} / 10", "tone": _tone_for(sc)})
         reasons["કેશ & ફોરેન્સિક"] = ", ".join(parts)
 
-    # 3. Valuation
+    # 3. Valuation (never score Valuation from OFS % alone when P/E is unavailable!)
     pe = val.get("pe_fy_post")
     peer_avg = ind.get("live_peer_pe_avg") or ind.get("rhp_peer_pe_avg")
     ofs_pct = ipo.get("ofs_pct")
-    if pe is None and ofs_pct is None:
+    if pe is None:
         items.append({"label": "વેલ્યુએશન", "score": "NA", "tone": "amber"})
         reasons["વેલ્યુએશન"] = "પ્રાઈસ બેન્ડ / P/E ઉપલબ્ધ નથી."
     else:

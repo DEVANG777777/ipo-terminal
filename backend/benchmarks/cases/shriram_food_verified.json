@@ -1,0 +1,18 @@
+{
+  "id": "shriram_food_verified_db",
+  "name": "Shriram Food Industry Limited (Verified Local RHP Financials)",
+  "category": "Mainboard",
+  "mode": "db_report",
+  "report_id": "c8f5a83b-b181-4604-b784-dd59a27de5de",
+  "tolerance": 0.1,
+  "expected": {
+    "snapshot.cin": "U15118MH2014PLC252387",
+    "snapshot.isin": "INE0QY301015",
+    "snapshot.face_value": 10.0,
+    "snapshot.total_issue_cr": 150.48,
+    "snapshot.fresh_issue_cr": 120.84,
+    "snapshot.qib_pct": 1.0,
+    "snapshot.nib_pct": 29.0,
+    "snapshot.retail_pct": 70.0
+  }
+}

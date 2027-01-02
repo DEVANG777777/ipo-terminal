@@ -66,7 +66,7 @@ def _pick_pages(
     chosen = set(i for i in (must_keep or []) if 0 <= i < n)
     used = sum(len(_clean(raw_pages[i])) + 22 for i in chosen)
 
-    for sc, idx in sorted(scored, key=lambda x: (-x[0], x[1])):
+    for _sc, idx in sorted(scored, key=lambda x: (-x[0], x[1])):
         if idx in chosen:
             continue
         cl = len(_clean(raw_pages[idx])) + 22

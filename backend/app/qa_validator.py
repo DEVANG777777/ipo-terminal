@@ -57,10 +57,12 @@ def audit_report_quality(data: dict[str, Any]) -> dict[str, Any]:
     if not ok_periods:
         gaps.append("retry_B_fin")
 
-    # 3. Balance sheet completeness (NW, Assets, Receivables)
+    # 3. Balance sheet completeness (NW, Assets, Receivables + Borrowings across full FYs)
     has_bs = any((p.get("net_worth_cr") or 0) > 0 and (p.get("total_assets_cr") or 0) > 0 for p in periods)
-    checks.append(("balance_sheet", has_bs, 10))
-    if not has_bs and "retry_B_fin" not in gaps:
+    full_fys = [p for p in periods if not p.get("is_stub")]
+    debt_missing_all_fy = len(full_fys) >= 2 and sum(1 for p in full_fys if p.get("total_debt_cr") is None) >= 2
+    checks.append(("balance_sheet", has_bs and not debt_missing_all_fy, 10))
+    if (not has_bs or debt_missing_all_fy) and "retry_B_fin" not in gaps:
         gaps.append("retry_B_fin")
 
     # 4. Forensic red flags (>=3)
@@ -117,7 +119,7 @@ def audit_report_quality(data: dict[str, Any]) -> dict[str, Any]:
     pb_h = snap.get("price_band_high")
     tot = snap.get("total_issue_cr")
     f_sh = snap.get("fresh_shares_cr")
-    if pb_h and tot and f_sh and tot < f_sh * 2.0:
+    if pb_h and tot and f_sh and pb_h > 0 and tot < f_sh * pb_h * 0.5:
         gaps.append("unit_fix_issue_cr")
 
     score = sum(w for _, ok, w in checks if ok)

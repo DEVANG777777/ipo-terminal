@@ -236,6 +236,98 @@ class ArchitectureV2Tests(unittest.TestCase):
             if tmp_dir.exists():
                 shutil.rmtree(tmp_dir, ignore_errors=True)
 
+    def test_real_rhp_provenance_and_math_regressions(self) -> None:
+        from app.accounting_checks import run_accounting_checks
+        from app.provenance import _header_matches_period
+        from app.seed_oswal import get_oswal_seed_data
+
+        # 1. Indian FY stub alignment: Sep 30, 2026 == H1 FY27!
+        self.assertTrue(_header_matches_period("As at September 30, 2026", "H1 FY27"))
+        self.assertTrue(_header_matches_period("June 30, 2026", "Q1 FY27"))
+
+        # 2. PAT with parens + page > 280 without page_ref + multi-table text page + derived EBITDA
+        with tempfile.TemporaryDirectory(prefix="ipo_prov_v3_") as tmp:
+            pdf_big = Path(tmp) / "big.pdf"
+            doc = pymupdf.open()
+            for i in range(295):
+                doc.new_page().insert_text((45, 50), f"Page {i+1}")
+            pg = doc[290]
+            pg.insert_text(
+                (45, 60),
+                "Restated Statement of Profit and Loss (Rs. in lakhs)\n"
+                "Summary Cash Flow  FY26  FY25\n"
+                "Operating cash flow  500.00  400.00\n"
+                "Particulars  FY26  FY25  FY24\n"
+                "Revenue from operations  134,614.73  135,944.79  66,604.88\n"
+                "XI. Profit (after tax) for the Year  3,235.11  4,276.11  1,447.87\n",
+                fontsize=10,
+            )
+            doc.save(str(pdf_big))
+            doc.close()
+            ev, summ = verify_report_evidence(
+                {
+                    "snapshot": {},
+                    "financials": {
+                        "periods": [{
+                            "label": "FY26",
+                            "is_stub": False,
+                            "revenue_cr": 1346.15,
+                            "pat_cr": 32.35,
+                            "ebitda_cr": 57.18,
+                            "pbt_cr": 42.10,
+                            "other_income_cr": 0.0,
+                            "finance_cost_cr": 12.02,
+                            "da_cr": 3.05,
+                        }]
+                    },
+                },
+                str(pdf_big),
+                unit_hint="lakhs",
+            )
+            by_f = {x["field"]: x for x in ev}
+            self.assertTrue(by_f["FY26.revenue_cr"]["verified"])
+            self.assertTrue(by_f["FY26.pat_cr"]["verified"])
+            self.assertEqual(by_f["FY26.ebitda_cr"]["source"], "derived_from_pnl")
+            self.assertEqual(summ["verified"], 2)
+            self.assertEqual(summ["derived"], 1)
+            self.assertEqual(summ["unverified"], 0)
+
+        # 3. Fixed-share low_mcap_cr, zero tax rate, pre_sum > 105%, residual GCP, zero CAGR H2H, Valuation NA
+        d = get_oswal_seed_data()
+        d["verdict"]["tax_rate_pct"] = 0.0
+        d["snapshot"]["fresh_shares_cr"] = 2.8302
+        d["business"]["shareholding"] = {"promoter_pre_pct": 95.0, "pg_pre_pct": 0.0, "public_pre_pct": 12.0}
+        d["business"]["objects"] = [
+            {"title": "Debt Repayment", "amount_cr": 70.0, "share_pct": 100.0},
+            {"title": "General Corporate Purposes", "amount_cr": 0.0, "share_pct": 0.0},
+        ]
+        d["snapshot"]["fresh_issue_cr"] = 120.84
+        d["peers"]["head_to_head"] = None
+        for p in d["financials"]["periods"]:
+            if not p["is_stub"]:
+                p["revenue_cr"] = 500.0
+                p["pat_cr"] = 50.0
+        o = compute_all_metrics(IPOReportData.model_validate(d))
+        self.assertEqual(o.computed["debt_saving"]["tax_rate_pct"], 0.0)
+        self.assertAlmostEqual(o.computed["ipo"]["low_mcap_cr"], round((18.90 + 2.8302) * 100.0, 2), places=1)
+        self.assertLessEqual(o.business.shareholding.promoter_pre_pct + o.business.shareholding.public_pre_pct, 100.01)
+        self.assertAlmostEqual(o.business.objects[1].amount_cr or 0.0, 50.84, places=2)
+        self.assertIn("0.0% / 0.0%", o.peers.head_to_head.oswal_lines[1])
+
+        # 4. Valuation scorecard stays NA when P/E is missing even if OFS=0%
+        d_nope = get_oswal_seed_data()
+        d_nope["snapshot"]["price_band_low"] = None
+        d_nope["snapshot"]["price_band_high"] = None
+        d_nope["snapshot"]["ofs_shares_cr"] = 0.0
+        d_nope["snapshot"]["ofs_amount_cr"] = 0.0
+        o_nope = compute_all_metrics(IPOReportData.model_validate(d_nope))
+        val_sc = next(x for x in o_nope.computed["scorecard"]["items"] if x["label"] == "વેલ્યુએશન")
+        self.assertEqual(val_sc["score"], "NA")
+
+        # 5. Accounting check accepts total_liabilities_cr == 0.0
+        ac0 = run_accounting_checks({"financials": {"periods": [{"label": "FY26", "net_worth_cr": 100.0, "total_liabilities_cr": 0.0, "total_assets_cr": 100.0, "pbt_cr": 20.0, "tax_cr": 5.0, "pat_cr": 15.0}]}})
+        self.assertEqual(ac0["status"], "ok")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

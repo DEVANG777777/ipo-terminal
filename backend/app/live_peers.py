@@ -26,15 +26,27 @@ def _clean_num(s: str) -> float | None:
 
 
 def _last_row_val(section_html: str, row_label: str) -> float | None:
-    m = re.search(rf'<td[^>]*class="text"[^>]*>\s*{re.escape(row_label)}[^<]*</td>(.*?)</tr>', section_html, flags=re.S | re.I)
-    if not m:
-        m = re.search(rf"<td[^>]*>\s*{re.escape(row_label)}\s*(?:<button[^>]*>.*?</button>)?\s*</td>(.*?)</tr>", section_html, flags=re.S | re.I)
-    if not m:
-        return None
-    nums = re.findall(r"<td[^>]*>\s*([0-9,.\-%]+)\s*</td>", m.group(1))
-    if not nums:
-        return None
-    return _clean_num(nums[-1])
+    """Extracts latest numeric column from a Screener table row, handling expandable
+    `<button>Borrowings&nbsp;<span class="blue-icon">+</span></button>` markup cleanly!
+    """
+    label_low = row_label.strip().lower()
+    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", section_html, flags=re.S | re.I):
+        tds = re.findall(r"<td[^>]*>(.*?)</td>", tr, flags=re.S | re.I)
+        if len(tds) < 2:
+            continue
+        first_txt = re.sub(r"<[^>]+>", " ", tds[0])
+        first_txt = first_txt.replace("&nbsp;", " ").replace("\xa0", " ")
+        first_txt = re.sub(r"[\s+]+$", "", re.sub(r"\s+", " ", first_txt).strip()).lower()
+        if first_txt == label_low or first_txt.startswith(f"{label_low} "):
+            nums: list[float] = []
+            for cell in tds[1:]:
+                clean_cell = re.sub(r"<[^>]+>", "", cell).replace("&nbsp;", "").strip()
+                v = _clean_num(clean_cell)
+                if v is not None:
+                    nums.append(v)
+            if nums:
+                return nums[-1]
+    return None
 
 
 def _extract_cagr(html_text: str, heading: str) -> float | None:
@@ -115,8 +127,8 @@ def _parse_screener_full(html_text: str) -> dict[str, Any]:
             out["debt_cr"] = debt
             if nw > 0:
                 out["de_ratio"] = round(debt / nw, 2)
-        if out.get("mcap_cr") and out.get("ebitda_cr") and out["ebitda_cr"] > 0:
-            ev = out["mcap_cr"] + (debt or 0.0)
+        if debt is not None and out.get("mcap_cr") and out.get("ebitda_cr") and out["ebitda_cr"] > 0:
+            ev = out["mcap_cr"] + debt
             out["ev_ebitda"] = round(ev / out["ebitda_cr"], 1)
 
     return out

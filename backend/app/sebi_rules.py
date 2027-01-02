@@ -58,3 +58,16 @@ def get_anchor_lockin_days() -> tuple[int, int]:
     if isinstance(days, list) and len(days) >= 2:
         return int(days[0]), int(days[1])
     return 30, 90
+
+
+def get_sebi_rules_summary() -> dict[str, Any]:
+    rules = load_sebi_rules()
+    app_cfg = rules.get("application") or {}
+    return {
+        "version": rules.get("version", "unknown"),
+        "effective_from": rules.get("effective_from", ""),
+        "mainboard_min_lots": int(app_cfg.get("mainboard_min_lots", 1)),
+        "sme_min_lots": int(app_cfg.get("sme_min_lots", 2)),
+        "sme_min_amount_rs": int(app_cfg.get("sme_min_amount_rs", 200000)),
+        "upcoming_revisions": list(app_cfg.get("upcoming_revisions") or []),
+    }

@@ -103,7 +103,7 @@ def run_accounting_checks(data: dict[str, Any]) -> dict[str, Any]:
 
         # Check 4: Balance Sheet Assets ≈ Equity + Total Liabilities (strictly requires total_liabilities_cr!)
         if assets is not None and nw is not None:
-            if tot_liab is not None and tot_liab > 0:
+            if tot_liab is not None and tot_liab >= 0:
                 bs_checked += 1
                 rhs = nw + tot_liab
                 diff = abs(assets - rhs)

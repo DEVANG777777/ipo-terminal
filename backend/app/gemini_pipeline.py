@@ -16,6 +16,7 @@ import concurrent.futures
 import json
 import os
 import re
+import threading
 import time
 from datetime import datetime
 from typing import Any
@@ -40,6 +41,28 @@ from .provenance import verify_report_evidence
 from .qa_validator import apply_deterministic_facts, audit_report_quality
 from .report_renderer import render_report_html
 from .schema import IPOReportData
+
+
+_CANCEL_LOCK = threading.Lock()
+_CANCELLED_REPORTS: set[str] = set()
+
+
+def request_cancel(report_id: str) -> None:
+    with _CANCEL_LOCK:
+        _CANCELLED_REPORTS.add(report_id)
+
+
+def clear_cancel(report_id: str) -> None:
+    with _CANCEL_LOCK:
+        _CANCELLED_REPORTS.discard(report_id)
+
+
+def _is_cancelled(report_id: str) -> bool:
+    with _CANCEL_LOCK:
+        if report_id in _CANCELLED_REPORTS:
+            return True
+    # Also stop cleanly if user deleted the report while it was processing!
+    return get_report(report_id) is None
 
 
 def _get_api_key() -> str:
@@ -248,7 +271,8 @@ PROMPT_A = """તમે સિનિયર IPO Equity Research વિશ્લ�
   * `pre_ipo_shares_cr`, `ofs_shares_cr` = **શેરની સંખ્યા કરોડમાં** (`10 million = 1.0 Cr shares`). Capital Structure અથવા Offer Summary માંથી `pre_ipo_shares_cr` અને `paid_up_capital_cr` અચૂક કાઢો!
   * `isin`: ક્યારેય `INE000000000` જેવો નકલી ISIN ન મૂકો — ન મળે તો `"NA"` મૂકો!
   * જો RHP માં Fresh Issue ની રકમ ન હોય પણ `[●]` હોય, તો `null` મૂકો — શેર સંખ્યાને ₹ Cr ન ગણો!
-- `business.verticals` માં **3–4** મુખ્ય બિઝનેસ વર્ટિકલ્સ, `business.geo_mix` માં **FY24..FY26..H1** (બધા ઉપલબ્ધ વર્ષો), `business.capacity_rows` માં બધા પ્લાન્ટ્સ, `business.objects` માં **બધા** Objects (Capex, Debt Repayment, Working Capital, GCP) અને `industry.tam_bars` માં **2–3** TAM બાર્સ + `drivers` માં **4** ગ્રોથ ડ્રાઈવર્સ ભરો!
+- `business.verticals` માં **3–4** મુખ્ય બિઝનેસ વર્ટિકલ્સ, `business.geo_mix` માં **FY24..FY26..H1** (બધા ઉપલબ્ધ વર્ષો), `business.capacity_rows` માં બધા પ્લાન્ટ્સ, `business.objects` માં **બધા** Objects (Capex, Debt Repayment, Working Capital, GCP — Fresh Issue નો સરવાળો match થાય તે રીતે!) અને `industry.tam_bars` માં **2–3** TAM બાર્સ + `drivers` માં **4** ગ્રોથ ડ્રાઈવર્સ ભરો!
+- જો RHP માં OFS (Selling Shareholders) હોય, તો કોણ (Promoter / PG / Public Investor) કેટલા શેર વેચે છે તે ગણીને `shareholding.promoter_post_pct`, `pg_post_pct`, `public_post_pct` આપો; ન મળે તો `null` રાખો!
 - તારીખ: {today_str}
 
 JSON Schema:
@@ -311,11 +335,11 @@ PROMPT_FORENSIC_DEEP = """તમે SEBI IPO Forensic Investigator છો (Step 
 PROMPT_B = """તમે સિનિયર ફોરેન્સિક ચાર્ટર્ડ એકાઉન્ટન્ટ છો. આ {doc_type} ના **Restated Financials + Balance Sheet + Cash Flow + KPIs + Listed Peers + Debt Schedule** પાનાં (`[EXTRACTED TABLES]` Markdown કોષ્ટક સહિત!) વાંચીને **ફક્ત માન્ય JSON** આપો.
 નિયમો (અત્યંત સખત!):
 - બધા આંકડા **₹ કરોડ (Cr)** માં કન્વર્ટ કરો (`₹ Mn ÷ 10`, `₹ Lakh ÷ 100`). **એક પણ લાઈન આઈટમ (`total_liabilities_cr` સહિત!) છોડશો નહીં અને જો કોઈ આંકડો PDF માં ન મળે તો `null` મૂકો (`0.0` ફક્ત ત્યારે જ મૂકો જ્યારે PDF માં ખરેખર શૂન્ય/ડૅશ હોય!).**
-- `cogs_cr` = Cost of materials + Purchases of stock-in-trade + **Changes in inventories** (બધા 3 ઉમેરો, ચિહ્ન સાથે!).
+- `cogs_cr` = Cost of materials + **Purchases of stock-in-trade** + **Changes in inventories** (બધા 3 ઉમેરો, ચિહ્ન સાથે! Trading/Food/Agri કંપનીઓમાં Purchases of stock-in-trade ક્યારેય ભૂલશો નહીં!).
 - `ebitda_cr` = **Operating EBITDA (Other Income વગર!)** = `PBT − Other Income + Finance Cost + D&A`.
 - જો કંપનીમાં **Excise duty and fees** હોય (દા.ત. breweries/liquor), તો **`excise_duty_cr`** માં મૂકો.
 - જો **Share of profit/(loss) in Associates / JV** હોય, તો **`share_of_associates_cr`** માં મૂકો (profit = positive, loss = negative).
-- `total_debt_cr` = **Non-current Borrowings + Current Borrowings** (બંનેનો સરવાળો!).
+- `total_debt_cr` = **Non-current Borrowings + Current Borrowings** (દરેક વર્ષ — Stub, FY26, FY25, FY24 — માટે અચૂક બંનેનો સરવાળો કાઢો! ફક્ત તાજા વર્ષ માટે જ નહીં!).
 - કૌંસમાં `(12.3)` = **`-12.3`** (નેગેટિવ)!
 - દરેક `periods` row માં **`page_ref`** (`"p.97"`) અને દરેક `red_flags` માં **`source_page`** (`"p.129"`) લખો!
 - `periods` સૌથી નવો સમયગાળો **પ્રથમ** રાખો (Q1 Stub `is_stub=true, days=91`; H1 Stub `is_stub=true, days=183`; પૂર્ણ FY `is_stub=false, days=365`).
@@ -688,6 +712,7 @@ def run_analysis_job(
     overrides: dict[str, Any],
 ) -> None:
     job_start = time.time()
+    clear_cancel(report_id)
     try:
         api_key = _get_api_key()
         if not api_key:
@@ -779,6 +804,10 @@ def run_analysis_job(
         if not res_a and not res_b:
             raise RuntimeError("મુખ્ય PDF વિભાગો (Business & Financials) વાંચવામાં નિષ્ફળતા — ફરી પ્રયાસ કરો.")
 
+        if _is_cancelled(report_id):
+            _log(f"[{report_id}] Cancelled after Step 1 workers.")
+            return
+
         update_report(report_id, progress=72, stage_message="બધા 7 Workers પૂર્ણ! લાઈવ પીયર આંકડા & Python ગણતરી ચાલુ...")
 
         # Assemble combined IPOReportData dict (prefer rich dedicated A2-Ind for industry!)
@@ -857,6 +886,9 @@ def run_analysis_job(
             "retry_D_brlm": (pd, lambda d: merged.update({"brlm": d or merged["brlm"]})),
         }
         for gap_key in qa["gaps"]:
+            if _is_cancelled(report_id):
+                _log(f"[{report_id}] Cancelled during QA auto-repair.")
+                return
             if gap_key in repair_map:
                 r_prompt, apply_fn = repair_map[gap_key]
                 try:
@@ -874,14 +906,19 @@ def run_analysis_job(
         report_obj = compute_all_metrics(IPOReportData.model_validate(merged))
         save_stage(report_id, "validate", {"qa": qa_final, "accounting_checks": report_obj.accounting_checks})
         ac = report_obj.accounting_checks or {}
-        if not ac.get("ok") and ac.get("errors"):
-            _log(f"[{report_id}] Accounting check errors -> targeted re-read: {ac['errors'][:3]}")
+        severe_warnings = [
+            w for w in (ac.get("warnings") or [])
+            if "Rev" in w and "EBITDA" in w and "તફાવત" in w
+        ]
+        if (not ac.get("ok") and ac.get("errors")) or severe_warnings:
+            issues_to_fix = (ac.get("errors") or []) + severe_warnings
+            _log(f"[{report_id}] Accounting check issues -> targeted re-read: {issues_to_fix[:3]}")
             try:
                 update_report(report_id, progress=81, stage_message="🧮 Accounting Cross-Check ભૂલ સુધારવા Financials ફરી વંચાઈ રહ્યા છે...")
-                err_hint = "\n".join(f"- {e}" for e in ac["errors"][:5])
+                err_hint = "\n".join(f"- {e}" for e in issues_to_fix[:5])
                 fixed_fin = _call_gemini_json(
                     api_key, model,
-                    pb + f"\n\n🚨 અગાઉના પ્રયાસમાં આ Accounting Cross-Check ભૂલો મળી હતી — `[EXTRACTED TABLES]` જોઈને exact સુધારેલા ₹ Cr આંકડા આપો (અને `null` જો ન મળે):\n{err_hint}",
+                    pb + f"\n\n🚨 અગાઉના પ્રયાસમાં આ Accounting Cross-Check ભૂલો/મોટા તફાવત મળ્યા હતા — `[EXTRACTED TABLES]` જોઈને `Purchases of stock-in-trade`, `Changes in inventories`, અને દરેક વર્ષના `total_debt_cr` સહિત exact ₹ Cr આંકડા આપો (અને `null` જો ન મળે):\n{err_hint}",
                     "B-Fin-Fix", 80.0,
                 )
                 if fixed_fin.get("financials"):
@@ -891,6 +928,10 @@ def run_analysis_job(
                     _log(f"[{report_id}] Post-repair accounting OK={report_obj.accounting_checks.get('ok')}")
             except Exception as ac_err:
                 _log(f"[{report_id}] Accounting re-read skipped: {ac_err}")
+
+        if _is_cancelled(report_id):
+            _log(f"[{report_id}] Cancelled before Deep Forensic / Verdict.")
+            return
 
         # STEP 2.5 (DEEP MODE ONLY): 2nd-step Forensic Auditor Pass with page citations!
         if analysis_mode == "deep" and pk.forensic_dossier:
@@ -965,6 +1006,10 @@ def run_analysis_job(
         missing_readable = [gap_labels.get(g, g) for g in qa_final.get("gaps", [])]
         gap_note = f" | ખૂટતું: {', '.join(missing_readable)}" if missing_readable else ""
 
+        if _is_cancelled(report_id):
+            _log(f"[{report_id}] Cancelled before final HTML/PDF save.")
+            return
+
         # STEP 4: Render EXACT 10-page Blue/White/Black HTML + Chrome PDF
         slug = _slugify(report_obj.snapshot.company_name_en)
         html_path = REPORTS_DIR / f"{report_id}_{slug}.html"
@@ -1003,6 +1048,9 @@ def run_analysis_job(
             model_used=model,
         )
     except Exception as exc:
+        if _is_cancelled(report_id):
+            _log(f"[{report_id}] Stopped after cancellation.")
+            return
         _log(f"[{report_id}] FAILED after {time.time() - job_start:.1f}s: {exc}")
         update_report(
             report_id,
@@ -1011,3 +1059,5 @@ def run_analysis_job(
             stage_message="વિશ્લેષણ દરમિયાન ભૂલ આવી.",
             error_message=str(exc),
         )
+    finally:
+        clear_cancel(report_id)

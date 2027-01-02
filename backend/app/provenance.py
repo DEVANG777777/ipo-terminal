@@ -29,9 +29,10 @@ FIELD_ROW_PATTERNS: dict[str, tuple[re.Pattern[str], re.Pattern[str] | None]] = 
     ),
     "pat_cr": (
         re.compile(
-            r"\bprofit\s*/?\s*\(?\s*loss\s*\)?\s+(?:after\s+tax|for\s+the\s+(?:period|year))\b"
-            r"|\bprofit\s+(?:after\s+tax|for\s+the\s+(?:period|year))\b"
-            r"|\bloss\s+(?:after\s+tax|for\s+the\s+(?:period|year))\b"
+            r"\bprofit\s*/?\s*\(?\s*loss\s*\)?\s*\(?\s*after\s+tax\s*\)?"
+            r"|\bprofit\s*/?\s*\(?\s*loss\s*\)?\s+for\s+the\s+(?:period|year)\b"
+            r"|\bprofit\s*\(?\s*(?:after\s+tax|for\s+the\s+(?:period|year))\s*\)?"
+            r"|\bloss\s*\(?\s*(?:after\s+tax|for\s+the\s+(?:period|year))\s*\)?"
             r"|\brestated\s+profit\s+for\b"
             r"|\bpat\b",
             re.I,
@@ -73,15 +74,21 @@ _HEADER_PERIOD_RE = re.compile(
 
 
 def _period_signature(label: str) -> tuple[bool, str | None]:
-    """Returns (is_stub, ending_4digit_year) for labels like 'FY26', 'Fiscal 2026', 'March 31, 2026', 'H1 FY27'."""
+    """Returns (is_stub, ending_4digit_FY_year) for labels like 'FY26', 'Fiscal 2026', 'March 31, 2026',
+    and Indian FY stubs: 'September 30, 2026' -> (True, '2027') matching 'H1 FY27'!
+    """
     tl = re.sub(r"\s+", " ", (label or "").lower()).strip()
-    is_stub = bool(re.search(r"\b(?:h[12]|q[1-4]|six\s+month|three\s+month|nine\s+month|sep|september|jun|june|dec|december)\b", tl))
+    is_stub = bool(re.search(r"\b(?:h[12]|q[1-4]|9m|six\s+month|three\s+month|nine\s+month|sep|september|jun|june|dec|december)\b", tl))
     # Handle "2025-26" -> ending year "2026"
     m_rng = re.search(r"20(\d{2})\s*[-/]\s*(\d{2,4})", tl)
     if m_rng:
         end_part = m_rng.group(2)
         yr = end_part if len(end_part) == 4 else f"20{end_part}"
         return (is_stub, yr)
+    # Handle Indian FY calendar stub dates: Apr-Dec of year Y belong to FY(Y+1)!
+    m_cal_stub = re.search(r"\b(jun|june|sep|september|dec|december)\s+\d{1,2},?\s*(20\d{2})\b", tl)
+    if m_cal_stub:
+        return (True, str(int(m_cal_stub.group(2)) + 1))
     m4 = re.search(r"\b(20\d{2})\b", tl)
     if m4:
         return (is_stub, m4.group(1))
@@ -193,32 +200,36 @@ def _column_numbers_from_tables(tables: list[list[list[Any]]], field_key: str, p
 
 
 def _column_numbers_from_text_lines(page_text: str, field_key: str, period_label: str) -> list[float]:
-    """Fallback for borderless text tables: only accepts when header period columns map unambiguously."""
+    """Fallback for borderless text tables: tracks EACH header block on the page (never stops at
+    the first header!) and only accepts when the active table's header columns map unambiguously.
+    """
     inc_re, exc_re = FIELD_ROW_PATTERNS[field_key]
     lines = (page_text or "").splitlines()
-    # Find unambiguous period header line(s)
-    header_cols: list[str] = []
-    header_idx = -1
-    for i, ln in enumerate(lines):
-        found = [m.group(0).strip() for m in _HEADER_PERIOD_RE.finditer(ln)]
-        if len(found) >= 1 and any(_period_signature(f)[1] for f in found):
-            # Ignore body narrative sentences mentioning dates
-            if len(ln) <= 160 and (len(found) >= 2 or re.search(r"\b(?:particulars|fy|fiscal)\b", ln, re.I)):
-                header_cols = found
-                header_idx = i
-                break
-    if not header_cols:
-        return []
-    col_matches = [idx for idx, h in enumerate(header_cols) if _header_matches_period(h, period_label)]
-    if len(col_matches) != 1:
-        return []
-    target_idx = col_matches[0]
-    n_cols = len(header_cols)
-
     out: list[float] = []
     borrowing_vals: list[float] = []
-    for i in range(header_idx + 1, len(lines)):
-        ln = lines[i]
+
+    active_cols: list[str] = []
+    active_target: int | None = None
+    for i, ln in enumerate(lines):
+        # Detect a new period header line whenever a table begins/switches on the same page
+        found_hdr = [m.group(0).strip() for m in _HEADER_PERIOD_RE.finditer(ln)]
+        if (
+            len(found_hdr) >= 1
+            and any(_period_signature(f)[1] for f in found_hdr)
+            and len(ln) <= 160
+            and (len(found_hdr) >= 2 or re.search(r"\b(?:particulars|fy|fiscal)\b", ln, re.I))
+        ):
+            active_cols = found_hdr
+            col_matches = [idx for idx, h in enumerate(active_cols) if _header_matches_period(h, period_label)]
+            active_target = col_matches[0] if len(col_matches) == 1 else None
+            # Flush borrowing accumulator across tables
+            if field_key == "total_debt_cr" and len(borrowing_vals) == 2:
+                out.append(round(borrowing_vals[0] + borrowing_vals[1], 2))
+            borrowing_vals = []
+            continue
+
+        if active_target is None or not active_cols:
+            continue
         if not inc_re.search(ln):
             continue
         if exc_re and exc_re.search(ln):
@@ -231,8 +242,8 @@ def _column_numbers_from_text_lines(page_text: str, field_key: str, period_label
                 elif j < len(lines) and lines[j].strip():
                     break
         # Strictly require exact column count alignment so FY25 can NEVER shift into FY26!
-        if len(row_nums) == n_cols:
-            val = row_nums[target_idx]
+        if len(row_nums) == len(active_cols):
+            val = row_nums[active_target]
             out.append(val)
             if field_key == "total_debt_cr":
                 borrowing_vals.append(val)
@@ -330,7 +341,7 @@ def verify_report_evidence(
                         if p1 not in search_pages:
                             search_pages.append(p1)
                 if not search_pages:
-                    for idx, txt in enumerate(page_texts[:280]):
+                    for idx, txt in enumerate(page_texts):
                         tl = txt.lower()
                         if "restated" in tl and ("profit and loss" in tl or "assets and liabilities" in tl):
                             search_pages.append(idx + 1)
@@ -364,22 +375,46 @@ def verify_report_evidence(
                                 break
                         if found_pg:
                             break
+                # Honest derived-from-P&L check for Ind AS EBITDA when P&L prints PBT/OI/FC/D&A instead of EBITDA line
+                derived_ok = False
+                if not found_pg and key == "ebitda_cr":
+                    try:
+                        pbt = fy_p.get("pbt_cr")
+                        oi = fy_p.get("other_income_cr") or 0.0
+                        fc = fy_p.get("finance_cost_cr") or 0.0
+                        da = fy_p.get("da_cr") or 0.0
+                        if pbt is not None and any(fy_p.get(x) is not None for x in ("finance_cost_cr", "da_cr")):
+                            expected_eb = float(pbt) - float(oi) + float(fc) + float(da)
+                            if abs(f_cr - expected_eb) <= max(0.15, abs(f_cr) * 0.015):
+                                derived_ok = True
+                    except (TypeError, ValueError):
+                        pass
+                if found_pg:
+                    src, ver, note_s = "pdf_verified", True, f"p.{found_pg} {match_mode} ({matched_unit})"
+                elif derived_ok:
+                    src, ver, note_s = "derived_from_pnl", False, "P&L bridge (PBT − OI + Int + D&A) થી મેળવેલ"
+                elif has_pdf:
+                    src, ver, note_s = "unverified", False, f"સંબંધિત row/column ({lbl}) માં exact/sign match ન મળ્યો"
+                else:
+                    src, ver, note_s = "no_pdf", False, "PDF ઉપલબ્ધ નથી"
                 evidence.append({
                     "field": f"{lbl}.{key}",
                     "value": f_cr,
-                    "source": "pdf_verified" if found_pg else ("unverified" if has_pdf else "no_pdf"),
+                    "source": src,
                     "page": found_pg,
-                    "verified": bool(found_pg),
-                    "note": f"p.{found_pg} {match_mode} ({matched_unit})" if found_pg else ("સંબંધિત row/column ({}) માં exact/sign match ન મળ્યો".format(lbl) if has_pdf else "PDF ઉપલબ્ધ નથી"),
+                    "verified": ver,
+                    "note": note_s,
                 })
 
         total = len(evidence)
         verified = sum(1 for e in evidence if e["verified"])
-        unverified = total - verified
+        derived = sum(1 for e in evidence if e["source"] == "derived_from_pnl")
+        unverified = total - verified - derived
         summary = {
             "has_pdf": has_pdf,
             "total": total,
             "verified": verified,
+            "derived": derived,
             "unverified": unverified,
             "verified_pct": round(verified / total * 100.0, 1) if total > 0 else 0.0,
         }

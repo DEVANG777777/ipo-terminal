@@ -55,10 +55,12 @@ def _pick_free_port(preferred: int = 8000) -> int:
 
 
 def _wait_for_health(url: str, timeout_s: float = 20.0) -> bool:
+    if not url.startswith("http://127.0.0.1:"):
+        raise ValueError(f"Unsafe healthcheck URL: {url}")
     deadline = time.time() + timeout_s
     while time.time() < deadline:
         try:
-            with urllib.request.urlopen(f"{url}/api/health", timeout=2) as resp:
+            with urllib.request.urlopen(f"{url}/api/health", timeout=2) as resp:  # nosec B310 - strictly 127.0.0.1 HTTP
                 if resp.status == 200:
                     return True
         except Exception:

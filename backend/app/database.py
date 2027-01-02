@@ -1,23 +1,58 @@
+import contextlib
 import json
 import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
-from .config import DB_PATH
+from .config import DATA_DIR, DB_PATH
+
+ALLOWED_UPDATE_COLUMNS: dict[str, str] = {
+    "company_name": "company_name = ?",
+    "slug": "slug = ?",
+    "category": "category = ?",
+    "document_type": "document_type = ?",
+    "status": "status = ?",
+    "progress": "progress = ?",
+    "stage_message": "stage_message = ?",
+    "error_message": "error_message = ?",
+    "verdict_label": "verdict_label = ?",
+    "verdict_badge": "verdict_badge = ?",
+    "price_band_low": "price_band_low = ?",
+    "price_band_high": "price_band_high = ?",
+    "issue_size_cr": "issue_size_cr = ?",
+    "gmp_text": "gmp_text = ?",
+    "source_filename": "source_filename = ?",
+    "source_pdf_path": "source_pdf_path = ?",
+    "html_path": "html_path = ?",
+    "pdf_path": "pdf_path = ?",
+    "report_json": "report_json = ?",
+    "overrides_json": "overrides_json = ?",
+    "model_used": "model_used = ?",
+    "is_demo": "is_demo = ?",
+    "updated_at": "updated_at = ?",
+}
 
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def get_conn() -> sqlite3.Connection:
+@contextlib.contextmanager
+def get_conn() -> Iterator[sqlite3.Connection]:
     conn = sqlite3.connect(str(DB_PATH), check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL;")
     conn.execute("PRAGMA foreign_keys=ON;")
-    return conn
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def init_db() -> None:
@@ -150,12 +185,30 @@ def create_report_job(
 def update_report(report_id: str, **fields: Any) -> None:
     if not fields:
         return
-    fields["updated_at"] = _now_iso()
-    cols = ", ".join(f"{k} = ?" for k in fields.keys())
-    vals = list(fields.values()) + [report_id]
+    assignments: list[str] = []
+    vals: list[Any] = []
+    for k, v in fields.items():
+        sql_part = ALLOWED_UPDATE_COLUMNS.get(k)
+        if not sql_part:
+            raise ValueError(f"Disallowed column update on reports: {k}")
+        assignments.append(sql_part)
+        vals.append(v)
+    assignments.append(ALLOWED_UPDATE_COLUMNS["updated_at"])
+    vals.append(_now_iso())
+    vals.append(report_id)
+    stmt = "UPDATE reports SET " + ", ".join(assignments) + " WHERE id = ?"  # nosec B608 - strictly allowlisted
     with get_conn() as conn:
-        conn.execute(f"UPDATE reports SET {cols} WHERE id = ?", vals)
+        conn.execute(stmt, vals)
         conn.commit()
+
+
+def find_active_by_filename(filename: str) -> dict[str, Any] | None:
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT * FROM reports WHERE LOWER(source_filename) = LOWER(?) AND status IN ('queued', 'processing') LIMIT 1",
+            (filename,),
+        ).fetchone()
+        return _row_to_dict(row, include_json=False) if row else None
 
 
 def get_report(report_id: str) -> dict[str, Any] | None:
@@ -218,6 +271,7 @@ def _row_to_dict(row: sqlite3.Row, include_json: bool = True) -> dict[str, Any]:
     d["is_demo"] = bool(d.get("is_demo"))
     d["has_html"] = bool(d.get("html_path") and Path(d["html_path"]).exists())
     d["has_pdf"] = bool(d.get("pdf_path") and Path(d["pdf_path"]).exists())
+    d["has_stages"] = bool((DATA_DIR / "stages" / str(d.get("id") or "") / "calculate.json").exists())
     if include_json:
         d["report_data"] = json.loads(d["report_json"]) if d.get("report_json") else None
         d["overrides"] = json.loads(d["overrides_json"]) if d.get("overrides_json") else {}

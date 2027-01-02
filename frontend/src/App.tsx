@@ -1,43 +1,58 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   AlertCircle,
+  Archive,
   CheckCircle2,
   Download,
   ExternalLink,
+  FileSearch,
   FileText,
   FileUp,
+  GitCompare,
   KeyRound,
   LayoutDashboard,
   RefreshCw,
   Search,
   Settings,
+  ShieldCheck,
   Sparkles,
+  Square,
   Trash2,
   TrendingUp,
   ArrowLeft,
   Menu,
   X,
+  Zap,
 } from 'lucide-react'
 import {
+  cancelReport,
   deleteReport,
   enrichReportWeb,
+  fetchCompareReports,
   fetchReport,
   fetchReports,
   fetchSettings,
   regeneratePdf,
+  rerenderReport,
   retryReport,
+  SAFE_BACKUP_URL,
   saveSettings,
   uploadDrhp,
 } from './api'
-import type { ReportStats, ReportSummary, SettingsState } from './types'
+import type { CompareItem, ReportDetail, ReportStats, ReportSummary, SettingsState } from './types'
 
-type View = 'dashboard' | 'upload' | 'viewer' | 'settings'
+type View = 'dashboard' | 'upload' | 'compare' | 'viewer' | 'settings'
 
 export default function App() {
   const [view, setView] = useState<View>('dashboard')
   const [reports, setReports] = useState<ReportSummary[]>([])
   const [summary, setSummary] = useState<ReportStats>({ total: 0, mainboard: 0, sme: 0, completed: 0 })
-  const [selectedReport, setSelectedReport] = useState<ReportSummary | null>(null)
+  const [selectedReport, setSelectedReport] = useState<ReportDetail | null>(null)
+  const [evidenceOpen, setEvidenceOpen] = useState<boolean>(false)
+  const [compareIds, setCompareIds] = useState<string[]>([])
+  const [compareItems, setCompareItems] = useState<CompareItem[]>([])
+  const [compareBusy, setCompareBusy] = useState<boolean>(false)
+  const modelInitializedRef = useRef<boolean>(false)
   const [categoryFilter, setCategoryFilter] = useState<string>('All')
   const [searchQuery, setSearchQuery] = useState<string>('')
   const [debouncedSearch, setDebouncedSearch] = useState<string>('')
@@ -68,6 +83,7 @@ export default function App() {
   const [modelInput, setModelInput] = useState('gemini-3.5-flash-lite')
   const [savingSettings, setSavingSettings] = useState(false)
   const [regenBusy, setRegenBusy] = useState(false)
+  const [rerenderBusy, setRerenderBusy] = useState(false)
   const [enrichBusy, setEnrichBusy] = useState(false)
   const [viewerBust, setViewerBust] = useState(0)
   const [zoom, setZoom] = useState<number>(() => {
@@ -187,7 +203,10 @@ export default function App() {
       const s = await fetchSettings()
       setSettings(s)
       setModelInput(s.default_model)
-      setUpModel(s.default_model)
+      if (!modelInitializedRef.current) {
+        setUpModel(s.default_model)
+        modelInitializedRef.current = true
+      }
     } catch {
       /* ignore */
     }
@@ -217,10 +236,17 @@ export default function App() {
   const smeCount = summary.sme
   const completedCount = summary.completed
 
-  const handleOpenReport = (r: ReportSummary) => {
+  const handleOpenReport = async (r: ReportSummary) => {
     setSelectedReport(r)
+    setEvidenceOpen(false)
     setMobileMenuOpen(false)
     setView('viewer')
+    try {
+      const full = await fetchReport(r.id)
+      setSelectedReport(full)
+    } catch {
+      /* keep summary */
+    }
   }
 
   const refreshSelected = async (id: string) => {
@@ -229,6 +255,58 @@ export default function App() {
       setSelectedReport(fresh)
     } catch {
       /* ignore */
+    }
+  }
+
+  const handleToggleCompare = (id: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id)
+      if (prev.length >= 4) {
+        notify('blue', 'એકસાથે મહત્તમ 4 IPO સરખાવી શકાય છે.')
+        return prev
+      }
+      return [...prev, id]
+    })
+  }
+
+  const handleRunCompare = async (idsToUse?: string[]) => {
+    const target = idsToUse || compareIds
+    if (target.length < 2) {
+      notify('blue', 'સરખામણી માટે ઓછામાં ઓછા 2 પૂર્ણ IPO પસંદ કરો.')
+      return
+    }
+    setCompareBusy(true)
+    try {
+      const items = await fetchCompareReports(target)
+      setCompareItems(items)
+    } catch (e) {
+      notify('red', e instanceof Error ? e.message : 'સરખામણી લોડ નિષ્ફળ')
+    } finally {
+      setCompareBusy(false)
+    }
+  }
+
+  const handleCancelJob = async (r: ReportSummary) => {
+    try {
+      await cancelReport(r.id)
+      notify('blue', `"${r.company_name}" નું વિશ્લેષણ રદ કર્યું.`)
+      await loadReports()
+    } catch (e) {
+      notify('red', e instanceof Error ? e.message : 'રદ કરવામાં ભૂલ')
+    }
+  }
+
+  const handleRerender = async (id: string) => {
+    setRerenderBusy(true)
+    try {
+      await rerenderReport(id)
+      setViewerBust((x) => x + 1)
+      notify('green', '⚡ Gemini વગર calculate.json માંથી HTML & PDF તરત Re-render થઈ ગયા!')
+      await Promise.all([loadReports(), refreshSelected(id)])
+    } catch (e) {
+      notify('red', e instanceof Error ? e.message : 'Re-render નિષ્ફળ')
+    } finally {
+      setRerenderBusy(false)
     }
   }
 
@@ -263,9 +341,13 @@ export default function App() {
   const handleEnrichWeb = async (id: string) => {
     setEnrichBusy(true)
     try {
-      await enrichReportWeb(id)
+      const res = await enrichReportWeb(id)
       setViewerBust((x) => x + 1)
-      notify('green', 'ઇન્ટરનેટ પરથી ખૂટતો લાઈવ ડેટા (GMP / EV/EBITDA / CAGR / Missing Peers) અપડેટ થઈ ગયો!')
+      if (res?.pdf_warning) {
+        notify('blue', res.pdf_warning)
+      } else {
+        notify('green', 'ઇન્ટરનેટ પરથી ખૂટતો લાઈવ ડેટા (GMP / EV/EBITDA / CAGR / Missing Peers) અપડેટ થઈ ગયો!')
+      }
       await Promise.all([loadReports(), refreshSelected(id)])
     } catch (e) {
       notify('red', e instanceof Error ? e.message : 'લાઈવ અપડેટમાં ભૂલ')
@@ -288,11 +370,11 @@ export default function App() {
     const lowNum = upLow.trim() ? Number(upLow) : null
     const highNum = upHigh.trim() ? Number(upHigh) : null
     const lotNum = upLot.trim() ? Number(upLot) : null
-    if (lowNum !== null && (Number.isNaN(lowNum) || lowNum <= 0)) {
+    if (lowNum !== null && (!Number.isFinite(lowNum) || lowNum <= 0)) {
       notify('red', 'Price Band Low શૂન્યથી મોટી માન્ય સંખ્યા હોવી જોઈએ.')
       return
     }
-    if (highNum !== null && (Number.isNaN(highNum) || highNum <= 0)) {
+    if (highNum !== null && (!Number.isFinite(highNum) || highNum <= 0)) {
       notify('red', 'Price Band High શૂન્યથી મોટી માન્ય સંખ્યા હોવી જોઈએ.')
       return
     }
@@ -300,7 +382,7 @@ export default function App() {
       notify('red', 'Price Band Low એ Price Band High કરતાં ઓછો અથવા બરાબર હોવો જોઈએ.')
       return
     }
-    if (lotNum !== null && (!Number.isInteger(lotNum) || lotNum <= 0)) {
+    if (lotNum !== null && (!Number.isFinite(lotNum) || !Number.isInteger(lotNum) || lotNum <= 0)) {
       notify('red', 'Lot Size શૂન્યથી મોટો પૂર્ણાંક (whole number) હોવો જોઈએ.')
       return
     }
@@ -420,8 +502,11 @@ export default function App() {
         <button className={`nav-btn ${view === 'dashboard' ? 'active' : ''}`} onClick={() => navigate('dashboard')}>
           <LayoutDashboard size={17} /> ડેશબોર્ડ &amp; રિપોર્ટ્સ
         </button>
-        <button className="nav-btn nav-cta" onClick={() => navigate('upload')}>
+        <button className={`nav-btn nav-cta ${view === 'upload' ? 'active' : ''}`} onClick={() => navigate('upload')}>
           <FileUp size={17} /> + નવો DRHP / RHP અપલોડ
+        </button>
+        <button className={`nav-btn ${view === 'compare' ? 'active' : ''}`} onClick={() => navigate('compare')}>
+          <GitCompare size={17} /> IPO સરખામણી ({compareIds.length})
         </button>
         <button className={`nav-btn ${view === 'settings' ? 'active' : ''}`} onClick={() => navigate('settings')}>
           <Settings size={17} /> Gemini &amp; સેટિંગ્સ
@@ -501,6 +586,27 @@ export default function App() {
                 </div>
                 <button
                   className="btn btn-outline"
+                  onClick={() => setEvidenceOpen((v) => !v)}
+                  title="PDF પુરાવા (Row-Check), Accounting Cross-Check & Scorecard જુઓ"
+                >
+                  <FileSearch size={14} /> પુરાવા
+                </button>
+                <button
+                  className="btn btn-outline"
+                  disabled={rerenderBusy || selectedReport.is_demo || !selectedReport.has_stages}
+                  title={
+                    selectedReport.is_demo
+                      ? 'ડેમો રિપોર્ટ લૉક છે'
+                      : !selectedReport.has_stages
+                        ? 'Saved calculate.json ઉપલબ્ધ નથી'
+                        : 'Gemini API વગર 3 સેકન્ડમાં HTML/PDF ફરીથી બનાવો'
+                  }
+                  onClick={() => handleRerender(selectedReport.id)}
+                >
+                  <Zap size={14} /> {rerenderBusy ? 'Re-render...' : 'Re-render'}
+                </button>
+                <button
+                  className="btn btn-outline"
                   disabled={enrichBusy || selectedReport.is_demo}
                   title={selectedReport.is_demo ? 'વેરિફાઈડ ડેમો રિપોર્ટ ઓવરરાઈટ કરી શકાતો નથી' : undefined}
                   onClick={() => handleEnrichWeb(selectedReport.id)}
@@ -545,6 +651,95 @@ export default function App() {
               title={selectedReport.company_name}
               src={`/api/reports/${selectedReport.id}/html?t=${viewerBust}`}
             />
+            {evidenceOpen && (
+              <>
+                <div className="drawer-backdrop" onClick={() => setEvidenceOpen(false)} />
+                <aside className="evidence-drawer" aria-label="પુરાવા અને ચકાસણી">
+                  <div className="drawer-hdr">
+                    <div>
+                      <div style={{ fontWeight: 800, fontSize: 14 }}>🔍 પુરાવા &amp; ઓડિટ પેનલ</div>
+                      <div style={{ fontSize: 10.5, color: '#93c5fd' }}>{selectedReport.company_name}</div>
+                    </div>
+                    <button type="button" className="mobile-menu-btn" aria-label="બંધ કરો" onClick={() => setEvidenceOpen(false)}>
+                      <X size={16} />
+                    </button>
+                  </div>
+                  <div className="drawer-body">
+                    <div className="drawer-sec">
+                      <div className="drawer-sec-title">🧮 Accounting Cross-Check</div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 6 }}>
+                        {(selectedReport.report_data?.accounting_checks?.badges || []).map((b, i) => (
+                          <span key={i} className={`badge b-${b.tone === 'green' ? 'green' : b.tone === 'red' ? 'red' : b.tone === 'amber' ? 'amber' : 'blue'}`}>
+                            {b.label}
+                          </span>
+                        ))}
+                        {!(selectedReport.report_data?.accounting_checks?.badges || []).length && (
+                          <span style={{ fontSize: 11, color: '#475569' }}>કોઈ Cross-Check ડેટા નથી.</span>
+                        )}
+                      </div>
+                      {(selectedReport.report_data?.accounting_checks?.errors || []).map((err, i) => (
+                        <div key={i} className="ev-note ev-err">✕ {err}</div>
+                      ))}
+                      {(selectedReport.report_data?.accounting_checks?.warnings || []).map((w, i) => (
+                        <div key={i} className="ev-note ev-warn">⚠ {w}</div>
+                      ))}
+                    </div>
+
+                    <div className="drawer-sec">
+                      <div className="drawer-sec-title">
+                        📄 PDF Row-Check પુરાવા{' '}
+                        {selectedReport.report_data?.provenance_summary?.total ? (
+                          <span className="badge b-blue">
+                            {selectedReport.report_data.provenance_summary.verified}/{selectedReport.report_data.provenance_summary.total} Verified
+                          </span>
+                        ) : null}
+                      </div>
+                      {(selectedReport.report_data?.evidence || []).length === 0 ? (
+                        <div style={{ fontSize: 11.2, color: '#475569' }}>આ રિપોર્ટ માટે PDF Row-Check પુરાવા ઉપલબ્ધ નથી (ડેમો અથવા PDF વગરનો રિપોર્ટ).</div>
+                      ) : (
+                        (selectedReport.report_data?.evidence || []).map((ev, idx) => (
+                          <div key={idx} className="ev-row">
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                              <b style={{ fontSize: 11.2 }}>{ev.field}</b>
+                              <span className={`badge ${ev.verified ? 'b-green' : ev.source === 'derived_from_pnl' ? 'b-blue' : 'b-amber'}`}>
+                                {ev.verified ? '✓ Verified' : ev.source === 'derived_from_pnl' ? '≈ P&L Derived' : ev.source === 'no_pdf' ? 'No PDF' : '⚠ Unverified'}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: 11, color: '#0f172a', marginTop: 2 }}>
+                              મૂલ્ય: <b>{String(ev.value ?? 'NA')}</b> {ev.page ? `• પાનું ${ev.page}` : ''}
+                            </div>
+                            {ev.note && <div style={{ fontSize: 10.2, color: '#475569', marginTop: 1 }}>{ev.note}</div>}
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="drawer-sec">
+                      <div className="drawer-sec-title">🎯 Deterministic 5-Pillar Scorecard</div>
+                      {(selectedReport.report_data?.computed?.scorecard?.items || []).length === 0 ? (
+                        <div style={{ fontSize: 11.2, color: '#475569' }}>Scorecard ડેટા અપ્રાપ્ય.</div>
+                      ) : (
+                        (selectedReport.report_data?.computed?.scorecard?.items || []).map((sc, i) => (
+                          <div key={i} className="ev-row">
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <b style={{ fontSize: 11.2 }}>{sc.label}</b>
+                              <span className={`badge ${sc.tone === 'green' ? 'b-green' : sc.tone === 'red' ? 'b-red' : sc.tone === 'dark' ? 'b-black' : 'b-amber'}`}>
+                                {sc.score}
+                              </span>
+                            </div>
+                            {selectedReport.report_data?.computed?.scorecard?.reasons?.[sc.label] && (
+                              <div style={{ fontSize: 10.2, color: '#475569', marginTop: 2 }}>
+                                {selectedReport.report_data.computed.scorecard.reasons[sc.label]}
+                              </div>
+                            )}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </aside>
+              </>
+            )}
           </div>
         ) : (
           <>
@@ -553,15 +748,20 @@ export default function App() {
                 <h1>
                   {view === 'dashboard' && '📊 IPO રિસર્ચ ટર્મિનલ'}
                   {view === 'upload' && '📤 નવો DRHP / RHP PDF અપલોડ કરો'}
+                  {view === 'compare' && '⚖️ Side-by-Side IPO સરખામણી'}
                   {view === 'settings' && '⚙️ Gemini API & સિસ્ટમ સેટિંગ્સ'}
                 </h1>
                 <p>
                   {view === 'dashboard' && 'Mainboard અને SME IPO માટે ઓટોમેટિક 10-પાનાંના Blue / White / Black ગુજરાતી રિસર્ચ રિપોર્ટ્સ'}
                   {view === 'upload' && 'કોઈ પણ કંપનીનો DRHP/RHP PDF આપો — Gemini + Python એન્જિન + લાઈવ ડેટા સાથે આ જ ફોર્મેટમાં રિપોર્ટ બનશે'}
-                  {view === 'settings' && 'તમારી Google Gemini API Key અહીં સુરક્ષિત રીતે લોકલ SQLite માં સેવ કરો'}
+                  {view === 'compare' && '2 થી 4 પૂર્ણ IPO રિપોર્ટ્સના આંકડા, વેલ્યુએશન, કેશ ફ્લો અને સ્કોરકાર્ડની સીધી તુલના કરો'}
+                  {view === 'settings' && 'તમારી Google Gemini API Key, SEBI નિયમો અને સુરક્ષિત Backup અહીં મેનેજ કરો'}
                 </p>
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <a className="btn btn-outline" href={SAFE_BACKUP_URL} download title="API key વગર બધા રિપોર્ટ્સનો સુરક્ષિત ZIP બેકઅપ">
+                  <Archive size={14} /> Backup ZIP
+                </a>
                 <button className="btn btn-outline" onClick={loadReports}>
                   <RefreshCw size={14} /> રિફ્રેશ
                 </button>
@@ -691,7 +891,12 @@ export default function App() {
                             </div>
                           )}
                         </div>
-                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                          {(r.status === 'queued' || r.status === 'processing') && (
+                            <button className="btn btn-danger" onClick={() => handleCancelJob(r)} title="ચાલુ વિશ્લેષણ રદ કરો">
+                              <Square size={13} /> રદ કરો
+                            </button>
+                          )}
                           {r.status === 'failed' && !r.is_demo && (
                             <button
                               className="btn btn-primary"
@@ -706,6 +911,15 @@ export default function App() {
                               }}
                             >
                               <RefreshCw size={14} /> ફરી ચલાવો
+                            </button>
+                          )}
+                          {r.status === 'completed' && (
+                            <button
+                              className={`btn ${compareIds.includes(r.id) ? 'btn-primary' : 'btn-outline'}`}
+                              title="સરખામણી માટે પસંદ કરો"
+                              onClick={() => handleToggleCompare(r.id)}
+                            >
+                              <GitCompare size={13} /> {compareIds.includes(r.id) ? 'પસંદ કરેલ' : 'સરખાવો'}
                             </button>
                           )}
                           {r.status === 'completed' && r.has_html && (
@@ -823,7 +1037,7 @@ export default function App() {
                     <div className="field">
                       <label>Gemini AI મોડેલ</label>
                       <select value={upModel} onChange={(e) => setUpModel(e.target.value)}>
-                        {(settings?.available_models || [{ id: 'gemini-helium', name: 'Gemini Helium (Fast)', description: '' }]).map((m) => (
+                        {(settings?.available_models || [{ id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite (Ultra Fast ⚡)', description: '' }]).map((m) => (
                           <option key={m.id} value={m.id}>{m.name}</option>
                         ))}
                       </select>
@@ -847,6 +1061,79 @@ export default function App() {
                     <Sparkles size={16} /> {submitting ? 'અપલોડ થઈ રહ્યું છે...' : 'ઓટોમેટિક 10-પાનાંનો રિપોર્ટ બનાવો'}
                   </button>
                 </form>
+              )}
+
+              {/* ==================== COMPARE ==================== */}
+              {view === 'compare' && (
+                <div className="panel" style={{ maxWidth: '100%' }}>
+                  <div className="panel-dark-hdr" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                    <div>
+                      <h2 style={{ fontSize: 16, fontWeight: 800 }}>2 થી 4 IPOs ની Side-by-Side સરખામણી</h2>
+                      <p style={{ fontSize: 11.2, color: '#bfdbfe', marginTop: 3 }}>
+                        નીચેથી પૂર્ણ થયેલા રિપોર્ટ્સ પસંદ કરો અને એક જ નજરમાં વેલ્યુએશન, કેશ ફ્લો અને સ્કોરકાર્ડ સરખાવો.
+                      </p>
+                    </div>
+                    <button className="btn btn-primary" disabled={compareIds.length < 2 || compareBusy} onClick={() => handleRunCompare()}>
+                      <GitCompare size={14} /> {compareBusy ? 'લોડ થાય છે...' : `સરખામણી જુઓ (${compareIds.length})`}
+                    </button>
+                  </div>
+
+                  <div className="compare-picker">
+                    {reports.filter((r) => r.status === 'completed').map((r) => {
+                      const active = compareIds.includes(r.id)
+                      return (
+                        <button
+                          key={r.id}
+                          type="button"
+                          className={`cmp-chip ${active ? 'active' : ''}`}
+                          onClick={() => handleToggleCompare(r.id)}
+                        >
+                          <span>{active ? '✓ ' : '+ '}{r.company_name}</span>
+                          <span className="badge b-blue">{r.category}</span>
+                        </button>
+                      )
+                    })}
+                    {reports.filter((r) => r.status === 'completed').length < 2 && (
+                      <div style={{ fontSize: 12, color: '#475569' }}>સરખામણી માટે ઓછામાં ઓછા 2 પૂર્ણ રિપોર્ટ્સ હોવા જરૂરી છે.</div>
+                    )}
+                  </div>
+
+                  {compareItems.length >= 2 && (
+                    <div className="compare-table-wrap">
+                      <table className="compare-table">
+                        <thead>
+                          <tr>
+                            <th>મેટ્રિક</th>
+                            {compareItems.map((it) => (
+                              <th key={it.id}>
+                                <div style={{ fontWeight: 800 }}>{it.company_name}</div>
+                                <div style={{ fontSize: 10, color: '#93c5fd' }}>{it.category} • {it.document_type}</div>
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr><td><b>પ્રાઈસ બેન્ડ</b></td>{compareItems.map((it) => <td key={it.id}>{it.price_band_high ? `₹${it.price_band_low ?? ''}–₹${it.price_band_high}` : 'TBD'}</td>)}</tr>
+                          <tr><td><b>ઈશ્યૂ સાઈઝ (Fresh / OFS)</b></td>{compareItems.map((it) => <td key={it.id}>{it.issue_size_cr ? `₹${it.issue_size_cr.toFixed(1)} Cr` : 'TBD'}{it.fresh_pct != null ? ` (${it.fresh_pct.toFixed(0)}% / ${(it.ofs_pct ?? 0).toFixed(0)}%)` : ''}</td>)}</tr>
+                          <tr><td><b>Post-IPO માર્કેટ કેપ</b></td>{compareItems.map((it) => <td key={it.id}>{it.post_mcap_cr ? `₹${it.post_mcap_cr.toLocaleString('en-IN', { maximumFractionDigits: 0 })} Cr` : 'NA'}</td>)}</tr>
+                          <tr><td><b>મિનિમમ રિટેલ રોકાણ</b></td>{compareItems.map((it) => <td key={it.id}>{it.retail_min_amt ? `₹${it.retail_min_amt.toLocaleString('en-IN')}` : 'TBD'}</td>)}</tr>
+                          <tr><td><b>GMP &amp; અંદાજિત લિસ્ટિંગ</b></td>{compareItems.map((it) => <td key={it.id}>{it.gmp_text || 'NA'}{it.gmp_premium_pct != null ? ` (${it.gmp_premium_pct >= 0 ? '+' : ''}${it.gmp_premium_pct.toFixed(1)}%)` : ''}</td>)}</tr>
+                          <tr><td><b>FY આવક / PAT</b></td>{compareItems.map((it) => <td key={it.id}>{it.fy_rev_cr != null ? `₹${it.fy_rev_cr.toFixed(1)} Cr` : 'NA'} / {it.fy_pat_cr != null ? `₹${it.fy_pat_cr.toFixed(1)} Cr` : 'NA'}</td>)}</tr>
+                          <tr><td><b>Rev / PAT CAGR</b></td>{compareItems.map((it) => <td key={it.id}>{it.rev_cagr_pct != null ? `${it.rev_cagr_pct.toFixed(1)}%` : 'NA'} / {it.pat_cagr_pct != null ? `${it.pat_cagr_pct.toFixed(1)}%` : 'NA'}</td>)}</tr>
+                          <tr><td><b>EBITDA Margin / ROE / ROCE</b></td>{compareItems.map((it) => <td key={it.id}>{it.ebitda_margin_pct != null ? `${it.ebitda_margin_pct.toFixed(1)}%` : 'NA'} / {it.roe_pct != null ? `${it.roe_pct.toFixed(1)}%` : 'NA'} / {it.roce_pct != null ? `${it.roce_pct.toFixed(1)}%` : 'NA'}</td>)}</tr>
+                          <tr><td><b>સંચિત CFO / PAT</b></td>{compareItems.map((it) => <td key={it.id} style={{ color: it.cum_cfo_pat_pct != null && it.cum_cfo_pat_pct < 0 ? '#991b1b' : '#0f172a', fontWeight: 700 }}>{it.cum_cfo_pat_pct != null ? `${it.cum_cfo_pat_pct.toFixed(1)}%` : 'NA'}</td>)}</tr>
+                          <tr><td><b>D/E (Pre → Post)</b></td>{compareItems.map((it) => <td key={it.id}>{it.pre_de != null ? `${it.pre_de.toFixed(2)}x` : 'NA'} → {it.post_de != null ? `${it.post_de.toFixed(2)}x` : 'NA'}</td>)}</tr>
+                          <tr><td><b>P/E (FY / H1 Ann.)</b></td>{compareItems.map((it) => <td key={it.id}><b>{it.pe_fy_post != null ? `${it.pe_fy_post.toFixed(1)}x` : 'NA'}</b> / {it.pe_stub_post != null ? `${it.pe_stub_post.toFixed(1)}x` : 'NA'}</td>)}</tr>
+                          <tr><td><b>EV/EBITDA &amp; P/B (Post)</b></td>{compareItems.map((it) => <td key={it.id}>{it.ev_ebitda_fy != null ? `${it.ev_ebitda_fy.toFixed(1)}x` : 'NA'} | {it.pb_post != null ? `${it.pb_post.toFixed(2)}x` : 'NA'}</td>)}</tr>
+                          <tr><td><b>Anchor MF% / સંખ્યા</b></td>{compareItems.map((it) => <td key={it.id}>{it.anchor_mf_pct != null ? `${it.anchor_mf_pct.toFixed(1)}%` : 'NA'} ({it.anchor_count ?? 0})</td>)}</tr>
+                          <tr><td><b>BRLM Open +ve</b></td>{compareItems.map((it) => <td key={it.id}>{it.brlm_open_count ? `${it.brlm_open_pos ?? 0}/${it.brlm_open_count}` : 'NA'}</td>)}</tr>
+                          <tr><td><b>Accounting / Row-Check</b></td>{compareItems.map((it) => <td key={it.id}>{it.ac_status || 'NA'} {it.prov_total ? `• ${it.prov_verified ?? 0}/${it.prov_total}` : ''}</td>)}</tr>
+                          <tr><td><b>ચુકાદો</b></td>{compareItems.map((it) => <td key={it.id}><b>{it.verdict_badge || '—'}</b></td>)}</tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
               )}
 
               {/* ==================== SETTINGS ==================== */}
@@ -890,7 +1177,7 @@ export default function App() {
                     </select>
                   </div>
 
-                  <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 8, padding: 12, marginBottom: 16, fontSize: 11.4 }}>
+                  <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 8, padding: 12, marginBottom: 14, fontSize: 11.4 }}>
                     <b>PDF એક્સપોર્ટ એન્જિન (Headless Chrome/Edge):</b>{' '}
                     {settings?.browser_available ? (
                       <span style={{ color: '#065f46', fontWeight: 700 }}>✓ મળ્યું ({settings.browser_path})</span>
@@ -899,9 +1186,30 @@ export default function App() {
                     )}
                   </div>
 
-                  <button className="btn btn-primary" type="submit" disabled={savingSettings}>
-                    <CheckCircle2 size={15} /> {savingSettings ? 'સેવ થઈ રહ્યું છે...' : 'સેટિંગ્સ સેવ કરો'}
-                  </button>
+                  {settings?.sebi_rules && (
+                    <div className="sebi-card">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 800, color: '#1e3a8a', marginBottom: 5 }}>
+                        <ShieldCheck size={16} /> SEBI નિયમ રૂપરેખા (sebi_rules.yaml v{settings.sebi_rules.version})
+                      </div>
+                      <div style={{ fontSize: 11.3, color: '#0f172a' }}>
+                        હાલનો સક્રિય નિયમ: Mainboard <b>{settings.sebi_rules.mainboard_min_lots} lot</b> | SME <b>{settings.sebi_rules.sme_min_lots} lots (₹{settings.sebi_rules.sme_min_amount_rs.toLocaleString('en-IN')}+)</b>
+                      </div>
+                      {(settings.sebi_rules.upcoming_revisions || []).map((rev, i) => (
+                        <div key={i} style={{ fontSize: 10.8, color: '#92400e', marginTop: 4, fontWeight: 600 }}>
+                          🔔 આગામી ફેરફાર ({rev.approved_date}): {rev.rule} → ₹{rev.new_min_amount_rs.toLocaleString('en-IN')} ({rev.new_structure}) — અમલ: {rev.effective_from}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <button className="btn btn-primary" type="submit" disabled={savingSettings}>
+                      <CheckCircle2 size={15} /> {savingSettings ? 'સેવ થઈ રહ્યું છે...' : 'સેટિંગ્સ સેવ કરો'}
+                    </button>
+                    <a className="btn btn-outline" href={SAFE_BACKUP_URL} download>
+                      <Archive size={15} /> સુરક્ષિત Backup ZIP (API Key વગર)
+                    </a>
+                  </div>
                 </form>
               )}
             </div>
@@ -925,6 +1233,14 @@ export default function App() {
           >
             <FileUp size={17} />
             <span>અપલોડ</span>
+          </button>
+          <button
+            type="button"
+            className={`mbn-btn ${view === 'compare' ? 'active' : ''}`}
+            onClick={() => navigate('compare')}
+          >
+            <GitCompare size={17} />
+            <span>સરખામણી</span>
           </button>
           <button
             type="button"

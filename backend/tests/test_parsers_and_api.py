@@ -207,6 +207,29 @@ class LiveParserFixtureTests(unittest.TestCase):
         self.assertEqual(parsed["ev_ebitda"], 13.0)
         self.assertEqual(_parse_screener_full("<html>broken</html>"), {})
 
+        # Real 2027 Screener expandable row button markup with &nbsp; + <span class="blue-icon">+</span>
+        sc_btn_html = sc_html.replace(
+            '<td class="text">Borrowings +</td>',
+            '<td><button onclick="showSchedule(\'Borrowings\')">Borrowings&nbsp;<span class="blue-icon">+</span></button></td>',
+        ).replace(
+            '<td class="text">Sales +</td>',
+            '<td><button onclick="showSchedule(\'Sales\')">Sales&nbsp;<span class="blue-icon">+</span></button></td>',
+        ).replace(
+            '<td class="text">Net Profit +</td>',
+            '<td><button onclick="showSchedule(\'Net Profit\')">Net Profit&nbsp;<span class="blue-icon">+</span></button></td>',
+        )
+        p_btn = _parse_screener_full(sc_btn_html)
+        self.assertEqual(p_btn["debt_cr"], 100.0)
+        self.assertEqual(p_btn["sales_cr"], 1000.0)
+        self.assertEqual(p_btn["de_ratio"], 0.2)
+        self.assertEqual(p_btn["ev_ebitda"], 13.0)
+
+        # Missing Borrowings row MUST NOT fabricate debt=0 for EV/EBITDA!
+        sc_nodebt = sc_html.replace('<tr><td class="text">Borrowings +</td><td>100</td></tr>', "")
+        p_nd = _parse_screener_full(sc_nodebt)
+        self.assertIsNone(p_nd.get("de_ratio"))
+        self.assertIsNone(p_nd.get("ev_ebitda"))
+
 
 class ManualInputValidationTests(unittest.TestCase):
     @classmethod
@@ -230,6 +253,10 @@ class ManualInputValidationTests(unittest.TestCase):
             ("neg_lot", ("a.pdf", b"%PDF-1.4", "application/pdf"), {"lot_size": "-5"}),
             ("frac_lot", ("a.pdf", b"%PDF-1.4", "application/pdf"), {"lot_size": "1.5"}),
             ("alpha_lot", ("a.pdf", b"%PDF-1.4", "application/pdf"), {"lot_size": "ten"}),
+            ("fake_pdf_magic", ("fake.pdf", b"NOT A REAL PDF FILE", "application/pdf"), {}),
+            ("inf_low", ("a.pdf", b"%PDF-1.4", "application/pdf"), {"price_band_low": "inf"}),
+            ("nan_low", ("a.pdf", b"%PDF-1.4", "application/pdf"), {"price_band_low": "nan"}),
+            ("bad_allot_date", ("a.pdf", b"%PDF-1.4", "application/pdf"), {"allotment_date_iso": "not-a-date"}),
         ]
 
         # Even if local API key isn't set (e.g. fresh clone), mock get_setting so validation runs!
@@ -282,6 +309,75 @@ class ManualInputValidationTests(unittest.TestCase):
         self.assertEqual(updated["snapshot"]["category"], "SME")
         self.assertEqual(updated["snapshot"]["document_type"], "RHP")
         self.assertEqual(updated["snapshot"]["price_band_high"], 120.0)
+
+    def test_settings_empty_key_guard_stage_cleanup_dup_cancel_compare_and_safe_backup(self) -> None:
+        import io
+        import shutil
+        import tempfile
+        import zipfile
+        import app.database as db_mod
+        import app.main as main_mod
+        import app.seed_oswal as seed_mod
+
+        with tempfile.TemporaryDirectory(prefix="ipo_api_e2e_") as tmp:
+            tp = Path(tmp)
+            t_db = tp / "test.db"
+            t_up = tp / "uploads"
+            t_rep = tp / "reports"
+            t_data = tp / "data"
+            t_up.mkdir(); t_rep.mkdir(); t_data.mkdir()
+            with patch.object(db_mod, "DB_PATH", t_db), \
+                 patch.object(db_mod, "DATA_DIR", t_data), \
+                 patch.object(main_mod, "DATA_DIR", t_data), \
+                 patch.object(main_mod, "UPLOADS_DIR", t_up), \
+                 patch.object(main_mod, "REPORTS_DIR", t_rep), \
+                 patch.object(seed_mod, "REPORTS_DIR", t_rep):
+                with TestClient(main_mod.app) as c:
+                    # 1. Settings exposes sebi_rules & empty api_key never wipes saved key!
+                    db_mod.set_setting("gemini_api_key", "AIzaDUMMY_UNIT_TEST_KEY_123456")
+                    s_get = c.get("/api/settings").json()
+                    self.assertIn("sebi_rules", s_get)
+                    s_noop = c.post("/api/settings", json={"gemini_api_key": ""}).json()
+                    self.assertTrue(s_noop["has_api_key"])
+                    s_clr = c.post("/api/settings", json={"clear_api_key": True}).json()
+                    self.assertFalse(s_clr["has_api_key"])
+
+                    # 2. Duplicate active upload guard + cancel + stage cleanup on delete
+                    db_mod.create_report_job("DupCo", "dupco", "Mainboard", "DRHP", "dup.pdf", "", "gemini-3.5-flash-lite", report_id="dup-job-1")
+                    db_mod.set_setting("gemini_api_key", "AIzaDUMMY_UNIT_TEST_KEY_123456")
+                    st_dir = t_data / "stages" / "dup-job-1"
+                    st_dir.mkdir(parents=True, exist_ok=True)
+                    (st_dir / "calculate.json").write_text("{}", encoding="utf-8")
+                    r_dup = c.post("/api/reports/analyze", files={"file": ("dup.pdf", b"%PDF-1.4\n", "application/pdf")})
+                    self.assertEqual(r_dup.status_code, 409)
+                    self.assertEqual(c.post("/api/reports/dup-job-1/cancel").status_code, 200)
+                    self.assertEqual(c.get("/api/reports/dup-job-1").json()["status"], "failed")
+                    self.assertEqual(c.delete("/api/reports/dup-job-1").status_code, 200)
+                    self.assertFalse(st_dir.exists())
+
+                    # 3. Compare endpoint with 2 completed reports
+                    d2 = seed_mod.get_oswal_seed_data()
+                    d2["snapshot"]["company_name_en"] = "Peer Demo Co"
+                    db_mod.create_report_job("Peer Demo Co", "peer_demo", "SME", "RHP", "p.pdf", "", "gemini-3.5-flash-lite", report_id="cmp-2")
+                    db_mod.update_report("cmp-2", status="completed", progress=100, report_json=json.dumps(d2, ensure_ascii=False))
+                    r_cmp = c.get(f"/api/reports/compare?ids={seed_mod.DEMO_ID},cmp-2")
+                    self.assertEqual(r_cmp.status_code, 200)
+                    self.assertEqual(len(r_cmp.json()["items"]), 2)
+
+                    # 4. Safe backup ZIP excludes API keys, .env, SQLite DB!
+                    r_zip = c.get("/api/backup/export")
+                    self.assertEqual(r_zip.status_code, 200)
+                    zf = zipfile.ZipFile(io.BytesIO(r_zip.content))
+                    names = zf.namelist()
+                    self.assertIn("reports_backup.json", names)
+                    self.assertFalse(any(n.endswith(".db") or ".env" in n for n in names))
+                    self.assertNotIn("AIzaDUMMY_UNIT_TEST_KEY_123456", zf.read("reports_backup.json").decode("utf-8"))
+                    shutil.rmtree(t_data / "stages", ignore_errors=True)
+
+    def test_update_report_rejects_disallowed_column(self) -> None:
+        from app.database import update_report
+        with self.assertRaises(ValueError):
+            update_report("nonexistent", bad_sql_col="x")
 
 
 if __name__ == "__main__":

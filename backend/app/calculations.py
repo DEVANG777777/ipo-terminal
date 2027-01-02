@@ -117,7 +117,12 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
     post_mcap_cr = round(post_shares_cr * cap_price, 2) if (post_shares_cr and cap_price) else None
     low_mcap_cr = None
     if pre_shares_cr and snap.price_band_low:
-        low_fresh_sh = (fresh_cr / snap.price_band_low) if fresh_cr else 0.0
+        # Use exact fixed fresh_shares_cr when known; otherwise fallback to fresh_cr / price_band_low
+        low_fresh_sh = (
+            snap.fresh_shares_cr
+            if (snap.fresh_shares_cr and snap.fresh_shares_cr > 0)
+            else ((fresh_cr / snap.price_band_low) if fresh_cr else 0.0)
+        )
         low_mcap_cr = round((pre_shares_cr + low_fresh_sh) * snap.price_band_low, 2)
 
     # Read dated active SEBI application lot rule from backend/config/sebi_rules.yaml
@@ -170,7 +175,10 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         sh.pg_post_pct = None
         sh.public_post_pct = None
     elif pre_sum > 105.0 and (sh.promoter_pre_pct or 0.0) > 0:
-        sh.pg_pre_pct = round(max(0.0, 100.0 - sh.promoter_pre_pct - (sh.public_pre_pct or 0.0)), 2)
+        rem_pg = round(max(0.0, 100.0 - sh.promoter_pre_pct - (sh.public_pre_pct or 0.0)), 2)
+        sh.pg_pre_pct = rem_pg
+        if (sh.promoter_pre_pct + sh.pg_pre_pct + (sh.public_pre_pct or 0.0)) > 105.0:
+            sh.public_pre_pct = round(max(0.0, 100.0 - sh.promoter_pre_pct), 2)
         sh.promoter_post_pct = None
         sh.pg_post_pct = None
         sh.public_post_pct = None
@@ -315,8 +323,33 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         "cum_cfo_pat_pct": cum_cfo_pat_pct,
     }
 
-    # 3. Debt Repayment Interest Saving Impact (tax rate from sebi_rules.yaml if not specified)
-    tax_rate = (report.verdict.tax_rate_pct or get_corporate_tax_rate_pct()) / 100.0
+    # Reconcile Objects of the Issue % against fresh_issue_cr when residual GCP row is 0.0
+    objs = report.business.objects
+    if fresh_cr > 0 and objs:
+        known_sum = sum((o.amount_cr or 0.0) for o in objs if (o.amount_cr or 0.0) > 0)
+        gcp_zeros = [
+            o for o in objs
+            if (o.amount_cr or 0.0) == 0.0
+            and any(k in (o.title or "").lower() for k in ("gcp", "general corporate", "સામાન્ય કોર્પોરેટ", "offer exp", "ઓફર ખર્ચ"))
+        ]
+        if known_sum > 0 and known_sum < fresh_cr - 0.5 and len(gcp_zeros) == 1:
+            residual = round(fresh_cr - known_sum, 2)
+            gcp_zeros[0].amount_cr = residual
+            if "અંદાજિત બાકી" not in (gcp_zeros[0].detail or ""):
+                gcp_zeros[0].detail = ((gcp_zeros[0].detail or "").strip() + " (Fresh Issue માંથી અંદાજિત બાકી GCP + Offer ખર્ચ)").strip()
+        # Ensure share_pct sums sensibly against Fresh Issue total instead of showing 100% on partial objects
+        total_obj_amt = sum((o.amount_cr or 0.0) for o in objs)
+        if total_obj_amt > 0 and abs(total_obj_amt - fresh_cr) <= max(2.0, fresh_cr * 0.08):
+            for o in objs:
+                if (o.amount_cr or 0.0) > 0:
+                    o.share_pct = round((o.amount_cr or 0.0) / fresh_cr * 100.0, 1)
+
+    # 3. Debt Repayment Interest Saving Impact (tax rate from sebi_rules.yaml if None — preserve explicit 0.0%!)
+    tax_rate = (
+        report.verdict.tax_rate_pct
+        if report.verdict.tax_rate_pct is not None
+        else get_corporate_tax_rate_pct()
+    ) / 100.0
     total_repay_cr = 0.0
     total_pretax_save = 0.0
     repay_rows = []
@@ -503,10 +536,13 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
         closest = next((p for p in valid_peers if p.is_closest), valid_peers[0] if valid_peers else report.peers.peers[0])
         from .schema import HeadToHead
         fy_rev = f"₹{fy_p.revenue_cr:,.0f} Cr" if (fy_p and fy_p.revenue_cr is not None) else "NA"
-        pe_fy_s = f"{pe_fy_post:.1f}x" if pe_fy_post else "NA"
-        pe_h1_s = f"{pe_stub_post:.1f}x" if pe_stub_post else "NA"
-        ev_s = f"{ev_ebitda_fy:.1f}x" if ev_ebitda_fy else "NA"
+        pe_fy_s = f"{pe_fy_post:.1f}x" if pe_fy_post is not None else "NA"
+        pe_h1_s = f"{pe_stub_post:.1f}x" if pe_stub_post is not None else "NA"
+        ev_s = f"{ev_ebitda_fy:.1f}x" if ev_ebitda_fy is not None else "NA"
         de_s = f"{post_de:.2f}x" if post_de is not None else "NA"
+        rev_cagr_s = f"{cagr_rev:.1f}%" if cagr_rev is not None else "NA"
+        pat_cagr_s = f"{cagr_pat:.1f}%" if cagr_pat is not None else "NA"
+        cagr_short = cagr_label.split(" ")[0] if cagr_label else "2Y"
         cmp_note = (
             f"{closest.name} ({closest.live_pe_text}) સામે {snap.company_name_en} ({pe_fy_s} FY) ની સીધી તુલના."
         )
@@ -514,11 +550,11 @@ def compute_all_metrics(report: IPOReportData) -> IPOReportData:
             peer_name=closest.name,
             oswal_lines=[
                 f"FY આવક: {fy_rev}",
-                f"2Y Rev/PAT CAGR: {f'{cagr_rev:.1f}%' if cagr_rev else 'NA'} / {f'{cagr_pat:.1f}%' if cagr_pat else 'NA'}",
+                f"{cagr_short} Rev/PAT CAGR: {rev_cagr_s} / {pat_cagr_s}",
                 f"Post-IPO D/E: {de_s}",
                 f"Post-IPO MCap: {f'₹{post_mcap_cr:,.0f} Cr' if post_mcap_cr else 'TBD'}",
                 f"P/E: {pe_fy_s} FY | {pe_h1_s} H1 Ann.",
-                f"EV/EBITDA: {ev_s} | P/B: {f'{pb_post:.2f}x' if pb_post else 'NA'}",
+                f"EV/EBITDA: {ev_s} | P/B: {f'{pb_post:.2f}x' if pb_post is not None else 'NA'}",
             ],
             peer_lines=[
                 f"FY આવક: {closest.fy_rev_cr or 'NA'}",
